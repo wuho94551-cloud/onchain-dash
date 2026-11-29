@@ -204,7 +204,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.
 /* 표 CSV 저장: 정해진 페이지의 표 위에 버튼. 지금 보이는 표 그대로(엑셀에서 한글 깨지지 않게 BOM) */
 function tableCSV(tb,name){const rows=[...tb.querySelectorAll('tr')].filter(r=>r.offsetParent!==null||r.closest('thead'));
   const q=v=>{v=String(v).replace(/\s+/g,' ').trim();return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const csv=rows.map(r=>[...r.children].map(c=>q(c.innerText)).join(',')).join('\r\n');
+  const cell=c=>{const k=c.cloneNode(true);k.querySelectorAll('.wdl,.kb,.pill,button.cn+a').forEach(x=>x.remove());k.querySelectorAll('.tag,br').forEach(x=>x.after(' · '));return k.textContent.replace(/( · )+$/,'')};
+  const csv=rows.map(r=>[...r.children].map(c=>q(cell(c))).join(',')).join('\r\n');
   const d=new Date(),p=n=>String(n).padStart(2,'0');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
   a.download=`${name}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const CSVP={'':['.tbl','급등준비'],'index.html':['.tbl','급등준비'],'scan.html':['.tbl','스캐너'],'pump.html':['#rows','세력의심'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
