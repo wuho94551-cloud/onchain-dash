@@ -56,10 +56,10 @@ dialog#pv::backdrop{background:rgb(0 0 0/.45)}
 .pvh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
 .pvh h2{font-size:22px}.pvh .x{margin-left:auto;min-height:36px;background:transparent;color:var(--ink);border:1px solid var(--line)}
 .pvb{padding:12px 16px 16px}.pvc{margin-bottom:14px}
-.pvk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:12px}
+.pvk{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:12px}
 .pvk div{background:var(--bg);padding:8px 10px}.pvk small{display:block;color:var(--mute);font-size:12px}.pvk b{font-family:var(--mono);font-size:16px}
 .pvt td,.pvt th{padding:5px 8px}
-@media(max-width:700px){.hide-sm{display:none}.pvc{}}
+@media(max-width:700px){.hide-sm{display:none}.pvc{}.pvk{grid-template-columns:repeat(2,1fr)}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 <link rel="stylesheet" href="./theme.css?v=24">
