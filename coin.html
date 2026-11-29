@@ -67,6 +67,10 @@ input{flex:1 1 auto}
 .up{color:var(--up)}.dn{color:var(--dn)}.err{color:var(--mute);font-size:14px}
 .fig{position:relative;min-height:320px}.fig.sm{min-height:220px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* PC 넓은 화면: 차트(왼쪽)와 CVD(오른쪽)를 나란히 */
+.cg2{display:block}
+@media(min-width:1300px){.cg2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:0 32px;max-width:min(94vw,1880px);margin:0 auto;padding-inline:max(4vw,14px)}.cg2>section.band{max-width:none!important;padding-inline:0!important;margin:0;min-width:0}.cg2 .panel{margin-bottom:0!important}
+  .hold2{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)!important}}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:28px}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;white-space:nowrap;transform:translate(-50%,-115%);display:none;z-index:2}
 .src{font-size:13px;color:var(--mute);margin-top:6px}
@@ -95,7 +99,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 tr.mu td{color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=2" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=2" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=2">
-<link rel="stylesheet" href="./theme.css?v=22">
+<link rel="stylesheet" href="./theme.css?v=23">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -130,6 +134,7 @@ tr.mu td{color:var(--mute)}
   <div style="display:flex;align-items:center;gap:8px;margin-top:4px"><p class="sub" id="stamp" style="margin:0"></p><button class="ghost" id="gokeys" title="API 키 설정" aria-label="API 키 설정" style="min-height:28px;min-width:28px;padding:0 6px;font-size:14px">⚙</button></div>
 </header>
 
+<div class="cg2">
 <section class="band">
   <div class="panel" style="margin-bottom:24px">
     <div class="phead"><h2>차트 · 볼륨 프로파일</h2></div>
@@ -148,6 +153,7 @@ tr.mu td{color:var(--mute)}
     <p class="src"><b>출처</b>: CVD는 <span id="cvd-src">바이낸스 선물</span>의 시장가 매수 체결량 − 시장가 매도 체결량 누적(fapi.binance.com klines, 바이낸스에 없는 코인은 Gate.io contract_stats). 미결제약정·펀딩비는 Bybit(api.bybit.com). 청산 합계는 OKX(liquidation-orders, 최근 약 24시간 청산 기록을 주는 곳), 상위 트레이더 롱/숏은 바이낸스(futures/data topLongShortPositionRatio).</p>
   </div>
 </section>
+</div>
 
 <section class="band grid2">
   <div class="panel">
@@ -162,12 +168,14 @@ tr.mu td{color:var(--mute)}
   </div>
 </section>
 
-<section class="band">
+<section class="band grid2 hold2">
   <div class="panel">
     <div class="phead"><h2>주요 보유자 상위 20</h2></div>
     <div id="holders"><div class="empty">코인을 먼저 조회하세요.</div></div>
     <p class="src">Ethplorer (이더리움 메인넷 토큰). 주소를 누르면 Arkham에서 누구 지갑인지 확인할 수 있어요.</p>
-    <div class="phead" style="margin-top:18px"><h2>상위 지갑 분산 흔적</h2><button type="button" id="sp-go" class="ghost">점검하기</button></div>
+  </div>
+  <div class="panel">
+    <div class="phead"><h2>상위 지갑 분산 흔적</h2><button type="button" id="sp-go" class="ghost">점검하기</button></div>
     <p class="src" style="margin-top:0">상위 20개 지갑의 최근 토큰 이동을 받아, 최근 7일·30일에 얼마나 내보냈는지, 몇 개 주소로 쪼갰는지, 거래소 지갑으로 보냈는지 봐요. 상위 지갑끼리 옮긴 건 내부 이동으로 빼요. 이더리움·Base·Arbitrum·Optimism·Polygon 토큰이 돼요. 1분 가까이 걸려요.</p>
     <div id="spread"></div>
     <div class="phead" style="margin-top:18px"><h2>거래소 대량 출금</h2><span class="sp"></span><select id="wd-ch" aria-label="체인"></select><select id="wd-h" aria-label="기간"><option value="24">24시간</option><option value="72">3일</option></select><button type="button" id="wd-go" class="ghost">점검하기</button></div>

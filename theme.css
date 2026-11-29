@@ -139,3 +139,14 @@ nav.top .od-mood>span{flex-shrink:0}
 .od-src{max-width:1240px;margin:24px auto 0;padding:0 max(4vw,14px) 90px;font-size:13px;color:var(--mute)}
 .od-src details{border-top:1px solid var(--line);padding-top:10px}.od-src summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:14px}
 .od-src ul{margin:6px 0 10px;padding-left:18px}.od-src li{margin:3px 0}.od-src a{color:var(--ink)}.od-src p{margin:8px 0 4px}
+/* PC 넓은 화면: 1500px 넘으면 화면 폭을 더 씀(최대 1880px). 표는 첫 열(코인) 고정 */
+@media(min-width:1500px){
+  .band,nav.top .band{max-width:min(94vw,1880px)!important}
+  nav.top .od-sub,nav.top .od-mood{max-width:min(94vw,1880px)}
+  .tbl{max-height:calc(100vh - 220px)!important}
+}
+@media(min-width:900px){
+  .tbl td:first-child,.tbl th:first-child{position:sticky;left:0;z-index:2;background:var(--bg)}
+  .tbl thead th:first-child{z-index:3}
+  .tbl tr.grp td:first-child{position:static}
+}

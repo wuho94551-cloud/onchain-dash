@@ -44,6 +44,7 @@ button[disabled]{opacity:.5;cursor:wait}
 .tbl{max-height:75vh;overflow:auto;border:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
+.cl{display:none}@media(min-width:1300px){.cs{display:none}.cl{display:inline-block;max-width:84px;white-space:normal;line-height:1.25}}
 th{position:sticky;top:0;font-size:12px;color:var(--mute);font-weight:600;z-index:1;font-family:var(--sans)}
 th.l,td.l{text-align:left}
 tbody tr{cursor:pointer}tbody tr:hover td{background:var(--flash)}
@@ -59,7 +60,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 @media(max-width:700px){table{font-size:13px}.hide-sm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=2" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=2" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=2">
-<link rel="stylesheet" href="./theme.css?v=22">
+<link rel="stylesheet" href="./theme.css?v=23">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -107,7 +108,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="prog"><i id="bar"></i></div>
   <div class="tbl"><table><thead><tr>
     <th class="l">심볼</th><th>충족</th><th class="hide-sm">가격</th><th>24H</th><th>OI 24H</th><th>펀딩</th><th class="hide-sm">CVD 24H</th><th class="hide-sm">위/아래 청산비</th>
-    <th class="c">①</th><th class="c">②</th><th class="c">③</th><th class="c">④</th><th class="c">⑤</th>
+    <th class="c" title="① 포지션 누적"><span class="cs">①</span><span class="cl">① 포지션 누적</span></th><th class="c" title="② 펀딩 음수"><span class="cs">②</span><span class="cl">② 펀딩 음수</span></th><th class="c" title="③ 체결 매수 우위"><span class="cs">③</span><span class="cl">③ 체결 매수 우위</span></th><th class="c" title="④ 상단 숏 클러스터"><span class="cs">④</span><span class="cl">④ 상단 숏 클러스터</span></th><th class="c" title="⑤ 바닥권"><span class="cs">⑤</span><span class="cl">⑤ 바닥권</span></th>
   </tr></thead><tbody id="rows"><tr><td colspan="13" class="l">점검 중…</td></tr></tbody></table></div>
   <p class="sub">종목을 누르면 볼륨 프로파일이 겹쳐진 차트가 열리고, 거기서 호가 감시로 넘어갈 수 있어요. 코인·주식·ETF·원자재·외환은 따로 묶어서 보여줘요. 5분마다 자동으로 다시 점검해요.</p>
 </section>
@@ -191,7 +192,7 @@ setInterval(tickStat,30e3);
 function cell(v){return v===true?'<span class="on">충족</span>':v===false?'<span class="off">–</span>':'<span class="na">데이터 없음</span>'}
 function render(){
   kindSeg();
-  const row=d=>`<tr data-s="${esc(d.base)}" data-k="${esc(d.kind)}"><td class="l"><b>${esc(d.base)}</b> <a class="wdl" href="./coin.html#${encodeURIComponent(d.base)}!wd" title="거래소 대량 출금 점검">출금</a>${d.fresh?'<span class="kb" style="color:var(--up);border-color:var(--up)">NEW</span>':''}${KF==='전체'?'':`<span class="kb">${esc(d.kind)}</span>`}</td><td><span class="hit">${d.hits}</span>/${SMAX}</td><td class="hide-sm">${px(d.p)}</td><td>${pc(d.c24)}</td><td>${pc(d.doi,1)}</td><td>${pc(d.fr,4)}</td><td class="hide-sm">${d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–'}</td><td class="hide-sm">${d.up!=null&&(d.up+d.dn)?(d.dn?(d.up/d.dn).toFixed(2)+'x':'위쪽만'):'–'}</td>${d.C.map(c=>`<td class="c">${cell(c)}</td>`).join('')}</tr>`;
+  const row=d=>`<tr data-s="${esc(d.base)}" data-k="${esc(d.kind)}"><td class="l"><b>${esc(d.base)}</b> <a class="wdl" href="./coin.html#${encodeURIComponent(d.base)}!wd" title="거래소 대량 출금 점검">출금</a>${d.fresh?'<span class="kb" style="color:var(--up);border-color:var(--up)">NEW</span>':''}${KF==='전체'?'':`<span class="kb">${esc(d.kind)}</span>`}</td><td><span class="hit">${d.hits}</span>/${SMAX}</td><td class="hide-sm">${px(d.p)}</td><td>${pc(d.c24)}</td><td>${pc(d.doi,1)}</td><td>${pc(d.fr,4)}</td><td class="hide-sm">${d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–'}</td><td class="hide-sm">${d.up!=null&&(d.up+d.dn)?(!d.up?'아래쪽만':d.dn?(d.up/d.dn).toFixed(2)+'x':'위쪽만'):'–'}</td>${d.C.map(c=>`<td class="c">${cell(c)}</td>`).join('')}</tr>`;
   const f=DATA.filter(d=>d.C&&d.hits>=MINH&&(KF==='전체'||d.kind===KF)).sort((a,b)=>b.hits-a.hits||(b.doi||0)-(a.doi||0));
   let html='';
   if(KF==='전체'){for(const k of OD.KINDS){const g=f.filter(d=>d.kind===k);if(!g.length)continue;const top3=g.filter(d=>d.hits>=3).length;
