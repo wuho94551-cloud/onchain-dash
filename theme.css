@@ -142,7 +142,7 @@ nav.top .od-mood>span{flex-shrink:0}
 /* PC 넓은 화면: 1500px 넘으면 화면 폭을 더 씀(최대 1880px). 표는 첫 열(코인) 고정 */
 @media(min-width:1500px){
   .band,nav.top .band{max-width:min(94vw,1880px)!important}
-  nav.top .od-sub,nav.top .od-mood{max-width:min(94vw,1880px)}
+  nav.top .od-sub,nav.top .od-mood,.od-src{max-width:min(94vw,1880px)}
   .tbl{max-height:calc(100vh - 220px)!important}
 }
 @media(min-width:900px){
