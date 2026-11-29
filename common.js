@@ -166,7 +166,7 @@ const SRC_P={
   './fav.html':[['bybit','가격·펀딩비(tickers), 미결제약정(open-interest)'],['binS','현물 1시간 봉 시장가 매수량으로 CVD(data-api.binance.vision klines)'],['binF','현물이 없으면 선물 1시간 봉으로 CVD'],['upbit','원화 시세(김프)'],['bithumb','입출금 상태'],['gate','입출금 상태(spot/currencies)'],['fx','달러/원 환율']],
   './view.html':[['bybit','가격·차트(tickers, kline), 미결제약정(open-interest), 펀딩비 기록(funding/history), 롱숏 계정 비율(account-ratio)'],['binF','CVD·청산 추정용 1시간 봉(klines), 평단 나눠 보기(futures/data 상위 트레이더·전체 계정 비율·미결제약정 기록·시장가 매수/매도 비율, aggTrades 최근 2일 체결)'],['binS','현물 체결 크기별 평단(api/v3/aggTrades 최근 7일 체결)'],['gate',GATE_FB]],
   './coin.html':[['cg','코인 검색·정보·컨트랙트 주소'],['binF','CVD(klines의 시장가 매수량), 상위 트레이더 롱/숏(futures/data)'],['bybit','미결제약정·펀딩비'],['okx','최근 약 24시간 청산 합계(liquidation-orders)'],['gate','바이낸스에 없는 코인의 CVD'],['llama','언락 일정·물량'],['ethp','이더리움 보유자 상위 20'],['bs','상위 지갑 분산 흔적: 보유자·토큰 이동·주소 라벨(이더리움·Base·Arbitrum·Optimism·Polygon)'],['rpc','거래소 대량 출금: 토큰 이동 원본 기록·지갑 거래 수·잔고(이더리움·BSC·Base·Arbitrum·Optimism·Polygon·Avalanche)'],['dune','거래소 유입·유출(내 Dune 키를 넣었을 때)'],['','주소 정보 링크: Arkham, Etherscan']],
-  './watch.html':[['bybit','실시간 호가·체결(웹소켓 stream.bybit.com 선물·현물), 캔들·가격(kline, tickers)']],
+  './watch.html':[['binF','실시간 호가(depth 1000단계 + 변경 스트림)·선물 체결(aggTrade), 15분 봉'],['binS','현물 체결(aggTrade)'],['bybit','바이낸스 선물에 없는 코인만: 호가·체결·봉, 종목 확인(tickers)']],
   './cvd.html':[['binF','선물 실시간 체결(웹소켓 fstream.binance.com), 최근 체결(fapi/v1)'],['binS','현물 실시간 체결(웹소켓 stream.binance.com), 최근 체결(data-api.binance.vision)'],['binV','지난 체결 기록 파일(data.binance.vision)']],
   './liq.html':[['binF','실시간 청산(웹소켓 fstream.binance.com !forceOrder@arr, 종목마다 1초에 1건까지만 옴)'],['bybit','실시간 청산(웹소켓 stream.bybit.com), 종목 목록(tickers)'],['okx','실시간 청산(웹소켓 ws.okx.com), 계약 정보(instruments)'],['gate','실시간 청산(웹소켓 fx-ws.gateio.ws), 계약 배수(contracts)']],
   './liqmap.html':[['bybit','종목·가격·펀딩비(tickers), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','청산 구간 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산)'],['okx','실제 청산 금액(점화 경보, liquidation-orders 최근 약 24시간)'],['gate',GATE_FB]],
@@ -430,7 +430,7 @@ async function mountChart(host,base,opt={}){
       cs.createPriceLine({price:vp.VAL,color:alpha(mute,.4),lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'VAL'})];
     const last=K.at(-1).close,ib=Math.floor((last-vp.L)/vp.st),inL=vp.lvn.includes(ib);
     const f=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):n>=1?(+n.toFixed(4)).toString():n.toPrecision(4);
-    $('info').innerHTML=`<span><i>현재가</i>${f(last)}</span><span><i>POC</i>${f(vp.POC)}</span><span><i>VAH</i>${f(vp.VAH)}</span><span><i>VAL</i>${f(vp.VAL)}</span><span><i>위치</i>${last>vp.VAH?'가치 영역 위':last<vp.VAL?'가치 영역 아래':'가치 영역 안'}${inL?' · 매물 공백(LVN) 안':''}</span>`;
+    $('info').innerHTML=`<span><i>현재가</i>${f(last)}</span><span><i>POC</i>${f(vp.POC)}</span><span><i>VAH</i>${f(vp.VAH)}</span><span><i>VAL</i>${f(vp.VAL)}</span><span><i>위치 (보이는 구간)</i>${last>vp.VAH?'가치 영역 위':last<vp.VAL?'가치 영역 아래':'가치 영역 안'}${inL?' · 매물 공백(LVN) 안':''}</span>`;
   }
   let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(drawVP)};
   chart.timeScale().subscribeVisibleLogicalRangeChange(sched);
@@ -552,6 +552,9 @@ const ALLN=['① 포지션 누적','② 펀딩 음수','③ 체결 매수 우위
 function allMask(r,P){if(r.c24==null)return 0;const g=sigCond(r,{...P,on:[1,1,1,1,1]});let m=0;g.C.forEach((v,i)=>{if(v===true)m|=1<<i});PUMP.forEach((x,i)=>{if(x[2](r)===true)m|=1<<(5+i)});return m}
 
 /* 심볼 배율: 1000PEPEUSDT(앞) · SHIB1000USDT(뒤, 바이비트) → 1000. 바이낸스는 항상 앞에 붙임(1000SHIBUSDT) */
+const STABLE_RE=/^(USDC|USD1|FDUSD|USDE|SUSDE|TUSD|DAI|USDD|PYUSD|RLUSD|USDP|BUSD|USDS|USD0|USDG|USDQ|USDF|USDT0|EURC|EURI|EURT|AEUR|XUSD|LISUSD|FRAX|GHO|CRVUSD)$/;
+/* 스테이블코인: 이름 목록 또는 (가격 0.98~1.02이고 24시간 고저 폭 1% 미만) */
+const isStable=x=>{const s=typeof x==='string'?x:x.symbol;if(STABLE_RE.test(String(s).replace(/USDT$/,'')))return true;if(typeof x==='object'){const p=+x.lastPrice,h=+x.highPrice24h,l=+x.lowPrice24h;if(p>.98&&p<1.02&&l>0&&(h-l)/l<.01)return true}return false};
 const symScale=s=>{const m=String(s).match(/^(1000000|10000|1000)(?=[A-Z])|(1000000|10000|1000)USDT$/);return m?+(m[1]||m[2]):1};
 const symBase=s=>String(s).replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,'');
 const BIN_ALIAS={PUMPFUNUSDT:'PUMPUSDT'};/* 이름이 다른 코인 */
@@ -567,7 +570,10 @@ const MEMC=new Map();
 const cGet=k=>{if(MEMC.has(k))return MEMC.get(k);try{const v=JSON.parse(sessionStorage.getItem('odc:'+k)||'null');if(v)MEMC.set(k,v);return v}catch(e){return null}};
 const cPut=(k,v)=>{MEMC.set(k,v);try{sessionStorage.setItem('odc:'+k,JSON.stringify(v))}catch(e){try{for(const x of Object.keys(sessionStorage))if(x.startsWith('odc:'))sessionStorage.removeItem(x);sessionStorage.setItem('odc:'+k,JSON.stringify(v))}catch(e2){}}};
 async function memo(k,ttl,fn){const c=cGet(k);if(c&&Date.now()-c.at<ttl)return c.v;const v=await fn();cPut(k,{at:Date.now(),v});return v}
+/* 바이낸스 선물 종목 목록(6시간 저장): 없는 코인은 요청하지 않고 바로 다른 곳으로 */
+let BSET=null;const binSet=async()=>{if(BSET&&Date.now()-BSET.t<6*3600e3)return BSET.s;try{const a=await memo('bin-syms',6*3600e3,async()=>(await fjson('https://fapi.binance.com/fapi/v1/ticker/price')).map(x=>x.symbol));BSET={t:Date.now(),s:new Set(a)};return BSET.s}catch(e){return null}};
 async function flowRaw(sym,lo,to,prev,oiGiven){const H=3600e3,bs=binSym(sym);
+  {const BS=await binSet();if(BS&&BS.size>100&&!BS.has(bs))throw new Error('바이낸스 없음')}
   const K=prev?prev.K.filter(k=>k[0]<lo):[];for(let s=lo;s<to;){const r=await fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=${bs}&interval=1h&startTime=${s}&endTime=${to}&limit=1500`);if(!r.length)break;for(const k of r)K.push([k[0],+k[1],+k[2],+k[3],+k[4],+k[7],+k[10]]);const nx=r.at(-1)[0]+H;if(r.length<1500||nx<=s)break;s=nx}
   if(K.length<2)throw new Error('바이낸스 없음');
   const OI=new Map(prev?prev.OI:[]),LR=new Map(prev?prev.LR:[]),OB=new Map(prev?prev.OB||[]:[]);if(oiGiven)for(const [t,v] of oiGiven)OI.set(+t,+v);
@@ -581,7 +587,7 @@ function flowRows(raw,from,scale){const H=3600e3,OI=new Map(raw.OI),LR=new Map(r
   /* 바이낸스 값이 기간 처음부터 있을 때만 합산(중간에 생기면 가짜 증가로 보임) */const t0=raw.K.find(k=>k[0]>=from)?.[0],useB=OB.size>0&&t0!=null&&[...OB.keys()].some(t=>t<=t0+H);
   for(const k of raw.K){const [t,o,h,l,c,qv,tbq]=k,mp=c/scale;const oi=OI.get(t+H)??OI.get(t)??po;if(oi!=null)po=oi;const lr=LR.get(t+H)??LR.get(t)??pl;pl=lr;const ob=useB?(OB.get(t+H)??OB.get(t)??pb):null;if(ob!=null)pb=ob;if(t<from)continue;
     /* 크기 × 가격 = 실제 체결 금액이 되도록 금액 ÷ 종가로 둠 */
-    st.push({time:t/1000,open_interest_usd:(po!=null?po*c:0)+(useB&&pb!=null?pb:0),lsr_account:lr,mark_price:mp,long_taker_size:mp?tbq/mp:0,short_taker_size:mp?(qv-tbq)/mp:0,buy_usd:tbq,sell_usd:qv-tbq});cs.push({t:t/1000,o:o/scale,h:h/scale,l:l/scale,c:mp})}
+    st.push({time:t/1000,oi_qty:po,open_interest_usd:(po!=null?po*c:0)+(useB&&pb!=null?pb:0),lsr_account:lr,mark_price:mp,long_taker_size:mp?tbq/mp:0,short_taker_size:mp?(qv-tbq)/mp:0,buy_usd:tbq,sell_usd:qv-tbq});cs.push({t:t/1000,o:o/scale,h:h/scale,l:l/scale,c:mp})}
   const oi=raw.OI.filter(x=>x[0]>=from-H).sort((a,b)=>a[0]-b[0]);return{st,cs,oi,mult:1,src:'binance',oiN:raw.OI.length,lrN:raw.LR.length,obN:useB?OB.size:0}}
 async function flowStats(o){const H=3600e3,{sym,scale=1}=o,base=o.base||symBase(sym);const to=o.to||Date.now(),from=Math.floor((o.from||to-(o.hours||48)*H)/H)*H;
   try{
@@ -598,15 +604,15 @@ async function flowStats(o){const H=3600e3,{sym,scale=1}=o,base=o.base||symBase(
 let OKQ=0;const okPace=async()=>{const t=Math.max(Date.now(),OKQ);OKQ=t+120;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
 const okxCt=()=>memo('okx-ct',3600e3,async()=>{const d=await fjson('https://www.okx.com/api/v5/public/instruments?instType=SWAP');const m={};for(const i of d.data||[])if(i.settleCcy==='USDT'&&i.ctType==='linear')m[i.instFamily]=+i.ctVal;return m});
 async function okxLiq(base,hours=24,maxCalls=8){return memo('okl:'+base+':'+hours,5*60e3,async()=>{const fam=symBase(base)+'-USDT',ct=(await okxCt())[fam];if(!ct)return null;
-  const H=3600e3,now=Date.now(),lo=now-hours*H,B=new Map();let after=null,oldest=now,calls=0,full=false;
+  const H=3600e3,now=Date.now(),lo=now-hours*H,B=new Map(),EV=[];let after=null,oldest=now,calls=0,full=false;
   for(;calls<maxCalls;calls++){await okPace();const d=await fjson(`https://www.okx.com/api/v5/public/liquidation-orders?instType=SWAP&state=filled&instFamily=${fam}&limit=100${after?'&after='+after:''}`);
     const det=(d.data||[]).flatMap(x=>x.details||[]);if(!det.length){full=true;break}let mn=Infinity;
-    for(const x of det){const t=+x.ts;mn=Math.min(mn,t);if(t<lo)continue;const h=Math.floor(t/H)*H,u=+x.sz*ct*+x.bkPx,b=B.get(h)||{t:h,L:0,S:0};if(x.posSide==='short')b.S+=u;else b.L+=u;B.set(h,b)}
+    for(const x of det){const t=+x.ts;mn=Math.min(mn,t);if(t<lo)continue;const h=Math.floor(t/H)*H,u=+x.sz*ct*+x.bkPx,b=B.get(h)||{t:h,L:0,S:0},sh=x.posSide==='short';if(sh)b.S+=u;else b.L+=u;B.set(h,b);EV.push([t,sh?0:u,sh?u:0])}
     oldest=mn;after=mn;if(mn<lo){full=true;break}}
-  const from=Math.max(lo,oldest);return{rows:[...B.values()].sort((a,b)=>a.t-b.t),from,to:now,hours:(now-from)/H,full}})}
+  const from=Math.max(lo,oldest);return{rows:[...B.values()].sort((a,b)=>a.t-b.t),ev:EV,from,to:now,hours:(now-from)/H,full}})}
 /* 실전 기록: 사이트에 뜬 신호를 그때 가격과 함께 저장하고, 1·3·7일 뒤 결과를 Bybit 1시간 봉으로 채움 */
-const SLK='od-siglog';const slGet=()=>{try{return JSON.parse(localStorage.getItem(SLK)||'[]')}catch(e){return[]}};const slSet=L=>{try{localStorage.setItem(SLK,JSON.stringify(L.slice(-600)))}catch(e){}};
-function sigLogAdd(e){/* e: {kind, base, sym, p, why, dir?, tp?, sl?} 같은 종류·코인은 24시간에 한 번만 */const L=slGet(),now=Date.now();
+const SLK='od-siglog';const slGet=()=>{try{return JSON.parse(localStorage.getItem(SLK)||'[]').filter(x=>!isStable(x.sym||x.base||''))}catch(e){return[]}};const slSet=L=>{try{localStorage.setItem(SLK,JSON.stringify(L.slice(-600)))}catch(e){}};
+function sigLogAdd(e){/* e: {kind, base, sym, p, why, dir?, tp?, sl?} 같은 종류·코인은 24시간에 한 번만 */if(isStable(e.sym||e.base||""))return;const L=slGet(),now=Date.now();
   if(L.some(x=>x.kind===e.kind&&x.base===e.base&&now-x.at<24*3600e3))return false;L.push({...e,at:now,id:now.toString(36)+Math.random().toString(36).slice(2,6)});slSet(L);return true}
 async function sigLogFill(max=12){const L=slGet(),now=Date.now(),H=3600e3,D=24*H;let n=0;
   for(const e of L){if(e.done||now-e.at<D||n>=max)continue;const need=[1,3,7].filter(d=>now-e.at>=d*D&&e['r'+d]==null);if(!need.length&&!(now-e.at>=7*D&&e.hi==null))continue;n++;
@@ -646,5 +652,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet},okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

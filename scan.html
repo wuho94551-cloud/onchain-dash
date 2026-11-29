@@ -116,7 +116,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
   </details>
 </section>
 
-<script src="./common.js?v=26"></script>
+<script src="./common.js?v=27"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -157,12 +157,12 @@ $('#hd').addEventListener('click',e=>{const th=e.target.closest('th');if(!th||th
 head();
 $('#rows').addEventListener('click',e=>{if(e.target.closest('a.wdl'))return;const tr=e.target.closest('tr[data-s]');if(!tr)return;e.preventDefault();OD.openChart(tr.dataset.s,{kind:tr.dataset.k})});
 let KF=store.get('sc-kind')||'전체';
-function kindSeg(){const cnt={};for(const d of DATA)cnt[d.kind]=(cnt[d.kind]||0)+1;
+function kindSeg(){const cnt={};for(const d of DATA)if(d.score>=MINSC)cnt[d.kind]=(cnt[d.kind]||0)+1;
   $('#kind').innerHTML=['전체',...OD.KINDS].filter(k=>k==='전체'||cnt[k]).map(k=>`<button type="button" data-v="${k}" aria-pressed="${k===KF}">${k}${k==='전체'?'':' '+cnt[k]}</button>`).join('')}
 $('#kind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;KF=b.dataset.v;store.set('sc-kind',KF);render()});
 
 function render(){
-  kindSeg();const KD=DATA.filter(d=>KF==='전체'||d.kind===KF);
+  kindSeg();const KD=DATA.filter(d=>(KF==='전체'||d.kind===KF)&&d.score>=MINSC);
   const cnt={};for(const d of KD)for(const t of d.tags)cnt[t]=(cnt[t]||0)+1;
   $('#chips').innerHTML=`<button class="chip" data-s="" aria-pressed="${!fSig}">전체<b>${KD.length}</b></button>`+Object.entries(SIG).map(([k,s])=>`<button class="chip" data-s="${k}" aria-pressed="${fSig===k}">${s.n}<b>${cnt[k]||0}</b></button>`).join('');
   const f=KD.filter(d=>d.score>=MINSC&&(!fSig||d.tags.includes(fSig)));
@@ -176,7 +176,7 @@ async function scan(){
   try{
     $('#stat').textContent='시장 데이터 불러오는 중…';
     const t=await j('https://api.bybit.com/v5/market/tickers?category=linear');
-    const all=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&Number(x.turnover24h)>0);
+    const all=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&Number(x.turnover24h)>0&&!OD.isStable(x));
     const btc=all.find(x=>x.symbol==='BTCUSDT'),eth=all.find(x=>x.symbol==='ETHUSDT');
     const btc24=Number(btc.price24hPcnt)*100;
     const ups=all.filter(x=>Number(x.price24hPcnt)>0).length;

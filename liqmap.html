@@ -84,7 +84,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <h1>청산 압력 지도</h1>
   <p style="margin:8px 0 0;font-size:15px">최근 48시간 새로 열린 포지션이 어느 가격대에서 청산될지 추정한 지도</p>
   <p class="sub" id="stat">준비 중…</p>
-  <div class="alerts"><h2>점화 경보</h2><ul id="ign"><li class="sub" style="border:0">최근 1시간 청산이 평소의 3배를 넘은 종목이 여기에 떠요.</li></ul></div>
+  <div class="alerts"><h2>점화 경보</h2><ul id="ign"><li class="sub" style="border:0">최근 60분 청산(OKX)이 평소 60분의 3배를 넘은 종목이 여기에 떠요.</li></ul></div>
 </header>
 
 <section class="band" style="padding-top:0">
@@ -108,7 +108,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=26"></script>
+<script src="./common.js?v=27"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -148,12 +148,15 @@ function analyze(st,cs,mult,price,lq,fr){
   const lo5=bins.slice(NB/2-10/BIN/2*1,NB/2).reduce((s,v)=>s+v,0),up5=bins.slice(NB/2,NB/2+10/BIN/2).reduce((s,v)=>s+v,0);
   const bias=lo5+up5?Math.round((up5-lo5)/(lo5+up5)*100):0;
   let bl=-1,bu=-1;for(let i=0;i<NB/2;i++)if(bl<0||bins[i]>bins[bl])bl=i;for(let i=NB/2;i<NB;i++)if(bu<0||bins[i]>bins[bu])bu=i;
-  const last=st.at(-1),prev=st.at(-2)||last,ql=lq&&lq.length?lq:[],qlast=ql.at(-1)||{};
-  const liqs=ql.map(a=>(a.long_liq_usd||0)+(a.short_liq_usd||0));const avg=liqs.slice(0,-1).reduce((s,v)=>s+v,0)/Math.max(1,liqs.length-1);
+  const last=st.at(-1),prev=st.at(-2)||last;
+  /* 청산: OKX 개별 기록을 최근 60분으로 묶고, 평소 = 그 앞 시간의 60분 평균 */
+  const H=3600e3,ev=lq?.ev||[],cut=(lq?.to||Date.now())-H;let L1=0,S1=0,old=0;for(const [t,l,s] of ev){if(t>=cut){L1+=l;S1+=s}else old+=l+s}
+  const liq1=L1+S1,spanH=lq?(cut-lq.from)/H:0,avg=spanH>=1?old/spanH:0;
+  const q1=last.oi_qty,q0=prev.oi_qty;
   return{bins:[...bins],bias,lo5,up5,
     zl:bins[bl]>0?{d:(bl+.5)*BIN-RANGE,v:bins[bl]}:null,zu:bins[bu]>0?{d:(bu+.5)*BIN-RANGE,v:bins[bu]}:null,
-    lsr:last.lsr_account,fr,doi1:prev.open_interest_usd?(last.open_interest_usd/prev.open_interest_usd-1)*100:0,
-    liq1:liqs.at(-1)||0,liqL:qlast.long_liq_usd||0,liqS:qlast.short_liq_usd||0,ign:avg>0&&liqs.at(-1)>=avg*3&&liqs.at(-1)>=5e4,ignx:avg?liqs.at(-1)/avg:0};
+    lsr:last.lsr_account,fr,doi1:q0&&q1?(q1/q0-1)*100:prev.open_interest_usd?(last.open_interest_usd/prev.open_interest_usd-1)*100:0,
+    liq1:lq?liq1:null,liqL:L1,liqS:S1,ign:avg>0&&liq1>=avg*3&&liq1>=5e4,ignx:avg?liq1/avg:0};
 }
 function strip(b){
   const mx=Math.max(...b,1);const W=100,bw=W/NB;
@@ -176,29 +179,29 @@ function render(){
       <div class="m">
         <div>쏠림<b class="${a.bias>=30?'S':a.bias<=-30?'L':''}">${a.bias>0?'+':''}${a.bias}</b></div>
         <div>점화<b class="${a.ign?'L':''}">${a.ign?a.ignx.toFixed(1)+'배':'조용'}</b></div>
-        <div>1시간 청산<b>${usd(a.liq1)}</b></div>
+        <div title="OKX · 지금부터 거꾸로 60분">최근 60분 청산<b>${a.liq1==null?'–':usd(a.liq1)}</b></div>
         <div>롱/숏 계정<b>${a.lsr?a.lsr.toFixed(2):'–'}</b></div>
         <div>펀딩<b>${pc(a.fr,4)}</b></div>
-        <div>1시간 OI<b>${pc(a.doi1,2)}</b></div>
+        <div title="Bybit 계약 수량 기준, 직전 1시간 대비">1시간 OI<b>${pc(a.doi1,2)}</b></div>
       </div></article>`}).join(''):`<div class="sub">${DATA.length?'조건에 맞는 종목이 없어요.':'계산 중…'}</div>`;
   const ig=DATA.filter(d=>d.a&&d.a.ign).sort((x,y)=>y.a.ignx-x.a.ignx);
-  $('#ign').innerHTML=ig.length?ig.map(d=>`<li><b>${esc(d.base)}</b> 최근 1시간 청산 ${usd(d.a.liq1)} (평소의 ${d.a.ignx.toFixed(1)}배) · <span class="L">롱 ${usd(d.a.liqL)}</span> / <span class="S">숏 ${usd(d.a.liqS)}</span></li>`).join(''):'<li class="sub" style="border:0">지금은 청산이 급증한 종목이 없어요.</li>';
+  $('#ign').innerHTML=ig.length?ig.map(d=>`<li><b>${esc(d.base)}</b> 최근 60분 청산 ${usd(d.a.liq1)} (평소의 ${d.a.ignx.toFixed(1)}배) · <span class="L">롱 ${usd(d.a.liqL)}</span> / <span class="S">숏 ${usd(d.a.liqS)}</span></li>`).join(''):'<li class="sub" style="border:0">지금은 청산이 급증한 종목이 없어요.</li>';
 }
 const gm={};
 async function run(){
   if(busy)return;busy=true;$('#go').disabled=true;$('#bar').style.width='0';$('#stat').textContent='종목 불러오는 중…';
   try{
     const t=await j('https://api.bybit.com/v5/market/tickers?category=linear');
-    const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')).sort((a,b)=>b.turnover24h-a.turnover24h)
+    const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&!OD.isStable(x)).sort((a,b)=>b.turnover24h-a.turnover24h)
       .map(x=>({sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:+x.lastPrice,sc:OD.symScale(x.symbol),c24:+x.price24hPcnt*100,vol:+x.turnover24h,fr:+x.fundingRate*100}))
       .slice(0,TOPN);
     await OD.loadTypes();for(const d of top)d.kind=OD.kindOf(d.sym);
     DATA=top;
     await pool(top,6,async d=>{const c=d.base+'_USDT';
-      /* 청산 구간: 바이낸스 선물 1시간 봉 + Bybit 미결제약정·계정 비율 (바이낸스에 없으면 Gate.io). 실제 청산 금액(점화 경보)은 시간별 기록을 무료로 주는 곳이 Gate.io뿐이라 Gate.io 값 */
+      /* 청산 구간: 바이낸스 선물 1시간 봉 + Bybit 미결제약정·계정 비율 (바이낸스에 없으면 Gate.io). 실제 청산 금액(점화 경보)은 OKX 개별 청산 기록(최근 약 24시간) */
       const [fs,lq0]=await Promise.allSettled([OD.flowStats({sym:d.sym,base:d.base,scale:d.sc,hours:47}),OD.okxLiq(d.base,24,6)]);
-      /* OKX 청산을 시간별 줄로 (빈 시간은 0) */const lq=lq0.status==='fulfilled'&&lq0.value?{status:'fulfilled',value:(()=>{const v=lq0.value,H=3600e3,m=new Map(v.rows.map(r=>[r.t,r])),out=[];for(let t=Math.floor(v.from/H)*H;t<=v.to;t+=H){const r=m.get(t);out.push({long_liq_usd:r?r.L:0,short_liq_usd:r?r.S:0})}return out})()}:{status:'rejected'};
-      if(fs.status==='fulfilled'&&fs.value.st.length>3&&fs.value.cs.length){d.src=fs.value.src;d.a=analyze(fs.value.st,fs.value.cs,fs.value.mult,d.p/d.sc,lq.status==='fulfilled'?lq.value:[],d.fr)}
+      /* OKX 청산을 시간별 줄로 (빈 시간은 0) */const lq=lq0.status==='fulfilled'&&lq0.value?lq0.value:null;
+      if(fs.status==='fulfilled'&&fs.value.st.length>3&&fs.value.cs.length){d.src=fs.value.src;d.a=analyze(fs.value.st,fs.value.cs,fs.value.mult,d.p/d.sc,lq,d.fr)}
     },(n,m)=>{$('#bar').style.width=(n/m*100)+'%';if(n%6===0)render()});
     render();
     const p2=n=>String(n).padStart(2,'0'),now=new Date();

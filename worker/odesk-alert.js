@@ -108,6 +108,8 @@ function sigCond(d, P) { const C = [
   d.pos != null ? d.pos <= P.pos / 100 : null].map((v, i) => P.on[i] ? v : null);
   return { C, hits: C.filter(x => x === true).length }; }
 /* 사이트와 같은 데이터: 바이낸스 선물 1시간 봉(시장가 매수 금액) + Bybit 미결제약정·롱숏 계정 비율. 바이낸스가 막히거나 없으면 Gate.io */
+const STABLE_RE = /^(USDC|USD1|FDUSD|USDE|SUSDE|TUSD|DAI|USDD|PYUSD|RLUSD|USDP|BUSD|USDS|USD0|USDG|USDQ|USDF|USDT0|EURC|EURI|EURT|AEUR|XUSD|LISUSD|FRAX|GHO|CRVUSD)$/;
+const isStable = x => { if (STABLE_RE.test(String(x.symbol).replace(/USDT$/, ''))) return true; const p = +x.lastPrice, h = +x.highPrice24h, l = +x.lowPrice24h; return p > .98 && p < 1.02 && l > 0 && (h - l) / l < .01; };
 const symScale = s => { const m = String(s).match(/^(1000000|10000|1000)(?=[A-Z])|(1000000|10000|1000)USDT$/); return m ? +(m[1] || m[2]) : 1; };
 const symBase = s => String(s).replace(/USDT$/, '').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g, '');
 const BIN_ALIAS = { PUMPFUNUSDT: 'PUMPUSDT' };
@@ -129,7 +131,7 @@ async function checkSignals(env, cfg, out, errs) {
   const S = cfg.sig; if (!S || !S.n) return;
   const P = { on: [1, 1, 1, 1, 1], c24: 3, oi: 8, fr: 0, cvd: 'both', ratio: 1.3, pos: 40, ...(S.P || {}) }, K = S.k || 3, hold = S.hold || 72;
   const t = await j('https://api.bybit.com/v5/market/tickers?category=linear');
-  const top = t.result.list.filter(x => x.symbol.endsWith('USDT')).sort((a, b) => b.turnover24h - a.turnover24h).slice(0, Math.min(30, S.n));
+  const top = t.result.list.filter(x => x.symbol.endsWith('USDT') && !isStable(x)).sort((a, b) => b.turnover24h - a.turnover24h).slice(0, Math.min(30, S.n));
   const per = 6, slices = Math.ceil(top.length / per), sl = env.SLICE != null ? env.SLICE : Math.floor(Date.now() / 60e3) % slices;
   const part = env.SLICE === 'all' ? top : top.slice(sl * per, sl * per + per);
   const NM = ['포지션 누적', '펀딩 음수', '체결 매수 우위', '숏 클러스터', '바닥권'];

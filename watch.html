@@ -101,7 +101,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
 <section class="band">
   <div class="panel">
     <div class="phead"><h2>현물 vs 선물 CVD <span class="sub" style="font-size:14px">페이지를 연 뒤부터, 1분 단위, USD</span></h2>
-      <div class="legend"><span><i style="background:var(--ink)"></i>현물 (Bybit)</span><span><i style="background:var(--blue)"></i>선물 (Bybit)</span></div></div>
+      <div class="legend"><span><i style="background:var(--ink)"></i><b id="lgS" style="font-weight:400">현물</b></span><span><i style="background:var(--blue)"></i><b id="lgP" style="font-weight:400">선물</b></span></div></div>
     <div class="fig" id="f-cvd"></div>
   </div>
 </section>
@@ -122,7 +122,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
   </div>
 </section>
 
-<script src="./common.js?v=26"></script>
+<script src="./common.js?v=27"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -134,7 +134,7 @@ const px=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):n>=1?n.t
 const p2=n=>String(n).padStart(2,'0');const hms=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())};const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 async function j(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
-let CH=null,SYM=null,BASE=null,socks=[],bids=new Map(),asks=new Map(),walls=new Map(),exec=new Map(),iceSeen=new Map(),cvdP=new Map(),cvdS=new Map(),start=0,lastPx=0,ms=null,vp=null;
+let BIN=null,CH=null,SYM=null,BASE=null,socks=[],bids=new Map(),asks=new Map(),walls=new Map(),exec=new Map(),iceSeen=new Map(),cvdP=new Map(),cvdS=new Map(),start=0,lastPx=0,ms=null,vp=null;
 $('#snd').checked=store.get('w-snd')==='1';$('#snd').addEventListener('change',e=>store.set('w-snd',e.target.checked?'1':'0'));
 let actx=null;function beep(f){if(!$('#snd').checked)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(.07,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.3);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.3)}catch(e){}}
 const LOG=[];
@@ -179,6 +179,7 @@ function onTrade(t,spot){
 }
 function connect(){
   for(const s of socks)try{s.close()}catch(e){}socks=[];
+  if(BIN)return connectBin();
   const mk=(url,args,fn)=>{let alive=true;const go=()=>{if(!alive)return;const ws=new WebSocket(url);ws._kill=()=>{alive=false;ws.close()};socks.push({close:()=>ws._kill()});
     let ka;ws.onopen=()=>{ws.send(JSON.stringify({op:'subscribe',args}));ka=setInterval(()=>ws.readyState===1&&ws.send(JSON.stringify({op:'ping'})),20000)};
     ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(er){return}if(d.topic)fn(d)};ws.onclose=()=>{clearInterval(ka);setTimeout(go,3000)}};go()};
@@ -188,6 +189,19 @@ function connect(){
       for(const [p,s] of d.data.a){const P=+p,S=+s;if(S)asks.set(P,S);else asks.delete(P)}}
     else for(const t of d.data)onTrade(t,false)});
   mk('wss://stream.bybit.com/v5/public/spot',[`publicTrade.${SYM}`],d=>{for(const t of d.data)onTrade(t,true)});
+}
+/* 바이낸스: 선물 호가 = REST 스냅샷(1000단계) + 변경 스트림(pu로 연속성 확인, 끊기면 다시 스냅샷), 선물·현물 체결 = aggTrade */
+function connectBin(){const fs=BIN.f.toLowerCase(),ss=BIN.s.toLowerCase();let buf=[],lastU=0,ready=false,syncing=false,fresh=false;
+  const snap=async()=>{if(syncing)return;syncing=true;ready=false;buf=[];try{const d=await j(`https://fapi.binance.com/fapi/v1/depth?symbol=${BIN.f}&limit=1000`);bids.clear();asks.clear();
+      for(const [p,q] of d.bids)bids.set(+p,+q);for(const [p,q] of d.asks)asks.set(+p,+q);lastU=d.lastUpdateId;fresh=true;
+      for(const e of buf){if(e.u<lastU)continue;apply(e);fresh=false}buf=[];ready=true}catch(e){setTimeout(()=>{syncing=false;snap()},5000);return}syncing=false};
+  const apply=e=>{for(const [p,q] of e.b){const P=+p,Q=+q;if(Q)bids.set(P,Q);else bids.delete(P)}for(const [p,q] of e.a){const P=+p,Q=+q;if(Q)asks.set(P,Q);else asks.delete(P)}lastU=e.u};
+  const mk=(url,fn)=>{let alive=true;const go=()=>{if(!alive)return;const ws=new WebSocket(url);socks.push({close:()=>{alive=false;ws.close()}});
+    ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(er){return}fn(d.data||d)};ws.onclose=()=>{if(alive)setTimeout(go,3000)}};go()};
+  mk(`wss://fstream.binance.com/stream?streams=${fs}@depth@100ms/${fs}@aggTrade`,d=>{
+    if(d.e==='depthUpdate'){if(!ready){buf.push(d);if(!syncing)snap();return}if(fresh){if(d.u<lastU)return;fresh=false;apply(d);return}if(d.pu!==lastU){snap();return}apply(d)}
+    else if(d.e==='aggTrade')onTrade({p:d.p,v:d.q,S:d.m?'Sell':'Buy',T:d.T},false)});
+  if(BIN.spot)mk(`wss://stream.binance.com:9443/ws/${ss}@aggTrade`,d=>{if(d.e==='aggTrade')onTrade({p:d.p,v:d.q,S:d.m?'Sell':'Buy',T:d.T},true)});
 }
 /* CVD chart */
 const cb=$('#f-cvd');cb.innerHTML='<svg></svg><div class="tip"></div>';const cs=cb.querySelector('svg'),ct=cb.querySelector('.tip');
@@ -208,8 +222,8 @@ function drawCVD(){
 const cvdRO=new ResizeObserver(drawCVD);cvdRO.observe(cs);
 /* volume profile + structure from 15m klines */
 async function loadStructure(){
-  const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${SYM}&interval=15&limit=1000`);
-  const K=r.result.list.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],q:+a[6]})).sort((a,b)=>a.t-b.t);
+  let K;if(BIN){const r=await j(`https://fapi.binance.com/fapi/v1/klines?symbol=${BIN.f}&interval=15m&limit=1000`);K=r.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],q:+a[7]}))}
+  else{const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${SYM}&interval=15&limit=1000`);K=r.result.list.map(a=>({t:+a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],q:+a[6]})).sort((a,b)=>a.t-b.t)}
   const H=Math.max(...K.map(k=>k.h)),L=Math.min(...K.map(k=>k.l)),NB=60,st=(H-L)/NB,bins=new Float64Array(NB);
   for(const k of K){const a=Math.max(0,Math.floor((k.l-L)/st)),b=Math.min(NB-1,Math.floor((k.h-L)/st));const per=k.q/(b-a+1);for(let i=a;i<=b;i++)bins[i]+=per}
   const tot=bins.reduce((s,v)=>s+v,0);let poc=0;for(let i=1;i<NB;i++)if(bins[i]>bins[poc])poc=i;
@@ -240,7 +254,7 @@ function renderMS(){
   it.push(bull?`<li><b class="B">하단 유동성 스윕</b> ${f(bull.sweep)} · 스윙 저점 ${px(bull.lv)} 아래를 찍고 회복${bull.mss?` → <b class="B">상승 MSS</b> ${f(bull.mss)} (${px(bull.mssLv)} 돌파)`:` · 아직 MSS 없음 (${bull.mssLv?px(bull.mssLv)+' 종가 돌파 대기':'기준 고점 없음'})`}</li>`:'<li>최근 6시간 하단 스윕 없음</li>');
   it.push(bear?`<li><b class="A">상단 유동성 스윕</b> ${f(bear.sweep)} · 스윙 고점 ${px(bear.lv)} 위를 찍고 반락${bear.mss?` → <b class="A">하락 MSS</b> ${f(bear.mss)}`:''}</li>`:'<li>최근 6시간 상단 스윕 없음</li>');
   const v=vp;const inL=v.lvn.includes(v.ib),aboveVA=v.price>v.VAH,lvAbove=v.lvn.filter(i=>i>v.ib&&i<v.ib+6).length;
-  it.push(`<li>가격 위치: ${aboveVA?'<b class="B">가치 영역(VAH) 위 안착</b>':v.price<v.VAL?'<b class="A">가치 영역(VAL) 아래</b>':'가치 영역 안'} · POC ${px(v.POC)}</li>`);
+  it.push(`<li>가격 위치 (10일 매물대): ${aboveVA?'<b class="B">가치 영역(VAH) 위 안착</b>':v.price<v.VAL?'<b class="A">가치 영역(VAL) 아래</b>':'가치 영역 안'} · POC ${px(v.POC)}</li>`);
   it.push(`<li>${inL?'<b class="B">매물 공백(LVN) 구간 안</b> · 저항이 얇아 빠르게 움직일 수 있음':lvAbove?`바로 위 ${lvAbove}칸이 매물 공백(LVN)`:'주변에 매물 공백 구간 없음'}</li>`);
   $('#ms').innerHTML=it.join('');
   verdict();
@@ -255,17 +269,19 @@ function verdict(){
     ['호가 벽 (±3%)',`<span class="B">${usd(bw)}</span> / <span class="A">${usd(aw)}</span>`,'매수벽 / 매도벽'],
     ['흡수·철거 신호',`${ice} / ${pull}`,'매수 아이스버그 / 매도벽 철거'],
     ['구조',ms&&ms.bull&&ms.bull.mss?'<span class="B">스윕 후 상승 MSS</span>':ms&&ms.bull?'스윕 후 MSS 대기':'신호 없음',''],
-    ['매물대',vp.price>vp.VAH?(vp.lvn.includes(vp.ib)?'<span class="B">VAH 위 + LVN</span>':'<span class="B">VAH 위</span>'):vp.price<vp.VAL?'VAL 아래':'가치 영역 안','']];
+    ['매물대 (10일)',vp.price>vp.VAH?(vp.lvn.includes(vp.ib)?'<span class="B">VAH 위 + LVN</span>':'<span class="B">VAH 위</span>'):vp.price<vp.VAL?'VAL 아래':'가치 영역 안','']];
   $('#vd').innerHTML=cells.map(([l,v,r])=>`<div><div class="l">${l}</div><div class="v">${v}</div><div class="r">${r||'&nbsp;'}</div></div>`).join('');
 }
 async function startWatch(q){
   q=q.trim().toUpperCase().replace(/USDT$/,'');if(!q)return;$('#stat').textContent='종목 확인 중…';
   let sym=null;for(const s of [q+'USDT','1000'+q+'USDT','10000'+q+'USDT',q+'1000USDT']){try{const r=await j(`https://api.bybit.com/v5/market/tickers?category=linear&symbol=${s}`);if(r.result?.list?.length){sym=s;break}}catch(e){}}
-  if(!sym){$('#stat').textContent=`Bybit 무기한 선물에 ${q}가 없어요.`;return}
+  if(!sym){$('#stat').textContent=`바이낸스·Bybit 무기한 선물에 ${q}가 없어요.`;return}
+  /* 바이낸스 선물에 있으면 바이낸스, 없으면 Bybit. 현물은 바이낸스 현물에 있을 때만 */
+  BIN=null;try{const BS=await OD.binSet(),f=OD.binSym(sym);if(BS&&BS.has(f)){let spot=false;const sp=OD.symBase(sym)+'USDT';try{const r=await j(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sp}`);spot=!!r.price}catch(e){}BIN={f,s:sp,spot}}}catch(e){}
   SYM=sym;BASE=q;bids.clear();asks.clear();walls.clear();exec.clear();iceSeen.clear();cvdP.clear();cvdS.clear();LOG.length=0;start=Date.now();vp=null;ms=null;
   $('#log').innerHTML='<div class="sub">감시 시작. 이상 징후가 생기면 여기에 기록돼요.</div>';
   $('#sym').innerHTML=OD.coinIcon(q,30)+' '+q.replace(/[<>&"']/g,'');OD.coinLinks($('#clinks'),q,'watch');document.title=q+' 호가 감시 · 온체인 데스크';store.set('w-sym',q);try{history.replaceState(null,'','#'+q)}catch(e){}
-  $('#stat').textContent=`Bybit ${sym} 호가 200단계·현물/선물 체결 실시간 감시 · ${hm(start)}부터`;
+  $('#stat').textContent=(BIN?`바이낸스 ${BIN.f} 호가 1000단계·선물${BIN.spot?'/현물':''} 체결`:`Bybit ${sym} 호가 200단계·현물/선물 체결`)+` 실시간 감시 · ${hm(start)}부터`;$('#lgS').textContent='현물 ('+(BIN?(BIN.spot?'바이낸스':'없음'):'Bybit')+')';$('#lgP').textContent='선물 ('+(BIN?'바이낸스':'Bybit')+')';
   if(CH)CH.destroy();CH=null;$('#f-chart').innerHTML='';OD.mountChart($('#f-chart'),q,{links:false}).then(c=>CH=c).catch(()=>{});
   connect();loadStructure().catch(e=>{$('#ms').innerHTML=`<li class="sub">구조 데이터를 불러오지 못했어요: ${esc(e.message)}</li>`});
 }

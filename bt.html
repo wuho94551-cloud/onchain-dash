@@ -170,7 +170,7 @@ td.l small{color:var(--mute);margin-left:6px;font-size:12px}
     <li>데이터: Bybit(가격·미결제약정·펀딩비), Gate.io(체결 CVD·롱숏 비율·미결제약정 달러값·캔들).</li>
   </ul></details>
 </section>
-<script src="./common.js?v=26"></script>
+<script src="./common.js?v=27"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -309,7 +309,7 @@ async function run(){const b=$('#go');b.disabled=true;$('#pg').style.width='2%';
   try{$('#stat').textContent='대상 코인 고르는 중…';
     const [t,gc]=await Promise.all([j('https://api.bybit.com/v5/market/tickers?category=linear'),j('https://api.gateio.ws/api/v4/futures/usdt/contracts')]);
     const gm={};for(const x of gc)gm[x.name]=+x.quanto_multiplier||1;
-    const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')).sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,TOPN).map(x=>{const m=[0,OD.symScale(x.symbol)];return{sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),scale:m?+m[1]:1}});
+    const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&!OD.isStable(x)).sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,TOPN).map(x=>{const m=[0,OD.symScale(x.symbol)];return{sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),scale:m?+m[1]:1}});
     const to=Math.floor(Date.now()/H)*H,from=to-(DAYS+2)*24*H,tag=`${DAYS}d-${Math.floor(to/(6*H))}`;
     await pool(top,3,async c=>{const g=c.base+'_USDT',has=!!gm[g];
       const d=await history(c,from,to,has,g,gm);
