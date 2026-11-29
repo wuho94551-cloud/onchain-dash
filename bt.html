@@ -152,7 +152,7 @@ td.l small{color:var(--mute);margin-left:6px;font-size:12px}
   <div class="tbl"><table><thead><tr><th class="l">조합</th><th>돌파 기준</th><th>익절 / 손절</th><th>앞 기간 진입</th><th>앞 기대값</th><th>뒤 기간 진입</th><th>뒤 승률</th><th>뒤 기대값</th><th>아무 때나</th><th>롱 / 숏 비율</th><th class="l">판정</th></tr></thead><tbody id="t-brk"></tbody></table></div>
 
   <h2 class="s">실전 기록 (이 기기에서 실제로 뜬 신호의 결과)</h2>
-  <p class="d">급등 준비·세력 의심 페이지를 열어 둘 때 뜬 신호를 그때 가격과 함께 저장하고, 1·3·7일 뒤 가격으로 결과를 채워요(같은 코인·같은 종류는 24시간에 한 번). 백테스트가 아니라 실제로 본 신호의 성적이에요. 가격은 Bybit 1시간 봉 종가 기준이에요. <button type="button" class="ghost" id="sl-fill" style="min-height:32px">지금 결과 채우기</button> <button type="button" class="ghost" id="sl-clear" style="min-height:32px">기록 지우기</button></p>
+  <p class="d">급등 준비·세력 의심 페이지를 열어 둘 때 뜬 신호를 그때 가격과 함께 저장하고, 1·3·7일 뒤 가격으로 결과를 채워요(같은 코인·같은 종류는 24시간에 한 번). 백테스트가 아니라 실제로 본 신호의 성적이에요. 가격은 Bybit 1시간 봉 종가 기준이에요. <button type="button" class="ghost" id="sl-fill" style="min-height:32px">지금 결과 채우기</button> <button type="button" class="ghost" id="sl-clear" style="min-height:32px">기록 지우기</button> 매매 일지에 GitHub 토큰을 넣은 기기끼리는 이 기록이 자동으로 합쳐져요(1시간마다, 비공개 gist).</p>
   <div id="sl-sum" class="sub"></div>
   <div class="tbl"><table><thead><tr><th class="l">시각</th><th class="l">종류</th><th class="l">코인</th><th class="l">조건</th><th>신호 가격</th><th>1일 뒤</th><th>3일 뒤</th><th>7일 뒤</th><th title="7일 안 최고·최저 (신호 가격 대비)">7일 최고 / 최저</th><th class="l" title="+10%와 −10% 중 먼저 닿은 쪽 · 방향 규칙은 익절/손절 결과">결과</th></tr></thead><tbody id="t-sl"></tbody></table></div>
 
@@ -171,7 +171,7 @@ td.l small{color:var(--mute);margin-left:6px;font-size:12px}
     <li>데이터: Bybit(가격·미결제약정·펀딩비), Gate.io(체결 CVD·롱숏 비율·미결제약정 달러값·캔들).</li>
   </ul></details>
 </section>
-<script src="./common.js?v=28"></script>
+<script src="./common.js?v=29"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -322,8 +322,8 @@ function drawSL(){const L=OD.sigLog.get().slice().reverse(),f=v=>v==null?'–':p
   $('#t-sl').innerHTML=L.slice(0,150).map(e=>`<tr><td class="l">${tm2(e.at)}</td><td class="l">${esc(e.kind)}${e.dir?` <small>${e.dir==='L'?'롱':'숏'} +${e.tp}/−${e.sl}</small>`:''}</td><td class="l"><a href="./view.html#${encodeURIComponent(e.base)}">${esc(e.base)}</a></td><td class="l"><small>${esc(e.why||'')}</small></td><td>${(+e.p).toPrecision(5)}</td><td>${f(e.r1)}</td><td>${f(e.r3)}</td><td>${f(e.r7)}</td><td>${e.mu!=null?f(e.mu)+' / '+f(e.md):'–'}</td><td class="l">${e.res!=null?(e.res>0?'<b class="up">익절</b>':'<b class="dn">손절</b>'):e.first10==='up'?'+10% 먼저':e.first10==='dn'?'−10% 먼저':e.done?'둘 다 안 닿음':'진행 중'}</td></tr>`).join('')||'<tr><td colspan="10" class="l mu">아직 기록이 없어요. 급등 준비나 세력 의심 페이지를 열어 두면 쌓여요.</td></tr>';
   const by={};for(const e of L){if(!e.done)continue;const b=by[e.kind]||(by[e.kind]={n:0,big:0,r7:0,w:0,rn:0});b.n++;if(e.mu>=20||e.md<=-20)b.big++;b.r7+=e.r7||0;if(e.res!=null){b.rn++;if(e.res>0)b.w++}}
   $('#sl-sum').innerHTML=Object.keys(by).length?'7일 지난 기록: '+Object.entries(by).map(([k,b])=>`<b>${esc(k)}</b> ${b.n}건 · ±20% 움직임 ${(b.big/b.n*100).toFixed(0)}% · 7일 평균 ${pct(b.r7/b.n,1)}${b.rn?` · 익절 ${(b.w/b.rn*100).toFixed(0)}%`:''}`).join(' / ')+` <small>(백테스트 기준선: 7일 안 ±20% 움직임 약 26%)</small>`:'7일이 지난 기록이 쌓이면 종류별 성적이 여기에 나와요.'}
-setTimeout(drawSL,0);$('#sl-fill').onclick=async()=>{const b=$('#sl-fill');b.disabled=true;await OD.sigLog.fill(40);drawSL();b.disabled=false};
-$('#sl-clear').onclick=()=>{if($('#sl-clear').dataset.sure){OD.sigLog.set([]);drawSL();$('#sl-clear').textContent='기록 지우기';delete $('#sl-clear').dataset.sure}else{$('#sl-clear').dataset.sure=1;$('#sl-clear').textContent='한 번 더 누르면 지워요'}};
+setTimeout(drawSL,0);OD.sigLog.sync().then(r=>{if(r&&r.n!=null)drawSL()}).catch(()=>{});$('#sl-fill').onclick=async()=>{const b=$('#sl-fill');b.disabled=true;await OD.sigLog.fill(40);try{await OD.sigLog.sync()}catch(e){}drawSL();b.disabled=false};
+$('#sl-clear').onclick=()=>{if($('#sl-clear').dataset.sure){OD.sigLog.set([]);localStorage.setItem('od-siglog-clr',String(Date.now()));OD.sigLog.sync().catch(()=>{});drawSL();$('#sl-clear').textContent='기록 지우기';delete $('#sl-clear').dataset.sure}else{$('#sl-clear').dataset.sure=1;$('#sl-clear').textContent='한 번 더 누르면 지워요'}};
 $('#go').onclick=run;$('#combo').onclick=()=>{if(!RES){$('#cst').textContent='먼저 위에서 검증 시작을 눌러 주세요.';return}$('#cst').textContent='계산 중…';setTimeout(findCombos,30)};
 
 /* ---- 집계 ---- */

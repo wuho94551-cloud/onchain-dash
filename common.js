@@ -111,7 +111,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-fx$|od-worker$)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$)/;
 function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
@@ -130,10 +130,10 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();co
   function confirmApply(n){const b=q('[data-apply]');if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=`덮어쓰기 확인 (${n}항목) · 한 번 더 누르세요`;q('[data-msg]').textContent='이 기기의 관심 코인·지갑·설정이 붙여넣은 내용으로 바뀌어요.';return false}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
 const NAV=[['시장',[['./','급등 준비'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증']]],
-  ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD']]],
+  ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./monitor.html','모니터']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
-  ['기록',[['./journal.html','매매 일지']]]];
+  ['기록',[['./journal.html','매매 일지'],['./changes.html','업데이트 내역']]]];
 /* ---- 페이지마다 데이터 출처: 맨 아래 접이식 상자 ---- */
 const SRC_L={
   bybit:['Bybit 공개 시장 API','https://bybit-exchange.github.io/docs/v5/intro'],
@@ -172,6 +172,8 @@ const SRC_P={
   './liqmap.html':[['bybit','종목·가격·펀딩비(tickers), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','청산 구간 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산)'],['okx','실제 청산 금액(점화 경보, liquidation-orders 최근 약 24시간)'],['gate',GATE_FB]],
   './unlock.html':[['llama','언락 일정·물량(emissionsIndex)'],['bybit','가격(tickers)']],
   './wallet.html':[['bs','체인별 지갑 잔고·거래 내역(각 체인 blockscout.com)']],
+  './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
+  './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
   './journal.html':[['gh','일지 동기화(내 GitHub 토큰, 암호화한 뒤 저장)'],['','매매 기록은 내가 입력한 값']],
   './alert.html':[['tg','텔레그램 알림 보내기'],['cf','사이트를 꺼도 도는 알림 워커(내 Cloudflare 계정)'],['bybit','워커가 보는 가격·미결제약정·계정 비율'],['binF','워커의 CVD·청산 추정(사이트와 같음)'],['gate','워커에서 바이낸스가 막히거나 없는 코인만 대신']]};
 const SRC_ALL=[['bybit','상단 분위기 줄의 BTC 가격·4시간 봉·미결제약정, 종목 분류(instruments-info)'],['upbit','상단 분위기 줄의 BTC 원화 가격(김프)'],['fx','달러/원 환율'],['cg','코인 아이콘(코인 분석에서 본 코인)'],['coincap','그 밖의 코인 아이콘'],['lwc','차트 그리기']];
@@ -199,6 +201,28 @@ function openSearch(){if(!SRB){const w=document.createElement('div');w.className
     picker(SRB,b=>{location.href='./view.html#'+encodeURIComponent(b)},{searchLabel:'보기'})}
   SRB.click();setTimeout(()=>{const i=SRB.parentElement.querySelector('.odp input');i&&i.focus()},30)}
 document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();openSearch()});
+/* 표 CSV 저장: 정해진 페이지의 표 위에 버튼. 지금 보이는 표 그대로(엑셀에서 한글 깨지지 않게 BOM) */
+function tableCSV(tb,name){const rows=[...tb.querySelectorAll('tr')].filter(r=>r.offsetParent!==null||r.closest('thead'));
+  const q=v=>{v=String(v).replace(/\s+/g,' ').trim();return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv=rows.map(r=>[...r.children].map(c=>q(c.innerText)).join(',')).join('\r\n');
+  const d=new Date(),p=n=>String(n).padStart(2,'0');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`${name}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const CSVP={'':['.tbl','급등준비'],'index.html':['.tbl','급등준비'],'scan.html':['.tbl','스캐너'],'pump.html':['#rows','세력의심'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
+function csvButtons(){const pg=location.pathname.split('/').pop(),c=CSVP[pg];if(!c)return;const el=document.querySelector(c[0]);if(!el)return;const box=el.closest('.tbl')||el.closest('table')?.parentElement;if(!box||box.previousElementSibling?.classList?.contains('od-csv'))return;
+  const w=document.createElement('div');w.className='od-csv';w.style.cssText='display:flex;justify-content:flex-end;margin:6px 0';w.innerHTML='<button type="button" class="ghost" style="min-height:30px;padding:0 10px;font-size:13px" title="지금 보이는 표를 CSV 파일로 저장">CSV 저장</button>';
+  w.firstChild.onclick=()=>{const t=box.querySelector('table');if(t)tableCSV(t,c[1])};box.parentNode.insertBefore(w,box)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',csvButtons);else setTimeout(csvButtons,0);
+/* PC 단축키: 숫자 = 페이지 이동, W = 관심 추가/해제, ? = 단축키 목록 */
+const KEYS=[['1','./','급등 준비'],['2','./scan.html','스캐너'],['3','./pump.html','세력 의심'],['4','./coin.html','코인 분석'],['5','./view.html','한눈에'],['6','./watch.html','호가 감시'],['7','./liq.html','실시간 청산'],['8','./liqmap.html','청산 압력'],['9','./monitor.html','모니터'],['0','./fav.html','★ 관심']];
+function keyHelp(){let el=document.getElementById('od-keys');if(el){el.remove();return}el=document.createElement('div');el.id='od-keys';
+  el.style.cssText='position:fixed;right:20px;bottom:20px;z-index:60;background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:14px 18px;font-size:14px;line-height:1.9;box-shadow:0 8px 30px rgba(0,0,0,.25)';
+  el.innerHTML='<b>단축키</b><br>'+[['/','코인 검색'],...KEYS.map(k=>[k[0],k[2]]),['W','지금 코인 관심 추가/해제'],['?','이 창 열기/닫기'],['Esc','닫기']].map(([k,l])=>`<kbd style="font-family:var(--mono);border:1px solid var(--line);padding:0 6px;margin-right:8px;display:inline-block;min-width:22px;text-align:center">${k}</kbd>${l}`).join('<br>');
+  el.onclick=()=>el.remove();document.body.appendChild(el)}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;if(document.querySelector('dialog[open]'))return;
+  if(e.key==='Escape'){document.getElementById('od-keys')?.remove();return}
+  if(e.key==='?'){e.preventDefault();keyHelp();return}
+  if(e.key==='w'||e.key==='W'){const b=document.querySelector('[data-fav]');if(b){e.preventDefault();b.click();b.scrollIntoView({block:'nearest'})}return}
+  const k=KEYS.find(x=>x[0]===e.key);if(k){e.preventDefault();const h=/coin|view|watch|cvd/.test(k[1])&&location.hash.length>1?location.hash.replace(/!wd$/,''):'';location.href=k[1]+h}});
 /* ---- 시장 분위기 한 줄: BTC 추세, 상위 30 펀딩 평균, BTC 미결제약정, 김프 (2분 캐시) ---- */
 function ema(a,n){const k=2/(n+1);let e=a[0];const o=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
 async function moodData(){try{const c=JSON.parse(sessionStorage.getItem('od-mood')||'null');if(c&&Date.now()-c.t<120e3)return c}catch(e){}
@@ -502,7 +526,7 @@ async function checkLinesHere(){const L=getLines();if(!L.length)return;try{const
   const keep=[];for(const l of L){const p=px[l.sym];if(p!=null&&(l.dir==='above'?p>=l.price:p<=l.price))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym});else keep.push(l)}
   if(keep.length!==L.length)setLines(keep)}catch(e){}}
 setInterval(()=>{if(!document.hidden)checkLinesHere()},60e3);setTimeout(checkLinesHere,5000);
-setTimeout(()=>{try{const t=+localStorage.getItem('od-siglog-t')||0;if(Date.now()-t>3600e3){localStorage.setItem('od-siglog-t',Date.now());sigLogFill().catch(()=>{})}}catch(e){}},9000);
+setTimeout(()=>{try{const t=+localStorage.getItem('od-siglog-t')||0;if(Date.now()-t>3600e3){localStorage.setItem('od-siglog-t',Date.now());sigLogFill().catch(()=>{}).then(()=>sigSync()).catch(()=>{})}}catch(e){}},9000);
 /* ---- 지금과 같은 청산 추정 모델 ---- */
 const LEV=[[10,.25],[20,.25],[25,.2],[50,.2],[100,.1]],MMR=.005;
 function clusters(st,cs,price){const n=cs.length,smn=new Float64Array(n+1).fill(Infinity),smx=new Float64Array(n+1).fill(-Infinity);
@@ -614,6 +638,22 @@ async function okxLiq(base,hours=24,maxCalls=8){return memo('okl:'+base+':'+hour
 const SLK='od-siglog';const slGet=()=>{try{return JSON.parse(localStorage.getItem(SLK)||'[]').filter(x=>!isStable(x.sym||x.base||''))}catch(e){return[]}};const slSet=L=>{try{localStorage.setItem(SLK,JSON.stringify(L.slice(-600)))}catch(e){}};
 function sigLogAdd(e){/* e: {kind, base, sym, p, why, dir?, tp?, sl?} 같은 종류·코인은 24시간에 한 번만 */if(isStable(e.sym||e.base||""))return;const L=slGet(),now=Date.now();
   if(L.some(x=>x.kind===e.kind&&x.base===e.base&&now-x.at<24*3600e3))return false;L.push({...e,at:now,id:now.toString(36)+Math.random().toString(36).slice(2,6)});slSet(L);return true}
+
+/* 실전 기록 PC·폰 동기화: 매매 일지에 넣은 GitHub 토큰이 있으면, 비공개 gist(onchaindesk-siglog.json)에 합쳐서 저장.
+   같은 신호(id)는 결과가 더 채워진 쪽을 씀. '기록 지우기'를 누른 시각(clr) 이전 신호는 모든 기기에서 지워짐 */
+const SIGF='onchaindesk-siglog.json';
+async function sigSync(){const tok=localStorage.getItem('od-gh-token');if(!tok)return{skip:'토큰 없음'};
+  const gh=async(path,opt={})=>{const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw new Error('GitHub '+r.status);return r.json()};
+  let id=localStorage.getItem('od-sig-gist');
+  if(!id){for(let p=1;p<=5&&!id;p++){const l=await gh(`/gists?per_page=100&page=${p}`);const g=l.find(x=>x.files&&x.files[SIGF]);if(g)id=g.id;if(l.length<100)break}}
+  let remote={clr:0,L:[]};
+  if(id){try{const g=await gh('/gists/'+id);const f=g.files[SIGF];if(f){let t=f.content;if(f.truncated)t=await (await fetch(f.raw_url)).text();remote=JSON.parse(t)}}catch(e){if(/404/.test(e.message))id=null;else throw e}}
+  const clr=Math.max(+localStorage.getItem('od-siglog-clr')||0,+remote.clr||0),score=e=>Object.keys(e).length+(e.done?50:0);
+  const M=new Map();for(const e of [...(remote.L||[]),...slGet()]){if(!e||!e.id||e.at<clr)continue;const o=M.get(e.id);if(!o||score(e)>score(o))M.set(e.id,e)}
+  const L=[...M.values()].sort((a,b)=>a.at-b.at).slice(-600);slSet(L);localStorage.setItem('od-siglog-clr',String(clr));
+  const body=JSON.stringify({files:{[SIGF]:{content:JSON.stringify({v:1,clr,L})}}});
+  if(id)await gh('/gists/'+id,{method:'PATCH',body});else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'OnchainDesk 실전 기록',public:false,files:{[SIGF]:{content:JSON.stringify({v:1,clr,L})}}})});id=g.id}
+  localStorage.setItem('od-sig-gist',id);localStorage.setItem('od-siglog-sync',String(Date.now()));return{n:L.length}}
 async function sigLogFill(max=12){const L=slGet(),now=Date.now(),H=3600e3,D=24*H;let n=0;
   for(const e of L){if(e.done||now-e.at<D||n>=max)continue;const need=[1,3,7].filter(d=>now-e.at>=d*D&&e['r'+d]==null);if(!need.length&&!(now-e.at>=7*D&&e.hi==null))continue;n++;
     try{const st=Math.floor(e.at/H)*H,en=Math.min(now,st+7*D+H);const r=await fjson(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${e.sym}&interval=60&start=${st}&end=${en}&limit=200`);
@@ -652,5 +692,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

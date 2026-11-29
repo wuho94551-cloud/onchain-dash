@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>업데이트 내역 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[disabled]{opacity:.5;cursor:wait}
+input,select{font:inherit;min-height:44px;padding:0 12px;color:var(--ink);border:1px solid var(--line);background:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:36px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 10px}
+.lab{font-size:13px;color:var(--mute);margin-right:4px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--bg)}
+td{font-family:var(--mono)}td.l,th.l{text-align:left}td.l{font-family:var(--sans)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+.empty{padding:28px 10px;color:var(--mute);text-align:center}
+.prog{height:2px;background:var(--line);margin-bottom:10px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.day{margin-top:26px}.day h2{font-size:17px;font-family:var(--mono);font-weight:500;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:6px}
+.day ul{list-style:none;margin:0;padding:0}.day li{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.k{flex:none;font-size:12px;border:1px solid var(--line);padding:1px 7px;color:var(--mute)}.k.n{color:var(--up);border-color:var(--up)}.k.f{color:var(--dn);border-color:var(--dn)}
+.day li a{font-size:13px;margin-left:6px;color:var(--mute)}
+.lead{max-width:760px}
+</style>
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+<link rel="stylesheet" href="./theme.css?v=24">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:4px">
+  <h1>업데이트 내역</h1>
+  <p class="sub lead">사이트에서 바뀐 것을 날짜별로 짧게 적어 둬요. 새로 생긴 건 <span class="k n">추가</span>, 좋아진 건 <span class="k">개선</span>, 고친 오류는 <span class="k f">수정</span>이에요.</p>
+</header>
+<section class="band" style="padding-top:0"><div id="list"><div class="empty">불러오는 중…</div></div></section>
+<script src="./common.js?v=29"></script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NM={'./':'급등 준비','coin.html':'코인 분석','liq.html':'실시간 청산','liqmap.html':'청산 압력','unlock.html':'언락','watch.html':'호가 감시','bt.html':'신호 검증','pump.html':'세력 의심','journal.html':'매매 일지','view.html':'한눈에','alert.html':'폰 알림','cvd.html':'CVD','kimp.html':'김프','monitor.html':'모니터'};
+const wd=['일','월','화','수','목','금','토'];
+fetch('./changes.json?t='+Date.now()).then(r=>r.json()).then(L=>{const by=new Map();for(const e of L){if(!by.has(e.d))by.set(e.d,[]);by.get(e.d).push(e)}
+  const ord={'추가':0,'개선':1,'수정':2};
+  $('#list').innerHTML=[...by.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([d,es])=>{const t=new Date(d+'T00:00:00');
+    return`<div class="day"><h2>${t.getFullYear()}. ${t.getMonth()+1}. ${t.getDate()} (${wd[t.getDay()]})</h2><ul>${es.sort((a,b)=>ord[a.k]-ord[b.k]).map(e=>`<li><span class="k ${e.k==='추가'?'n':e.k==='수정'?'f':''}">${esc(e.k)}</span><span>${esc(e.x)}${e.p?`<a href="./${e.p==='./'?'':e.p}">${esc(NM[e.p]||e.p)} →</a>`:''}</span></li>`).join('')}</ul></div>`}).join('');
+}).catch(e=>{$('#list').innerHTML='<div class="empty">불러오지 못했어요: '+esc(e.message)+'</div>'});
+}
+</script>
+</body>
+</html>
