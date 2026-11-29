@@ -108,7 +108,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=27"></script>
+<script src="./common.js?v=28"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -201,7 +201,7 @@ async function run(){
       /* 청산 구간: 바이낸스 선물 1시간 봉 + Bybit 미결제약정·계정 비율 (바이낸스에 없으면 Gate.io). 실제 청산 금액(점화 경보)은 OKX 개별 청산 기록(최근 약 24시간) */
       const [fs,lq0]=await Promise.allSettled([OD.flowStats({sym:d.sym,base:d.base,scale:d.sc,hours:47}),OD.okxLiq(d.base,24,6)]);
       /* OKX 청산을 시간별 줄로 (빈 시간은 0) */const lq=lq0.status==='fulfilled'&&lq0.value?lq0.value:null;
-      if(fs.status==='fulfilled'&&fs.value.st.length>3&&fs.value.cs.length){d.src=fs.value.src;d.a=analyze(fs.value.st,fs.value.cs,fs.value.mult,d.p/d.sc,lq,d.fr)}
+      if(fs.status==='fulfilled'&&fs.value.st.length>3&&fs.value.cs.length){d.src=fs.value.src;d.a=analyze(fs.value.st,fs.value.cs,fs.value.mult,d.p/d.sc,lq,d.fr);/* 1시간 OI: Bybit 계약 수량 최근 두 시점 */const o=fs.value.oi;if(o&&o.length>=2&&o.at(-2)[1]>0)d.a.doi1=(o.at(-1)[1]/o.at(-2)[1]-1)*100}
     },(n,m)=>{$('#bar').style.width=(n/m*100)+'%';if(n%6===0)render()});
     render();
     const p2=n=>String(n).padStart(2,'0'),now=new Date();

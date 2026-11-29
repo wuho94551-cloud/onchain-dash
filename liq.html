@@ -156,7 +156,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="./common.js?v=27"></script>
+<script src="./common.js?v=28"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -199,7 +199,7 @@ function rebuildRows(){
 
 /* ---- 바이낸스: 전체 USDⓈ-M 선물 청산 (바이낸스는 종목마다 1초에 최대 1건만 보내서 실제보다 적게 잡힐 수 있음) ---- */
 function binance(){
-  sock('binance','wss://fstream.binance.com/ws/!forceOrder@arr',()=>{},d=>{
+  sock('binance','wss://fstream.binance.com/market/ws/!forceOrder@arr',()=>{},d=>{
     const o=d&&d.o;if(!o)return;const q=Number(o.z||o.q),p=Number(o.ap||o.p);if(!q||!p)return;
     add({t:Number(o.T)||Date.now(),ex:'binance',coin:OD.symBase(o.s),side:o.S==='SELL'?'L':'S',px:p,usd:q*p})
   },()=>0);

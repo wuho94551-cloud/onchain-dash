@@ -122,7 +122,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
   </div>
 </section>
 
-<script src="./common.js?v=27"></script>
+<script src="./common.js?v=28"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -198,9 +198,10 @@ function connectBin(){const fs=BIN.f.toLowerCase(),ss=BIN.s.toLowerCase();let bu
   const apply=e=>{for(const [p,q] of e.b){const P=+p,Q=+q;if(Q)bids.set(P,Q);else bids.delete(P)}for(const [p,q] of e.a){const P=+p,Q=+q;if(Q)asks.set(P,Q);else asks.delete(P)}lastU=e.u};
   const mk=(url,fn)=>{let alive=true;const go=()=>{if(!alive)return;const ws=new WebSocket(url);socks.push({close:()=>{alive=false;ws.close()}});
     ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(er){return}fn(d.data||d)};ws.onclose=()=>{if(alive)setTimeout(go,3000)}};go()};
-  mk(`wss://fstream.binance.com/stream?streams=${fs}@depth@100ms/${fs}@aggTrade`,d=>{
-    if(d.e==='depthUpdate'){if(!ready){buf.push(d);if(!syncing)snap();return}if(fresh){if(d.u<lastU)return;fresh=false;apply(d);return}if(d.pu!==lastU){snap();return}apply(d)}
-    else if(d.e==='aggTrade')onTrade({p:d.p,v:d.q,S:d.m?'Sell':'Buy',T:d.T},false)});
+  /* 바이낸스 선물 웹소켓은 호가(depth)는 /public, 체결(aggTrade)은 /market 경로로 나뉨. 예전 /ws·/stream 경로는 체결이 안 옴 */
+  mk(`wss://fstream.binance.com/market/stream?streams=${fs}@aggTrade`,d=>{if(d.e==='aggTrade')onTrade({p:d.p,v:d.q,S:d.m?'Sell':'Buy',T:d.T},false)});
+  mk(`wss://fstream.binance.com/public/stream?streams=${fs}@depth@100ms`,d=>{
+    if(d.e==='depthUpdate'){if(!ready){buf.push(d);if(!syncing)snap();return}if(fresh){if(d.u<lastU)return;fresh=false;apply(d);return}if(d.pu!==lastU){snap();return}apply(d)}});
   if(BIN.spot)mk(`wss://stream.binance.com:9443/ws/${ss}@aggTrade`,d=>{if(d.e==='aggTrade')onTrade({p:d.p,v:d.q,S:d.m?'Sell':'Buy',T:d.T},true)});
 }
 /* CVD chart */
