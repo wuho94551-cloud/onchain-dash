@@ -136,7 +136,7 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
     <li>'내 지갑 연결'은 확장프로그램에서 주소만 받아와요. 서명이나 거래 요청은 하지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=32"></script>
+<script src="./common.js?v=33"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -303,7 +303,7 @@ async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLow
         msg(`토큰 이동 받는 중… ${E.length}건`);if(old||!d?.next_page_params)break;q=`type=ERC-20&token=${tok}&`+new URLSearchParams(d.next_page_params).toString()}}
     else{const HD=await OD.evmHead(c),{head,tH,spb,bt}=HD;let fb=Math.max(1,head-Math.round(days*86400/spb));
       const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',W=pad(me);
-      const LG=await OD.evmLogs(c,{address:tok,topicSets:[[TT,W],[TT,null,W]]},fb,head,HD,(d,n,k)=>{if(d%5===0||d===n)msg(`토큰 이동 받는 중… ${d}/${n} 구간 (${FL[c][0]} 공개 RPC) · ${k}건${c==='bsc'?' · 12시간보다 오래된 BSC 구간은 느린 노드라 몇 분 걸려요':''}`)});
+      const LG=await OD.evmLogs(c,{address:tok,topicSets:[[TT,W],[TT,null,W]]},fb,head,HD,(d,n,k)=>{if(d%5===0||d===n)msg(`토큰 이동 받는 중… ${d}/${n} 구간 (${FL[c][0]} 공개 RPC) · ${k}건${c==='bsc'?' · 12시간보다 오래된 BSC 구간은 느린 노드라 몇 분 걸려요':''}`)},c==='bsc'?10:6);
       const L=LG.logs.filter(l=>l.topics.length===3);if(LG.gap)GAP=Math.round((LG.gap[1]-LG.gap[0]+1)*spb/3600);
       const seen=new Set(),BT=new Map(),ub=[...new Set(L.map(l=>parseInt(l.blockNumber,16)))];
       if(ub.length<=150){msg('시각 확인 중…');await pool(ub,6,async b=>{BT.set(b,await bt(b))})}
