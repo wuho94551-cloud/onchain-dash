@@ -196,7 +196,7 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=31"></script>
+<script src="./common.js?v=32"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -406,23 +406,23 @@ const FLK={'ethereum':'eth','binance-smart-chain':'bsc','base':'base','arbitrum-
 const wdChains=()=>WCH.filter(c=>C&&C.platforms&&C.platforms[c[0]]&&/^0x[0-9a-f]{40}$/i.test(String(C.platforms[c[0]])));
 function wdInit(){const cs=wdChains(),sel=$('#wd-ch');sel.innerHTML=cs.map(c=>`<option value="${c[0]}">${c[2]}</option>`).join('');sel.hidden=cs.length<2;$('#wd').innerHTML=cs.length?'':'<div class="empty">이 코인은 지원하는 체인(이더리움·BSC·Base·Arbitrum·Optimism·Polygon·Avalanche)의 토큰 주소가 없어요.</div>';$('#wd-go').disabled=!cs.length}
 async function loadWd(){const box=$('#wd'),cs=wdChains();if(!cs.length){wdInit();return}
-  const ch=cs.find(c=>c[0]===$('#wd-ch').value)||cs[0],tok=String(C.platforms[ch[0]]).toLowerCase(),RPC=`https://${ch[1]}.publicnode.com`,H=+$('#wd-h').value||24;
+  const ch=cs.find(c=>c[0]===$('#wd-ch').value)||cs[0],tok=String(C.platforms[ch[0]]).toLowerCase(),CK=FLK[ch[0]],H=+$('#wd-h').value||24;
   $('#wd-go').disabled=true;const msg=t=>box.innerHTML=`<div class="empty">${t}</div>`;
-  let id=0;const rpc=async(m,p)=>{for(let n=0;n<4;n++){try{const r=await fetch(RPC,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method:m,params:p})});if(r.status===429||r.status>=500)throw new Error('HTTP '+r.status);const d=await r.json();if(d.error){const e=new Error(d.error.message||'RPC 오류');e.rpc=1;throw e}return d.result}catch(e){if(e.rpc||n===3)throw e;await new Promise(r=>setTimeout(r,1500*(n+1)))}}};
+  const rpc=OD.evmRpc(CK);
   const hx=n=>'0x'+n.toString(16),pad=a=>'0x'+a.slice(2).padStart(64,'0'),big=h=>BigInt(h&&h!=='0x'?h:'0x0');
   const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
   try{msg('블록 위치 찾는 중…');
-    const head=parseInt(await rpc('eth_blockNumber',[]),16),bt=async n=>parseInt((await rpc('eth_getBlockByNumber',[hx(n),false])).timestamp,16);
-    const tH=await bt(head),back=Math.min(head-1,20000),tB=await bt(head-back),spb=(tH-tB)/back,target=tH-H*3600;
+    const HD=await OD.evmHead(CK),{head,tH,spb,bt}=HD,target=tH-H*3600;
     let from=Math.max(1,head-Math.round(H*3600/spb));const tF=await bt(from);from=Math.max(1,from-Math.round((tF-target)/spb));
     const [decH,supH]=await Promise.all([rpc('eth_call',[{to:tok,data:'0x313ce567'},'latest']),rpc('eth_call',[{to:tok,data:'0x18160ddd'},'latest'])]);
     const dec=Number(big(decH))||18,unit=10n**BigInt(dec),toN=v=>Number(v/unit)+Number(v%unit)/Number(unit),sup=toN(big(supH));
     /* 로그: 1만 블록씩, 너무 많다고 하면 반으로 쪼갬 */
-    const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',rng=[];for(let a=from;a<=head;a+=10000)rng.push([a,Math.min(head,a+9999)]);
-    const logs=[];let dn=0;const getR=async(a,b)=>{try{return await rpc('eth_getLogs',[{address:tok,topics:[TT],fromBlock:hx(a),toBlock:hx(b)}])}catch(e){if(b>a&&/range|limit|too many|exceed|large|10000|size/i.test(e.message)){const m=Math.floor((a+b)/2);return [...await getR(a,m),...await getR(m+1,b)]}throw e}};
-    await pool(rng,4,async([a,b])=>{const r=await getR(a,b);for(const l of r)if(l.topics.length===3)logs.push({b:parseInt(l.blockNumber,16),f:'0x'+l.topics[1].slice(26),t:'0x'+l.topics[2].slice(26),v:toN(big(l.data)),tx:l.transactionHash});dn++;msg(`토큰 이동 받는 중… ${dn}/${rng.length} 구간 · ${logs.length.toLocaleString()}건`)});
+    const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+    const LG=await OD.evmLogs(CK,{address:tok,topics:[TT]},from,head,HD,(d,n,k)=>msg(`토큰 이동 받는 중… ${d}/${n} 구간 · ${k.toLocaleString()}건${CK==='bsc'&&H>12?' · 12시간보다 오래된 BSC 구간은 느린 노드라 1~2분 걸려요':''}`),4);
+    const logs=[];for(const l of LG.logs)if(l.topics.length===3)logs.push({b:parseInt(l.blockNumber,16),f:'0x'+l.topics[1].slice(26),t:'0x'+l.topics[2].slice(26),v:toN(big(l.data)),tx:l.transactionHash});
+    const gapH=LG.gap?Math.round((LG.gap[1]-LG.gap[0]+1)*spb/3600):0,gapTxt=gapH?` · <b>앞쪽 약 ${gapH}시간은 무료 노드에 기록이 없어 못 봤어요</b>`:'';
     const px=C.price||0,minV=Math.min(sup*.002||Infinity,px?50000/px:Infinity);const L=logs.filter(l=>l.v>=minV);
-    if(!L.length){box.innerHTML=`<p style="margin:6px 0">최근 ${H}시간 동안 공급량 0.2% 또는 $50K 넘는 이동이 없어요. (${ch[2]} · 이동 ${logs.length.toLocaleString()}건 확인)</p>`;return}
+    if(!L.length){box.innerHTML=`<p style="margin:6px 0">최근 ${H}시간 동안 공급량 0.2% 또는 $50K 넘는 이동이 없어요. (${ch[2]} · 이동 ${logs.length.toLocaleString()}건 확인${gapTxt})</p>`;return}
     /* 주소 정보: 보낸 거래 수, 컨트랙트 여부, 가스 잔고, 지금 토큰 잔고 */
     const addrs=[...new Set(L.flatMap(l=>[l.f,l.t]))].slice(0,120),AI=new Map();let ai=0;
     await pool(addrs,4,async a=>{const [n,code,gas,bal]=await Promise.all([rpc('eth_getTransactionCount',[a,'latest']),rpc('eth_getCode',[a,'latest']),rpc('eth_getBalance',[a,'latest']),rpc('eth_call',[{to:tok,data:'0x70a08231'+pad(a).slice(2)},'latest'])]);
@@ -450,7 +450,7 @@ async function loadWd(){const box=$('#wd'),cs=wdChains();if(!cs.length){wdInit()
     box.innerHTML=`<p style="margin:6px 0 10px;font-size:15px"><b>새 지갑으로 출금 후 보관: ${lvl}</b> <small title="새 지갑이 그대로 들고 있는 양이 공급량 1% 이상이면 눈에 띔, 0.3% 이상이면 약간">(공급량 대비)</small> · ${esc(ch[2])} · 최근 ${H}시간 거래소급 지갑에서 개인 지갑으로 큰 출금 ${W.length}건, 합계 <b>${num(tot)} ${esc(C.sym)}</b>${sp(tot)}${ud(tot)} · 그중 받은 지갑이 아직 그대로 들고 있는 양 <b>${num(keepAmt)}</b>${sp(keepAmt)}${ud(keepAmt)} (${nKeep}곳) · 그중 한 번도 보낸 적 없는 새 지갑 ${nNew?`<b>${num(newAmt)}</b>${sp(newAmt)} (${nNew}곳)`:'없음'}${grp.size?` · 몇 분~1시간 안에 새 지갑 여러 곳으로 나눠 뺀 묶음 ${grp.size}곳`:''} · 참고로 개인 지갑에서 거래소급 지갑으로 바로 들어간 큰 이동 ${exIn?num(exIn)+ud(exIn):'없음'}</p>
     ${W.length?`<div class="scroll"><table><thead><tr><th class="l">시각</th><th class="l">보낸 곳</th><th class="l">받은 지갑</th><th>양</th><th>받은 지갑 지금 보유</th><th class="l">상태</th></tr></thead><tbody>${rows.map(l=>{const x=AI.get(l.t),s=S.get(l.t);
       return`<tr${['new','hold'].includes(s.k)?'':' class="mu"'}><td class="l"><a href="https://${ch[3]}/tx/${l.tx}" target="_blank" rel="noopener">${new Date(tsOf(l.b)*1000).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</a></td><td class="l">${nmOf(l.f)}</td><td class="l">${ad(l.t)}${grp.has(l.t)?' <span class="kb">묶음</span>':''} <a class="wdl" href="./wallet.html#flow=${FLK[ch[0]]}:${tok}:${l.t}" title="이 지갑의 잔고를 가격과 겹쳐 보기">잔고 흐름</a></td><td>${num(l.v)}${sp(l.v)}${ud(l.v)}</td><td>${num(x.bal)}</td><td class="l">${s.t}</td></tr>`}).join('')}</tbody></table></div>`:''}
-    <p class="src">공개 RPC(publicnode) 원본 기록 · 토큰 이동 ${logs.length.toLocaleString()}건 중 공급량 0.2% 또는 $50K 넘는 ${L.length}건 확인 · 시각은 블록 간격으로 계산한 대략값 · 누가 출금했는지(팀·마켓메이커·고래)는 체인으로는 알 수 없어요</p>`;
+    <p class="src">공개 RPC 원본 기록${gapTxt} · 토큰 이동 ${logs.length.toLocaleString()}건 중 공급량 0.2% 또는 $50K 넘는 ${L.length}건 확인 · 시각은 블록 간격으로 계산한 대략값 · 누가 출금했는지(팀·마켓메이커·고래)는 체인으로는 알 수 없어요</p>`;
   }catch(er){box.innerHTML='<div class="empty">점검 실패: '+esc(er.message)+'</div>'}finally{$('#wd-go').disabled=!wdChains().length}}
 $('#wd-go').onclick=loadWd;
 

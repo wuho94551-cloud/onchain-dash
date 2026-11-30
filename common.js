@@ -584,6 +584,31 @@ const isStable=x=>{const s=typeof x==='string'?x:x.symbol;if(STABLE_RE.test(Stri
 const symScale=s=>{const m=String(s).match(/^(1000000|10000|1000)(?=[A-Z])|(1000000|10000|1000)USDT$/);return m?+(m[1]||m[2]):1};
 const symBase=s=>String(s).replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,'');
 const BIN_ALIAS={PUMPFUNUSDT:'PUMPUSDT'};/* 이름이 다른 코인 */
+/* ---- EVM 체인 원본 기록(공개 RPC). 무료 노드마다 기록을 남겨두는 기간이 달라서(2026-11 직접 확인)
+   BSC publicnode는 약 15시간 넘으면 오류 없이 빈 결과를 줌 → 12시간보다 오래된 구간은 48.club(약 6일, 5000블록씩)
+   이더리움 publicnode는 약 40시간까지. Arbitrum publicnode는 로그를 안 줘서 공식 RPC. 그보다 오래된 구간은 '못 본 구간'으로 돌려줌 */
+const EVM={bsc:{st:'https://bsc-rpc.publicnode.com',lg:[['https://bsc-rpc.publicnode.com',10000,12],['https://rpc-bsc.48.club',5000,130]]},
+  eth:{st:'https://ethereum-rpc.publicnode.com',lg:[['https://ethereum-rpc.publicnode.com',10000,36]]},
+  base:{st:'https://base-rpc.publicnode.com',lg:[['https://base-rpc.publicnode.com',10000,1e6]]},
+  arbitrum:{st:'https://arb1.arbitrum.io/rpc',lg:[['https://arb1.arbitrum.io/rpc',50000,1e6]]},
+  optimism:{st:'https://mainnet.optimism.io',lg:[['https://mainnet.optimism.io',10000,1e6]]},
+  polygon:{st:'https://polygon-bor-rpc.publicnode.com',lg:[['https://polygon-bor-rpc.publicnode.com',10000,720]]},
+  avalanche:{st:'https://avalanche-c-chain-rpc.publicnode.com',lg:[['https://avalanche-c-chain-rpc.publicnode.com',10000,1e6]]}};
+function rpcAt(U){let id=0;return async(m,p)=>{for(let n=0;n<4;n++){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);let r;try{r=await fetch(U,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method:m,params:p})})}finally{clearTimeout(tm)}if(r.status===429||r.status>=500)throw new Error('HTTP '+r.status);const d=await r.json();if(d.error){const e=new Error(d.error.message||'RPC 오류');e.rpc=1;if(/rate limit|too many requests/i.test(e.message))e.rpc=0;throw e}return d.result}catch(e){if(e.rpc||n===3)throw e;await new Promise(r=>setTimeout(r,1500*(n+1)))}}}}
+const evmRpc=c=>rpcAt(EVM[c].st);
+/* 블록 기준: 지금 블록·시각·블록 간격(초) */
+async function evmHead(c){const r=evmRpc(c),hx=n=>'0x'+n.toString(16);const head=parseInt(await r('eth_blockNumber',[]),16),bt=async n=>parseInt((await r('eth_getBlockByNumber',[hx(n),false])).timestamp,16);const back=Math.min(head-1,200000);const [tH,tB]=await Promise.all([bt(head),bt(head-back)]);return{head,tH,spb:(tH-tB)/back,bt}}
+/* 로그: [from,to] 블록. 구간마다 그 나이를 버티는 노드로. 결과 {logs, gap:[from,못 본 마지막 블록]|null} */
+async function evmLogs(c,flt,from,to,H,onProg,par=6){const E=EVM[c],hx=n=>'0x'+n.toString(16),rng=[];let gapTo=null;
+  const ageH=b=>(H.head-b)*H.spb/3600;
+  for(let a=from;a<=to;){const ep=E.lg.find(x=>ageH(a)<=x[2]);if(!ep){const nx=Math.ceil(H.head-E.lg.at(-1)[2]*3600/H.spb);gapTo=Math.min(to,nx-1);a=nx;continue}
+    /* 이 노드가 버티는 데까지만 자름 */
+    const nxt=E.lg.filter(x=>x[2]<ep[2]).map(x=>Math.ceil(H.head-x[2]*3600/H.spb)).filter(b=>b>a).sort((x,y)=>x-y)[0];const end=Math.min(to,a+ep[1]-1,nxt?nxt-1:Infinity);rng.push([a,end,ep]);a=end+1}
+  const R=new Map(E.lg.map(x=>[x[0],rpcAt(x[0])])),out=[];let dn=0,i=0;
+  const get=async(a,b,ep,tp)=>{try{return await R.get(ep[0])('eth_getLogs',[{...flt,...(tp?{topics:tp}:{}),fromBlock:hx(a),toBlock:hx(b)}])}catch(e){if(b>a&&/range|limit|too many|exceed|large|size|10000|5000/i.test(e.message)){const m=Math.floor((a+b)/2);return [...await get(a,m,ep,tp),...await get(m+1,b,ep,tp)]}throw e}};
+  const TS=Array.isArray(flt.topicSets)?flt.topicSets:[null];delete flt.topicSets;
+  await Promise.all(Array.from({length:par},async()=>{while(i<rng.length){const [a,b,ep]=rng[i++];for(const tp of TS)out.push(...await get(a,b,ep,tp));dn++;onProg&&onProg(dn,rng.length,out.length)}}));
+  return{logs:out,gap:gapTo!=null&&gapTo>=from?[from,gapTo]:null,slow:rng.some(r=>/48\.club/.test(r[2][0]))}}
 const binSym=s=>{if(BIN_ALIAS[s])return BIN_ALIAS[s];const k=symScale(s);return k>1?k+symBase(s)+'USDT':String(s)};
 /* 시간별 체결·미결제약정 묶음: 바이낸스 선물 1시간 봉(시장가 매수·매도) + 바이비트 미결제약정·롱숏 계정 비율.
    바이낸스 선물에 없는 코인만 Gate.io로 대체. 행 모양은 Gate contract_stats와 같게 맞춤(time=구간 시작 초, 크기는 코인 개수, 가격은 코인 1개 기준) */
@@ -694,5 +719,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

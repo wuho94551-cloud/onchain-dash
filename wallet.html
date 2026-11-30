@@ -131,12 +131,12 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
     <li>가격은 Blockscout가 붙여주는 시세예요. 가격이 없는 토큰은 총자산에 넣지 않아요. 스팸으로 표시된 토큰은 빼요.</li>
     <li>예치·대출·LP 같은 디파이 포지션은 지갑 밖(프로토콜 컨트랙트)에 있어서 여기 안 잡혀요. LP 토큰이 지갑에 있으면 '가격 없는 토큰'으로 보여요.</li>
     <li>'거래소' 표시는 Blockscout가 거래소 지갑으로 라벨을 붙인 주소예요. 거래소가 사용자마다 만들어 주는 입금 주소는 라벨이 없는 경우가 많아요. 그런 주소는 '따라가기'로 다음 흐름을 보세요.</li>
-    <li>토큰 잔고 흐름: 지금 잔고에서 기간 안의 토큰 이동을 거꾸로 빼서 그 전 잔고를 만들어요. Ethereum·Base·Arbitrum·Polygon은 Blockscout, BSC·Optimism·Avalanche는 공개 RPC(publicnode) 원본 기록이에요. BSC는 RPC가 한 번에 1만 블록(약 1시간 15분)씩만 줘서 최대 30일까지예요. 가격은 바이낸스 현물 → 바이낸스 선물 → Bybit 순서로 있는 곳에서 받아요.</li>
+    <li>토큰 잔고 흐름: 지금 잔고에서 기간 안의 토큰 이동을 거꾸로 빼서 그 전 잔고를 만들어요. Ethereum·Base·Arbitrum·Polygon은 Blockscout, Optimism도 Blockscout, BSC·Avalanche는 공개 RPC 원본 기록이에요. BSC는 무료 노드가 기록을 약 6일만 남겨둬서 최근 5일까지만 돼요(12시간보다 오래된 구간은 느린 노드라 몇 분 걸려요). 가격은 바이낸스 현물 → 바이낸스 선물 → Bybit 순서로 있는 곳에서 받아요.</li>
     <li>화살표의 '거래소'는 이름을 확인한 거래소 지갑(바이낸스·Gate 일부)이거나, 보낸 거래가 10만 건 넘는 일반 지갑(거래소 입출금 지갑의 특징)이에요. 거래소가 사용자마다 만들어 주는 입금 주소는 거래 수가 적어서 '일반 지갑'으로 보일 수 있어요.</li>
     <li>'내 지갑 연결'은 확장프로그램에서 주소만 받아와요. 서명이나 거래 요청은 하지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=31"></script>
+<script src="./common.js?v=32"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -269,15 +269,15 @@ async function poll(){for(const w of W){for(const c of (w.chains?.length?w.chain
 
 /* ---- 토큰 잔고 흐름: 지갑 하나 × 토큰 하나. 잔고(계단) + 가격(선) + 거래소 출금·입금 화살표 ---- */
 /* 체인: 이름, Blockscout id(있으면 그쪽), publicnode RPC, 탐색기 */
-const FL={eth:['Ethereum','eth','ethereum-rpc','etherscan.io'],bsc:['BSC',null,'bsc-rpc','bscscan.com'],base:['Base','base','base-rpc','basescan.org'],arbitrum:['Arbitrum','arbitrum','arbitrum-one-rpc','arbiscan.io'],polygon:['Polygon','polygon','polygon-bor-rpc','polygonscan.com'],optimism:['Optimism',null,'optimism-rpc','optimistic.etherscan.io'],avalanche:['Avalanche',null,'avalanche-c-chain-rpc','snowtrace.io']};
+/* 체인: 이름, Blockscout id(있으면 이동 기록은 그쪽, 기간 제한 없음), 쓰지 않음, 탐색기. RPC는 공통(OD.EVM) */
+const FL={eth:['Ethereum','eth',0,'etherscan.io'],bsc:['BSC',null,0,'bscscan.com'],base:['Base','base',0,'basescan.org'],arbitrum:['Arbitrum','arbitrum',0,'arbiscan.io'],polygon:['Polygon','polygon',0,'polygonscan.com'],optimism:['Optimism','optimism',0,'optimistic.etherscan.io'],avalanche:['Avalanche',null,0,'snowtrace.io']};
 /* 이름을 확인한 거래소 지갑(체인 공통 주소) */
 const EXK={'0x0d0707963952f2fba59dd06f2b425ace40b492fe':'Gate','0xc882b111a75c0c657fc507c04fbfcd2cc984f071':'Gate','0x8894e0a0c962cb723c1976a4421c95949be2d4e3':'바이낸스','0xf977814e90da44bfa03b6295a0616a897441acec':'바이낸스','0x28c6c06298d514db089934071355e5743bf21d60':'바이낸스','0x21a31ee1afc51d94c2efccaa2092ad1028285549':'바이낸스','0xdfd5293d8e347dfe59e90efd55b2956a1343963d':'바이낸스'};
 let FDAYS=LS.get('od-flow-days',30),FRUN=0;
 $('#fch').innerHTML=Object.entries(FL).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 const fdSeg=()=>{$('#fdays').innerHTML=[7,30,90].map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===FDAYS}">${d}일</button>`).join('')};fdSeg();
 $('#fdays').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;FDAYS=+b.dataset.d;LS.set('od-flow-days',FDAYS);fdSeg()};
-function rpcOf(c){const U=`https://${FL[c][2]}.publicnode.com`;let id=0;
-  return async(m,p)=>{for(let n=0;n<4;n++){try{const r=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:++id,method:m,params:p})});if(r.status===429||r.status>=500)throw new Error('HTTP '+r.status);const d=await r.json();if(d.error){const e=new Error(d.error.message||'RPC 오류');e.rpc=1;throw e}return d.result}catch(e){if(e.rpc||n===3)throw e;await new Promise(r=>setTimeout(r,1200*(n+1)))}}}}
+const rpcOf=c=>OD.evmRpc(c);
 const hx=n=>'0x'+n.toString(16),pad=a=>'0x'+a.slice(2).toLowerCase().padStart(64,'0'),big=h=>BigInt(h&&h!=='0x'?h:'0x0');
 const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
 const decStr=h=>{try{const b=h.slice(2);if(b.length===64){return decodeURIComponent(b.replace(/(00)+$/,'').replace(/../g,'%$&'))}const len=parseInt(b.slice(64,128),16);return decodeURIComponent(b.slice(128,128+len*2).replace(/../g,'%$&'))}catch(e){return''}};
@@ -288,11 +288,11 @@ async function flowPrice(sym,from,days){const iv=days<=7?['1h','60']:days<=30?['
   try{const r=await tryB(`https://fapi.binance.com/fapi/v1/klines?symbol=${OD.binSym(S+'USDT')}&interval=${iv[0]}&startTime=${from}&limit=1000`);if(r){const k=OD.symScale(OD.binSym(S+'USDT'))||1;return{src:'바이낸스 선물',P:r.map(x=>[x[0],x[1]/k])}}}catch(e){}
   try{const d=await OD.fjson(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${S}USDT&interval=${iv[1]}&start=${from}&limit=1000`);const l=d.result?.list||[];if(l.length)return{src:'Bybit 무기한',P:l.map(x=>[+x[0],+x[4]]).reverse()}}catch(e){}
   return null}
-async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLowerCase(),days=FDAYS;tok=tok.toLowerCase();
+async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLowerCase(),days=c==='bsc'?Math.min(FDAYS,5):FDAYS;tok=tok.toLowerCase();
   const msg=t=>{if(my===FRUN)out.innerHTML=`<div class="empty">${t}</div>`};$('#fgo').disabled=true;
-  try{const f=FL[c],rpc=rpcOf(c),now=Date.now(),from=now-days*864e5;if(f[1]===null&&c==='bsc'&&days>30)throw new Error('BSC는 30일까지만 돼요 (공개 RPC 한도)');
+  try{const f=FL[c],rpc=rpcOf(c),now=Date.now(),from=now-days*864e5;
     msg('토큰 정보 받는 중…');
-    const [decH,supH,symH,balH]=await Promise.all([rpc('eth_call',[{to:tok,data:'0x313ce567'},'latest']),rpc('eth_call',[{to:tok,data:'0x18160ddd'},'latest']),rpc('eth_call',[{to:tok,data:'0x95d89b41'},'latest']),rpc('eth_call',[{to:tok,data:'0x70a08231'+pad(me).slice(2)},'latest'])]);
+    let GAP=0;const [decH,supH,symH,balH]=await Promise.all([rpc('eth_call',[{to:tok,data:'0x313ce567'},'latest']),rpc('eth_call',[{to:tok,data:'0x18160ddd'},'latest']),rpc('eth_call',[{to:tok,data:'0x95d89b41'},'latest']),rpc('eth_call',[{to:tok,data:'0x70a08231'+pad(me).slice(2)},'latest'])]);
     const dec=Number(big(decH))||18,unit=10n**BigInt(dec),toN=v=>Number(v/unit)+Number(v%unit)/Number(unit),sup=toN(big(supH)),sym=decStr(symH)||'?',balNow=toN(big(balH));
     /* 이동: [ms, 수량(+받음/-보냄), 상대, tx, 라벨 여부] */
     const E=[];
@@ -301,11 +301,10 @@ async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLow
         for(const x of it){const t=Date.parse(x.timestamp);if(t<from){old=true;continue}const fr=x.from.hash.toLowerCase(),to=x.to.hash.toLowerCase();if(fr===to)continue;const v=+(x.total?.value||0)/10**dec;const o=fr===me?x.to:x.from;
           E.push({t,v:fr===me?-v:v,o:o.hash.toLowerCase(),tx:x.transaction_hash,cex:isCex(o),nm:label(o)})}
         msg(`토큰 이동 받는 중… ${E.length}건`);if(old||!d?.next_page_params)break;q=`type=ERC-20&token=${tok}&`+new URLSearchParams(d.next_page_params).toString()}}
-    else{const head=parseInt(await rpc('eth_blockNumber',[]),16),bt=async n=>parseInt((await rpc('eth_getBlockByNumber',[hx(n),false])).timestamp,16);
-      const tH=await bt(head),back=Math.min(head-1,200000),tB=await bt(head-back),spb=(tH-tB)/back;let fb=Math.max(1,head-Math.round(days*86400/spb));
-      const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',rng=[];for(let a=fb;a<=head;a+=10000)rng.push([a,Math.min(head,a+9999)]);
-      const L=[];let dn=0;const get=async(a,b,tp)=>{try{return await rpc('eth_getLogs',[{address:tok,topics:tp,fromBlock:hx(a),toBlock:hx(b)}])}catch(e){if(b>a&&/range|limit|too many|exceed|large|size/i.test(e.message)){const m=Math.floor((a+b)/2);return [...await get(a,m,tp),...await get(m+1,b,tp)]}throw e}};
-      const W=pad(me);await pool(rng,6,async([a,b])=>{const [o,i]=await Promise.all([get(a,b,[TT,W]),get(a,b,[TT,null,W])]);for(const l of [...o,...i])if(l.topics.length===3)L.push(l);dn++;if(dn%10===0||dn===rng.length)msg(`토큰 이동 받는 중… ${dn}/${rng.length} 구간 (${FL[c][0]} 공개 RPC) · ${L.length}건`)});
+    else{const HD=await OD.evmHead(c),{head,tH,spb,bt}=HD;let fb=Math.max(1,head-Math.round(days*86400/spb));
+      const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',W=pad(me);
+      const LG=await OD.evmLogs(c,{address:tok,topicSets:[[TT,W],[TT,null,W]]},fb,head,HD,(d,n,k)=>{if(d%5===0||d===n)msg(`토큰 이동 받는 중… ${d}/${n} 구간 (${FL[c][0]} 공개 RPC) · ${k}건${c==='bsc'?' · 12시간보다 오래된 BSC 구간은 느린 노드라 몇 분 걸려요':''}`)});
+      const L=LG.logs.filter(l=>l.topics.length===3);if(LG.gap)GAP=Math.round((LG.gap[1]-LG.gap[0]+1)*spb/3600);
       const seen=new Set(),BT=new Map(),ub=[...new Set(L.map(l=>parseInt(l.blockNumber,16)))];
       if(ub.length<=150){msg('시각 확인 중…');await pool(ub,6,async b=>{BT.set(b,await bt(b))})}
       for(const l of L){const k=l.transactionHash+l.logIndex;if(seen.has(k))continue;seen.add(k);const fr='0x'+l.topics[1].slice(26),to='0x'+l.topics[2].slice(26);if(fr===to)continue;const b=parseInt(l.blockNumber,16),v=toN(big(l.data));
@@ -318,7 +317,7 @@ async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLow
     /* 잔고: 지금에서 거꾸로 */
     let b=balNow;for(let i=E.length-1;i>=0;i--){E[i].after=b;b-=E[i].v;E[i].before=b}const b0=b;
     msg('가격 받는 중…');const PR=await flowPrice(sym,from,days);
-    if(my!==FRUN)return;drawFlow({c,tok,addr,sym,sup,dec,balNow,b0,E,PR,from,now,days})}
+    if(my!==FRUN)return;drawFlow({c,tok,addr,sym,sup,dec,balNow,b0,E,PR,from,now,days,GAP,cut:c==='bsc'&&FDAYS>5})}
   catch(e){if(my===FRUN)out.innerHTML=`<div class="empty">실패: ${esc(e.message)}</div>`}finally{if(my===FRUN)$('#fgo').disabled=false}}
 function drawFlow(F){const {E,PR,from,now,sup}=F,X=FL[F.c][3],W0=1000,H0=340,ml=8,mr=8,mt=14,mb=26,w=W0-ml-mr,h=H0-mt-mb;
   const xs=t=>ml+(t-from)/(now-from)*w;
@@ -338,7 +337,7 @@ function drawFlow(F){const {E,PR,from,now,sup}=F,X=FL[F.c][3],W0=1000,H0=340,ml=
   const lp=PR?.P.at(-1)?.[1],uv=v=>lp?' · '+usd(v*lp):'';
   $('#fout').innerHTML=`<div class="kv" style="display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:4px 0 8px">
     <span><b>${esc(F.sym)}</b> · ${FL[F.c][0]}</span><span>지금 잔고 <b>${num(F.balNow)}</b>${sp(F.balNow)}${uv(F.balNow)}</span><span>${F.days}일 전 잔고 <b>${num(F.b0)}</b></span>
-    <span style="color:var(--up)">▲ 거래소에서 받음 ${exIn.length}번 <b>${num(sum(exIn))}</b>${sp(sum(exIn))}</span><span style="color:var(--dn)">▼ 거래소로 보냄 ${exOut.length}번 <b>${num(sum(exOut))}</b>${sp(sum(exOut))}</span><span>이동 ${E.length}건</span></div>
+    <span style="color:var(--up)">▲ 거래소에서 받음 ${exIn.length}번 <b>${num(sum(exIn))}</b>${sp(sum(exIn))}</span><span style="color:var(--dn)">▼ 거래소로 보냄 ${exOut.length}번 <b>${num(sum(exOut))}</b>${sp(sum(exOut))}</span><span>이동 ${E.length}건</span>${F.cut?'<span class="dn">BSC는 무료 노드에 기록이 약 6일만 남아 있어서 최근 5일만 봐요</span>':''}${F.GAP?`<span class="dn">앞쪽 약 ${F.GAP}시간은 기록이 없어 못 봤어요</span>`:''}</div>
   <svg viewBox="0 0 ${W0} ${H0}" style="width:100%;height:auto;display:block;border:1px solid var(--line)" role="img" aria-label="잔고와 가격">
     <path d="${area}" fill="var(--ink)" opacity=".07"/><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>
     ${pl?`<path d="${pl}" fill="none" stroke="#e0a33a" stroke-width="1.3" opacity=".9"/>`:''}${mk}${ticks.join('')}
@@ -346,7 +345,7 @@ function drawFlow(F){const {E,PR,from,now,sup}=F,X=FL[F.c][3],W0=1000,H0=340,ml=
   </svg>
   <p class="sub" style="margin:6px 0 12px"><span style="display:inline-block;width:14px;border-top:2px solid var(--ink);vertical-align:middle"></span> 잔고 · ${pl?`<span style="display:inline-block;width:14px;border-top:2px solid #e0a33a;vertical-align:middle"></span> 가격 (${esc(PR.src)}, 자기 범위로 맞춤)`:'가격 없음 (바이낸스·Bybit에 없는 토큰)'} · ▲ 거래소에서 받음(출금) · ▼ 거래소로 보냄(입금) · ○ 그 외 이동. 표시에 손을 올리면 내용이 나와요.</p>
   <div class="tbl"><table><thead><tr><th class="l">시각</th><th class="l">방향</th><th>수량</th><th>이후 잔고</th><th class="l">상대</th></tr></thead><tbody>${E.length?E.slice().reverse().slice(0,150).map(e=>`<tr${e.ex?'':' class="mu"'}><td class="l"><a href="https://${X}/tx/${e.tx}" target="_blank" rel="noopener" style="color:inherit">${new Date(e.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</a></td><td class="l"><span class="${e.v>0?'up':'dn'}">${e.v>0?(e.ex?'▲ 거래소에서 받음':'↙ 받음'):(e.ex?'▼ 거래소로 보냄':'↗ 보냄')}</span></td><td>${num(Math.abs(e.v))}${sp(Math.abs(e.v))}</td><td>${num(e.after)}</td><td class="l"><a class="addr" href="https://${X}/address/${e.o}" target="_blank" rel="noopener">${short(e.o)}</a>${e.ex?`<span class="tag">${esc(e.ex)}${e.ex==='거래소급'&&e.n?` · ${e.n>=1e6?(e.n/1e6).toFixed(1)+'M':Math.round(e.n/1e3)+'K'}건`:''}</span>`:e.ct?'<span class="tag">컨트랙트</span>':''}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">${F.days}일 동안 이 토큰 이동이 없어요</td></tr>`}</tbody></table></div>
-  <p class="src">${FL[F.c][1]?'Blockscout 토큰 이동 기록':'공개 RPC(publicnode) 원본 로그'} · 지금 잔고는 RPC balanceOf · 그 전 잔고는 이동을 거꾸로 뺀 값</p>`}
+  <p class="src">${FL[F.c][1]?'Blockscout 토큰 이동 기록':'공개 RPC 원본 로그'} · 지금 잔고는 RPC balanceOf · 그 전 잔고는 이동을 거꾸로 뺀 값</p>`}
 function openFlow(c,tok){if(!CUR)return;TAB='flow';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==='flow'));$('#pf').hidden=$('#hist').hidden=true;$('#flow').hidden=false;$('#fch').value=c;$('#ftk').value=tok;loadFlow(c,tok,CUR.addr)}
 $('#ff').addEventListener('submit',e=>{e.preventDefault();const t=$('#ftk').value.trim();if(!/^0x[0-9a-fA-F]{40}$/.test(t)){$('#fout').innerHTML='<div class="empty">토큰 주소 형식이 아니에요 (0x로 시작하는 42자).</div>';return}if(CUR)loadFlow($('#fch').value,t,CUR.addr)});
 $('#bal').addEventListener('click',e=>{const b=e.target.closest('[data-flow]');if(!b)return;const [c,t]=b.dataset.flow.split(':');openFlow(c,t);$('#flow').scrollIntoView({behavior:'smooth',block:'start'})});
