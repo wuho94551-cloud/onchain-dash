@@ -194,8 +194,56 @@ function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dat
   const bb=document.createElement('div');bb.className='od-bb';
   bb.innerHTML=NAV.map((g,i)=>`<a href="${g[1][0][0]}"${i===gi?' aria-current="true"':''}>${g[0]}</a>`).join('')+'<a href="#" data-srch>검색</a>';
   document.body.appendChild(bb);bb.querySelector('[data-srch]').onclick=e=>{e.preventDefault();openSearch()};
-  buildSrc(here);
+  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);if(here==='./')homeUpd();
   mood()}
+/* ---- 단락 설명: 각 페이지의 소제목(h2) 아래에 "이 칸은 무엇을 보는 곳인지" 한 줄을 붙임.
+   페이지 HTML은 그대로 두고 여기 표만 고치면 됨. 키는 소제목 앞부분(그 글자로 시작하면 맞음) ---- */
+const SEC={
+  './coin.html':{'차트':'가격 흐름과 어느 가격대에서 거래가 많이 쌓였는지(매물대)를 같이 봐요.',
+    'CVD':'시장가로 산 돈과 판 돈의 차이를 쌓은 선이에요. 가격은 그대로인데 CVD만 오르면 누군가 조용히 사는 중일 수 있어요.',
+    '거래소 유입':'거래소로 코인이 들어오면 팔 준비, 빠져나가면 보관(매집) 신호로 읽어요.',
+    '언락':'앞으로 풀릴 물량과 날짜예요. 큰 언락 앞뒤로는 매도 압력이 생기기 쉬워요.',
+    '주요 보유자':'코인을 가장 많이 든 지갑들이에요. 거래소·팀·고래 비중으로 물량이 얼마나 몰려 있는지 봐요.',
+    '상위 지갑 분산':'큰 지갑이 여러 지갑으로 쪼개 옮기는 흔적을 찾아요. 매도 전 분산이나 세력 지갑 정리일 수 있어요.',
+    '거래소 대량 출금':'거래소에서 새 개인 지갑으로 큰 물량이 빠져나갔는지, 그 지갑이 아직 들고 있는지 확인해요.'},
+  './view.html':{'미결제약정':'선물 포지션이 쌓이는지(늘어남) 정리되는지(줄어듦) 봐요. 가격과 같이 봐야 뜻이 나와요.',
+    '누적 CVD':'시장가 매수와 매도의 차이를 쌓은 선이에요. 가격과 반대로 가면 다이버전스예요.',
+    '펀딩비':'롱·숏 중 어느 쪽이 더 붐비는지예요. 음수가 길면 숏이 많다는 뜻이에요.',
+    '청산 추정 구간':'지금 가격 위아래로 어디에 청산이 몰려 있을지 추정한 곳이에요. 가격이 끌려가기 쉬운 자리예요.',
+    '평단 나눠 보기':'최근 거래가 어느 가격대에서 얼마나 됐는지로 참가자들의 평단을 대략 나눠 봐요.'},
+  './watch.html':{'호가 벽':'지금 호가창에 쌓인 큰 주문(벽)이에요. 지지·저항처럼 쓰이거나 미끼로 금방 빠지기도 해요.',
+    '이상 징후 일지':'벽이 생기고 사라진 일, 큰 체결 같은 눈여겨볼 사건을 시간순으로 적어둬요.',
+    '차트':'15분 봉 가격과 매물대를 겹쳐 봐요.','볼륨 프로파일':'최근 10일 어느 가격대에서 거래가 많았는지예요.',
+    '시장 구조':'고점·저점이 높아지는지 낮아지는지로 지금 추세를 판단해요.'},
+  './liq.html':{'분당 청산':'1분마다 롱·숏이 얼마나 강제로 정리됐는지예요. 막대가 튀면 급변동이 있었던 때예요.',
+    '청산 피드':'방금 일어난 청산을 하나씩 보여줘요.','코인별 청산':'어느 코인에서 청산이 많이 났는지 순위예요.'},
+  './liqmap.html':{'점화 경보':'청산이 연쇄로 터지기 쉬운 상태(가까운 청산 물량 + 빠른 움직임)를 알려줘요.'},
+  './kimp.html':{'코인별 김프':'국내 거래소 가격이 해외보다 얼마나 비싼지(싼지)예요. 김프가 튀면 국내 수급이 몰린 거예요.'},
+  './bt.html':{'충족 개수별':'급등 준비 조건이 몇 개 겹쳤을 때 그 뒤 성적이 어땠는지예요.',
+    '조건별':'조건 하나하나가 있을 때와 없을 때 결과를 비교해 쓸모 있는 조건을 가려요.',
+    '미결제약정 24시간':'포지션이 얼마나 빨리 쌓였는지에 따라 결과가 달라지는지 봐요.',
+    'BTC 추세별':'비트코인이 오를 때와 내릴 때 신호 성적이 다른지 봐요.',
+    '무효화 청산':'신호가 틀렸을 때 손절 자리를 어디에 두는 게 나았는지 봐요.',
+    '세력 흔적 조합':'여러 흔적을 묶어서 롱·숏 어느 쪽으로 우위가 있는 조합을 찾아요.',
+    '큰 움직임 예측':'방향은 몰라도 크게 움직일 가능성이 높은 조합을 찾아요.',
+    '돌파 전략':'큰 움직임 조합이 뜬 뒤 먼저 깨지는 쪽으로 들어갔을 때 성적이에요.',
+    '실전 기록':'이 기기에서 실제로 뜬 신호가 1·3·7일 뒤 어떻게 됐는지 기록이에요.',
+    '최근 신호':'최근에 뜬 신호 목록이에요.'},
+  './journal.html':{'누적 손익':'내 매매의 손익이 시간에 따라 어떻게 쌓였는지예요.',
+    '신호대로 했을 때':'신호를 그대로 따랐을 때와 실제 내 결과를 비교해 실행 차이를 봐요.',
+    '어디서 벌고 잃나':'코인·방향·시간대별로 어디서 수익과 손실이 났는지 나눠 봐요.'},
+  './alert.html':{'1. 알림 조건':'어떤 일이 생기면 폰으로 알릴지 정해요.','2. 워커':'알림을 보내는 워커에 붙여 넣을 설정값이에요.',
+    '3. 사이트와 워커':'사이트 설정(알림선·주간 리포트)을 워커와 맞춰요.','4. 처음 한 번':'워커를 처음 만드는 순서예요.'},
+  './wallet.html':{'지갑 보유 토큰':'이 지갑이 지금 들고 있는 토큰과 가치예요. "흐름"을 누르면 그 토큰 잔고 변화를 가격과 겹쳐 봐요.'},
+  './study.html':{'최근 3일':'연구 신호가 최근 3일 안에 뜬 코인들이에요. 지금 진행 중인 사례라 결과가 아직 안 끝났어요.'}};
+/* ---- 홈(급등 준비) 위쪽 '최근 업데이트': changes.json 최신 4개. 전체는 업데이트 내역 페이지 ---- */
+async function homeUpd(){const box=document.getElementById('od-upd');if(!box)return;try{const L=await (await fetch('./changes.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'})).json();const N=L.slice(0,4),nm=p=>{for(const g of NAV)for(const x of g[1])if(x[0]==='./'+p)return x[1];return''};
+  box.innerHTML=`<div class="od-uh"><b>최근 업데이트</b><a href="./changes.html">전체 보기</a></div>`+N.map(x=>`<div class="od-ui"><span class="od-ud">${x.d.slice(5).replace('-','.')}</span><span class="od-uk k-${x.k}">${x.k}</span><span class="od-ux">${String(x.x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}${x.p&&nm(x.p)?` <a href="./${x.p}">${nm(x.p)} →</a>`:''}</span></div>`).join('')}catch(e){box.remove()}}
+function secNotes(here){const M=SEC[here];if(!M)return;
+  document.querySelectorAll('main h2,section h2,.band h2').forEach(h=>{if(h.dataset.why)return;const t=h.textContent.trim(),k=Object.keys(M).find(k=>t.startsWith(k));if(!k)return;h.dataset.why=1;
+    const p=document.createElement('p');p.className='od-why';p.textContent=M[k];
+    /* 소제목이 버튼과 한 줄(flex)에 있으면 그 줄 아래에 */
+    const par=h.parentElement,row=par&&par.children.length>1&&getComputedStyle(par).display.includes('flex');(row?par:h).after(p)})}
 /* ---- 어디서나 코인 찾기: / 키 또는 폰 하단 '검색' → 한눈에 페이지 ---- */
 let SRB=null;
 function openSearch(){if(!SRB){const w=document.createElement('div');w.className='od-srch';w.innerHTML='<button type="button" aria-label="코인 검색"></button>';document.body.appendChild(w);SRB=w.querySelector('button');

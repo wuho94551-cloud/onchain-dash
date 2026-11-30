@@ -60,7 +60,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 @media(max-width:700px){table{font-size:13px}.hide-sm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=24">
+<link rel="stylesheet" href="./theme.css?v=25">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -93,6 +93,8 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <p class="sub">기준은 <a href="./bt.html">신호 검증</a>에서 과거 결과를 보며 바꿀 수 있어요. 꺼둔 조건은 계산하지 않아요.</p>
   </details>
+  <!-- 최근 업데이트 4개: common.js homeUpd()가 changes.json에서 채움 -->
+  <div class="od-upd" id="od-upd"></div>
 </header>
 
 <section class="band" style="padding-top:0">
@@ -121,7 +123,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=33"></script>
+<script src="./common.js?v=34"></script>
 <script>if(location.hash.length>1)location.replace("./coin.html"+location.hash);</script>
 <script>
 {
