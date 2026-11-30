@@ -203,8 +203,8 @@ const pctUI=()=>{$('#p1').value=P1;$('#p2').value=P2;$('#pv').textContent=`${P1}
 for(const id of ['#p1','#p2'])$(id).addEventListener('input',()=>{let a=+$('#p1').value,b=+$('#p2').value;if(a>b-1){if(id==='#p1')a=b-1;else b=a+1}P1=Math.max(50,a);P2=Math.min(100,b);store.set('scvd-p1',P1);store.set('scvd-p2',P2);pctUI();draw()});
 
 /* 바이낸스 선물 체결 조회(aggTrades)는 한 번에 무게 20, 1분 한도 2400 → 1분에 120번까지.
-   예전엔 3개를 동시에 보내다 한도에 걸려 15초씩 멈췄음. 이제 선물 체결 조회는 0.55초 간격 한 줄로 세워서 한도 밑에서 쉬지 않고 받음 */
-let FQ=0,FGAP=550;const fPace=async()=>{const t=Math.max(Date.now(),FQ);FQ=t+FGAP;const w=t-Date.now();if(w>0)await sleep(w)};
+   예전엔 3개를 동시에 보내다 한도에 걸려 15초씩 멈췄음. 이제 선물 체결 조회는 0.62초 간격 한 줄로 세워서 한도 밑에서 쉬지 않고 받음 */
+let FQ=0,FGAP=620;const fPace=async()=>{const t=Math.max(Date.now(),FQ);FQ=t+FGAP;const w=t-Date.now();if(w>0)await sleep(w)};
 async function j(u,tries=4){for(let i=0;i<tries;i++){if(/fapi\/v1\/aggTrades/.test(u))await fPace();const r=await fetch(u);if(r.ok)return r.json();
   if(r.status===429||r.status===418){FGAP=Math.min(1200,FGAP+200);$('#stat').textContent='요청 한도에 걸려서 잠깐 쉬었다가 이어서 받을게요…';await sleep((+r.headers.get('retry-after')||20)*1000);continue}
   if(r.status===400){const t=await r.json().catch(()=>({}));throw new Error(t.msg||'HTTP 400')}throw new Error('HTTP '+r.status)}throw new Error('요청 한도 초과')}
@@ -256,7 +256,7 @@ async function load(){
       $('#stat').textContent=`${base} 최근 체결 받는 중…`;
       const last=(await j(`${A}/aggTrades?symbol=${sym}&limit=1`))[0].a;
       let first=null;for(const h of [1,6,24,72]){const r=await j(`${A}/aggTrades?symbol=${sym}&startTime=${covered}&endTime=${covered+h*36e5}&limit=1`);if(r.length){first=r[0].a;break}}
-      const budget=(MK==='spot'?400:90)*($('#prec').checked?3:1);
+      const budget=(MK==='spot'?400:50)*($('#prec').checked?3:1); /* 선물은 1분 한도가 빡빡해서 표본 50쪽(약 30초). 정밀 모드는 3배 */
       if(first==null)first=last;
       const N=last-first+1,pages=Math.ceil(N/1000);let ids,w=1;
       if(pages<=budget)ids=Array.from({length:pages},(_,k)=>first+k*1000);
