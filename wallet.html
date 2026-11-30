@@ -306,7 +306,7 @@ async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLow
       const LG=await OD.evmLogs(c,{address:tok,topicSets:[[TT,W],[TT,null,W]]},fb,head,HD,(d,n,k)=>{if(d%5===0||d===n)msg(`토큰 이동 받는 중… ${d}/${n} 구간 (${FL[c][0]} 공개 RPC) · ${k}건${c==='bsc'?' · 12시간보다 오래된 BSC 구간은 느린 노드라 몇 분 걸려요':''}`)},c==='bsc'?10:6);
       const L=LG.logs.filter(l=>l.topics.length===3);if(LG.gap)GAP=Math.round((LG.gap[1]-LG.gap[0]+1)*spb/3600);
       const seen=new Set(),BT=new Map(),ub=[...new Set(L.map(l=>parseInt(l.blockNumber,16)))];
-      if(ub.length<=150){msg('시각 확인 중…');await pool(ub,6,async b=>{BT.set(b,await bt(b))})}
+      if(ub.length<=400){msg('시각 확인 중…');await pool(ub,8,async b=>{try{BT.set(b,await bt(b))}catch(e){}})}
       for(const l of L){const k=l.transactionHash+l.logIndex;if(seen.has(k))continue;seen.add(k);const fr='0x'+l.topics[1].slice(26),to='0x'+l.topics[2].slice(26);if(fr===to)continue;const b=parseInt(l.blockNumber,16),v=toN(big(l.data));
         E.push({t:(BT.get(b)??(tH-(head-b)*spb))*1000,v:fr===me?-v:v,o:fr===me?to:fr,tx:l.transactionHash,cex:false,nm:''})}}
     E.sort((a,b)=>a.t-b.t);
