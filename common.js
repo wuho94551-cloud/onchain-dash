@@ -129,7 +129,7 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();co
     catch(e){q('[data-msg]').textContent='코드가 올바르지 않아요. OD1:로 시작하는 코드 전체를 붙여넣어 주세요.'}};
   function confirmApply(n){const b=q('[data-apply]');if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=`덮어쓰기 확인 (${n}항목) · 한 번 더 누르세요`;q('[data-msg]').textContent='이 기기의 관심 코인·지갑·설정이 붙여넣은 내용으로 바뀌어요.';return false}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
-const NAV=[['시장',[['./','급등 준비'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증']]],
+const NAV=[['시장',[['./','급등 준비'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./study.html','작업 신호 연구']]],
   ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./monitor.html','모니터']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
@@ -172,6 +172,7 @@ const SRC_P={
   './liqmap.html':[['bybit','종목·가격·펀딩비(tickers), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','청산 구간 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산)'],['okx','실제 청산 금액(점화 경보, liquidation-orders 최근 약 24시간)'],['gate',GATE_FB]],
   './unlock.html':[['llama','언락 일정·물량(emissionsIndex)'],['bybit','가격(tickers)']],
   './wallet.html':[['bs','체인별 지갑 잔고·거래 내역(각 체인 blockscout.com)']],
+  './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
   './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
   './journal.html':[['gh','일지 동기화(내 GitHub 토큰, 암호화한 뒤 저장)'],['','매매 기록은 내가 입력한 값']],

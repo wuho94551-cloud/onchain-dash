@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>작업 신호 연구 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[disabled]{opacity:.5;cursor:wait}
+input,select{font:inherit;min-height:44px;padding:0 12px;color:var(--ink);border:1px solid var(--line);background:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:36px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 10px}
+.lab{font-size:13px;color:var(--mute);margin-right:4px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--bg)}
+td{font-family:var(--mono)}td.l,th.l{text-align:left}td.l{font-family:var(--sans)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+.empty{padding:28px 10px;color:var(--mute);text-align:center}
+.prog{height:2px;background:var(--line);margin-bottom:10px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.d{color:var(--mute);font-size:14px;max-width:880px}
+.res td.l b{font-weight:600}.res tr.base td{background:color-mix(in srgb,var(--ink) 6%,transparent);font-weight:500}
+.res td.g{color:var(--up)}.res td.r{color:var(--dn)}
+.res tr.grp td{font-family:var(--sans);font-weight:600;text-align:left;padding-top:16px;color:var(--ink);border-bottom:1px solid var(--ink)}
+.prog{height:3px}.kv{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 0}.kv b{font-family:var(--mono)}
+.sm{font-size:12px;color:var(--mute)}
+</style>
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+<link rel="stylesheet" href="./theme.css?v=24">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:4px">
+  <h1>작업 신호 연구</h1>
+  <p class="d">USDT 무기한 전체(거래량 순위 상관없이)에서 "작업" 흔적이 뜬 시점을 먼저 찾고, 진입 규칙 없이 그 뒤 1~3일 동안 가격이 어느 쪽으로 얼마나 움직였는지를 평소(아무 날)와 비교해요. 평소보다 한쪽으로 더 움직이는 신호가 있으면, 그다음에 진입 방법을 붙여 볼 거리예요.</p>
+</header>
+<section class="band" style="padding-top:0">
+  <div class="ctl"><span><span class="lab">기간</span><span class="seg" id="days"></span></span><button type="button" id="go">점검하기</button><span class="sub" id="stat" style="margin:0">처음 한 번은 종목이 많아 10분쯤 걸려요. 받은 데이터는 브라우저에 저장해서 다음부터는 새로 생긴 부분만 받아요.</span></div>
+  <div class="prog"><i id="bar"></i></div>
+  <div class="kv" id="kv"></div>
+  <div class="tbl"><table class="res"><thead><tr><th class="l">신호</th><th title="겹치지 않게 같은 코인·같은 신호는 3일에 한 번만 셈">건수</th><th>1일 뒤<br><span class="sm">중앙값</span></th><th>2일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">평균</span></th><th title="3일 뒤 가격이 신호 때보다 높은 비율">3일 뒤 상승 비율</th><th title="3일 안에 한 번이라도 +10% 닿은 비율">3일 안 +10% 닿음</th><th title="3일 안에 한 번이라도 −10% 닿은 비율">3일 안 −10% 닿음</th><th title="3일 안 최고점 평균">최대 상승 평균</th><th title="3일 안 최저점 평균">최대 하락 평균</th><th title="앞 절반 기간 / 뒤 절반 기간의 3일 뒤 중앙값. 둘 다 같은 쪽이어야 믿을 만해요">앞 / 뒤 기간<br><span class="sm">3일 중앙값</span></th></tr></thead><tbody id="res"><tr><td colspan="12" class="l">점검하기를 누르세요.</td></tr></tbody></table></div>
+  <details><summary>신호 정의와 읽는 법</summary><ul>
+    <li><b>횡보 중 OI 급증</b>: 최근 24시간 가격 변화가 ±3% 안인데 미결제약정(Bybit 계약 수량)이 24시간에 15% / 30% 이상 늘었을 때.</li>
+    <li><b>매집 다이버전스</b>: 최근 24시간 가격이 3% 넘게 빠졌는데 시장가 순매수(바이낸스 선물 CVD)가 그 24시간 거래대금의 +3% / +6% 이상일 때. 바이낸스 선물에 없는 코인은 이 신호에서 빠져요.</li>
+    <li><b>거래량 폭발</b>: 최근 24시간 거래대금이 그 앞 7일 하루 평균의 3배 / 5배 이상일 때.</li>
+    <li><b>두 가지 이상 겹침</b>: 같은 시각에 위 신호(낮은 기준) 중 두 개 이상이 동시에 뜬 경우.</li>
+    <li>신호 시각은 1시간 봉이 닫힌 때이고, 그 뒤 가격만 봐요(미래 데이터 안 씀). 같은 코인·같은 신호는 3일 안에 다시 세지 않아요.</li>
+    <li><b>평소</b> 줄은 모든 코인의 매일 0시(UTC)를 신호 없이 똑같이 잰 값이에요. 신호 줄이 이 줄과 얼마나 다른지가 핵심이에요. 초록·빨강 칸은 평소보다 분명히 위·아래인 곳이에요.</li>
+    <li>평균은 몇 개의 큰 급등에 끌려가니 중앙값과 닿음 비율을 같이 보세요. 앞·뒤 기간이 서로 반대면 우연일 가능성이 커요.</li>
+    <li>데이터: 가격·거래대금·미결제약정은 Bybit 무기한 선물 1시간 봉과 4시간 미결제약정, CVD는 바이낸스 선물 1시간 봉의 시장가 매수량.</li>
+  </ul></details>
+  <h2 style="margin-top:28px;font-size:19px">최근 3일 안에 뜬 신호</h2>
+  <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
+  <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th></tr></thead><tbody id="rec"><tr><td colspan="7" class="l">–</td></tr></tbody></table></div>
+</section>
+<script src="./common.js?v=31"></script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=3600e3,store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let DAYS=store.get('st-days',90),busy=false;
+function seg(id,opts,cur,cb){const el=$(id);const r=()=>{el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===cur()}">${l}</button>`).join('')};r();el.onclick=e=>{const b=e.target.closest('button');if(!b)return;cb(+b.dataset.v);r()}}
+seg('#days',[[60,'60일'],[90,'90일'],[150,'150일']],()=>DAYS,v=>{DAYS=v;store.set('st-days',v)});
+/* 요청 간격: Bybit 0.16초(공용), 바이낸스 0.13초 */
+let BNQ=0;const bnPace=async()=>{const t=Math.max(Date.now(),BNQ);BNQ=t+130;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
+const getJ=async(u,pace)=>{for(let n=0;n<4;n++){await pace();try{return await OD.fjson(u)}catch(e){if(n===3)throw e;await new Promise(r=>setTimeout(r,2000*(n+1)))}}};
+/* 저장: Cache Storage (종목마다 하나) */
+const CK='od-study-v1',ck=s=>`https://study.local/${s}`;
+async function cget(s){try{const c=await caches.open(CK);const r=await c.match(ck(s));return r?await r.json():null}catch(e){return null}}
+async function cput(s,v){try{const c=await caches.open(CK);await c.put(ck(s),new Response(JSON.stringify(v),{headers:{'content-type':'application/json'}}))}catch(e){}}
+/* 받기: 각각 [from,to) 구간을 뒤에서부터 페이지로 */
+async function byK(sym,from,to){const out=new Map();for(let e=to;;){const d=await getJ(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=60&start=${from}&end=${e}&limit=1000`,OD.byPace);const l=d.result?.list||[];if(!l.length)break;let mn=Infinity;for(const x of l){const t=+x[0];mn=Math.min(mn,t);out.set(t,[t,+x[1],+x[2],+x[3],+x[4],+x[6]])}if(l.length<1000||mn<=from)break;e=mn-1}return [...out.values()].sort((a,b)=>a[0]-b[0])}
+async function byOI(sym,from,to){const out=new Map();for(let e=to;;){const d=await getJ(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sym}&intervalTime=4h&startTime=${from}&endTime=${e}&limit=200`,OD.byPace);const l=d.result?.list||[];if(!l.length)break;let mn=Infinity;for(const x of l){const t=+x.timestamp;mn=Math.min(mn,t);out.set(t,[t,+x.openInterest])}if(l.length<200||mn<=from)break;e=mn-1}return [...out.values()].sort((a,b)=>a[0]-b[0])}
+async function bnK(bs,from,to){const out=[];for(let s=from;s<to;){const r=await getJ(`https://fapi.binance.com/fapi/v1/klines?symbol=${bs}&interval=1h&startTime=${s}&endTime=${to}&limit=1500`,bnPace);if(!Array.isArray(r)||!r.length)break;for(const k of r)out.push([k[0],+k[7],+k[10]]);const nx=r.at(-1)[0]+H;if(r.length<1500||nx<=s)break;s=nx}return out}
+const merge=(a,b)=>{const m=new Map(a.map(x=>[x[0],x]));for(const x of b)m.set(x[0],x);return [...m.values()].sort((x,y)=>x[0]-y[0])};
+/* 한 종목: 저장본이 있으면 마지막 3시간 전부터만 새로 받음 */
+async function series(sym,bs,from,to){let c=await cget(sym);
+  if(c&&c.from<=from&&(c.bs||null)===(bs||null)){const s=Math.max(c.to-3*H,from);const [k,o,b]=await Promise.all([byK(sym,s,to),byOI(sym,s-8*H,to),bs?bnK(bs,s,to):[]]);c={...c,to,K:merge(c.K,k),O:merge(c.O,o),B:merge(c.B,b)}}
+  else{const [k,o,b]=await Promise.all([byK(sym,from,to),byOI(sym,from-8*H,to),bs?bnK(bs,from,to):[]]);c={from,to,bs:bs||null,K:k,O:o,B:b}}
+  const keep=to-170*24*H;c.K=c.K.filter(x=>x[0]>=keep);c.O=c.O.filter(x=>x[0]>=keep);c.B=c.B.filter(x=>x[0]>=keep);c.from=Math.max(c.from,keep);
+  await cput(sym,c);return c}
+/* 신호 정의 */
+const SIG=[['oi15','횡보 중 OI 급증','OI 24시간 +15%↑'],['oi30','횡보 중 OI 급증','OI 24시간 +30%↑'],['dv3','매집 다이버전스','순매수 +3%↑'],['dv6','매집 다이버전스','순매수 +6%↑'],['vx3','거래량 폭발','평소 3배↑'],['vx5','거래량 폭발','평소 5배↑'],['two','두 가지 이상 겹침','낮은 기준 2개↑']];
+function events(c,base,from){const K=c.K.filter(x=>x[0]>=from-9*24*H);const n=K.length;if(n<300)return{ev:[],bl:[]};
+  const T=K.map(x=>x[0]),hi=K.map(x=>x[2]),lo=K.map(x=>x[3]),cl=K.map(x=>x[4]),tv=K.map(x=>x[5]);
+  /* 미결제약정: 그 봉이 닫힌 시각(t+1h) 이전의 마지막 4시간 값 */
+  const OI=new Array(n);{let j=0,v=null;const O=c.O;for(let i=0;i<n;i++){const end=T[i]+H;while(j<O.length&&O[j][0]<=end){v=O[j][1];j++}OI[i]=v}}
+  const BM=new Map(c.B.map(x=>[x[0],x]));const net=T.map(t=>{const b=BM.get(t);return b?[2*b[2]-b[1],b[1]]:null});
+  const cs=a=>{const o=[0];for(const v of a)o.push(o.at(-1)+(v||0));return o};const ctv=cs(tv),cnet=cs(net.map(x=>x?x[0]:0)),cbq=cs(net.map(x=>x?x[1]:0)),cnn=cs(net.map(x=>x?1:0));
+  const ev=[],bl=[],last={};
+  for(let i=24*8;i<n;i++){if(T[i]<from)continue;
+    const r24=cl[i]/cl[i-24]-1,oi24=OI[i]&&OI[i-24]?OI[i]/OI[i-24]-1:null,v24=ctv[i+1]-ctv[i-23],vb=(ctv[i-23]-ctv[i-23-168])/7,vr=vb>0?v24/vb:null;
+    const has=cnn[i+1]-cnn[i-23]>=20,bq=cbq[i+1]-cbq[i-23],cv=has&&bq>0?(cnet[i+1]-cnet[i-23])/bq:null;
+    const f=i+72<n?{r24:cl[i+24]/cl[i]-1,r48:cl[i+48]/cl[i]-1,r72:cl[i+72]/cl[i]-1,mfe:Math.max(...hi.slice(i+1,i+73))/cl[i]-1,mae:Math.min(...lo.slice(i+1,i+73))/cl[i]-1}:null;
+    const now=i+72>=n&&{cur:cl[n-1]/cl[i]-1,mx:Math.max(cl[i],...hi.slice(i+1))/cl[i]-1,mn:Math.min(cl[i],...lo.slice(i+1))/cl[i]-1};
+    if(new Date(T[i]+H).getUTCHours()===0&&f)bl.push({t:T[i],...f});
+    const flat=Math.abs(r24)<=.03,hit={oi15:flat&&oi24!=null&&oi24>=.15,oi30:flat&&oi24!=null&&oi24>=.3,dv3:r24<=-.03&&cv!=null&&cv>=.03,dv6:r24<=-.03&&cv!=null&&cv>=.06,vx3:vr!=null&&vr>=3,vx5:vr!=null&&vr>=5};
+    hit.two=[hit.oi15,hit.dv3,hit.vx3].filter(Boolean).length>=2;
+    for(const [k] of SIG){if(!hit[k])continue;if(last[k]!=null&&T[i]-last[k]<72*H)continue;last[k]=T[i];
+      ev.push({k,t:T[i]+H,base,p:cl[i],f,now:now||null,x:{r24,oi24,cv,vr}})}}
+  return{ev,bl}}
+const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
+function stat(L,mid){const F=L.filter(e=>e.f).map(e=>({...e.f,t:e.t}));if(!F.length)return null;const g=k=>F.map(x=>x[k]);
+  const A=F.filter(x=>x.t<mid),B=F.filter(x=>x.t>=mid);
+  return{n:F.length,m24:med(g('r24')),m48:med(g('r48')),m72:med(g('r72')),a72:avg(g('r72')),up:F.filter(x=>x.r72>0).length/F.length,h10:F.filter(x=>x.mfe>=.1).length/F.length,l10:F.filter(x=>x.mae<=-.1).length/F.length,mfe:avg(g('mfe')),mae:avg(g('mae')),A:med(A.map(x=>x.r72)),B:med(B.map(x=>x.r72)),nA:A.length,nB:B.length}}
+const pc=(v,d=1)=>v==null?'–':(v>=0?'+':'')+(v*100).toFixed(d)+'%',pp=v=>v==null?'–':(v*100).toFixed(0)+'%';
+function render(S,base,info){
+  /* 평소보다 분명히 다르면 색: 닿음 비율은 5%p, 중앙값은 1%p 이상 차이 */
+  const cmp=(v,b,th,flip)=>v==null||b==null?'':v-b>=th?(flip?'r':'g'):b-v>=th?(flip?'g':'r'):'';
+  const row=(name,sub,s,cls='')=>s?`<tr class="${cls}"><td class="l"><b>${esc(name)}</b> <span class="sm">${esc(sub)}</span></td><td>${s.n.toLocaleString()}</td>
+    <td class="${cls?'':cmp(s.m24,base.m24,.01)}">${pc(s.m24)}</td><td class="${cls?'':cmp(s.m48,base.m48,.01)}">${pc(s.m48)}</td><td class="${cls?'':cmp(s.m72,base.m72,.01)}">${pc(s.m72)}</td><td>${pc(s.a72)}</td>
+    <td class="${cls?'':cmp(s.up,base.up,.05)}">${pp(s.up)}</td><td class="${cls?'':cmp(s.h10,base.h10,.05)}">${pp(s.h10)}</td><td class="${cls?'':cmp(s.l10,base.l10,.05,1)}">${pp(s.l10)}</td><td>${pc(s.mfe)}</td><td>${pc(s.mae)}</td><td>${pc(s.A)} / ${pc(s.B)}<br><span class="sm">${s.nA} / ${s.nB}건</span></td></tr>`
+    :`<tr><td class="l"><b>${esc(name)}</b> <span class="sm">${esc(sub)}</span></td><td colspan="11" class="l">사례 없음</td></tr>`;
+  let h=row('평소','아무 날 0시(UTC)',base,'base');let g='';
+  for(const [k,n,sub] of SIG){if(n!==g){h+=`<tr class="grp"><td colspan="12">${esc(n)}</td></tr>`;g=n}h+=row(n,sub,S[k])}
+  $('#res').innerHTML=h;
+  $('#kv').innerHTML=`<span>종목 <b>${info.ok}</b>/${info.all}</span><span>CVD 있는 종목(바이낸스) <b>${info.bn}</b></span><span>기간 <b>${info.span}</b></span><span>신호 총 <b>${info.ev.toLocaleString()}</b>건</span><span>평소 표본 <b>${base.n.toLocaleString()}</b></span>`;
+}
+function renderRecent(R){const nm=Object.fromEntries(SIG.map(([k,n,s])=>[k,n+' · '+s]));
+  R.sort((a,b)=>b.t-a.t);$('#rec').innerHTML=R.length?R.slice(0,120).map(e=>`<tr><td class="l">${new Date(e.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(e.base)}">${esc(e.base)}</a> <a class="wdl" href="./coin.html#${encodeURIComponent(e.base)}!wd" title="거래소 대량 출금 점검">출금</a></td><td class="l">${esc(nm[e.k])}</td><td>${e.p.toPrecision(5)}</td><td class="${e.now.cur>=0?'up':'dn'}">${pc(e.now.cur)}</td><td class="up">${pc(e.now.mx)}</td><td class="dn">${pc(e.now.mn)}</td></tr>`).join(''):'<tr><td colspan="7" class="l">최근 3일 안 신호 없음</td></tr>'}
+async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Date.now();
+  try{$('#stat').textContent='종목 목록 받는 중…';
+    await OD.loadTypes();const ins=await OD.fjson('https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000');
+    const all=(ins.result?.list||[]).filter(x=>x.status==='Trading'&&x.quoteCoin==='USDT'&&x.contractType==='LinearPerpetual'&&OD.kindOf(x.symbol)==='코인'&&!OD.isStable(x.symbol)).map(x=>x.symbol);
+    const BS=await OD.binSet();const to=Math.floor(Date.now()/H)*H,from=to-DAYS*24*H;
+    let done=0,ok=0,bn=0;const EV=[],BL=[];
+    const work=async sym=>{const base=OD.symBase(sym),bs=BS&&BS.has(OD.binSym(sym))?OD.binSym(sym):null;
+      try{const c=await series(sym,bs,from-9*24*H,to);const r=events(c,base,from);if(r.bl.length){ok++;if(bs)bn++}EV.push(...r.ev);BL.push(...r.bl)}catch(e){}
+      done++;$('#bar').style.width=(done/all.length*100)+'%';$('#stat').textContent=`받는 중… ${done}/${all.length} · ${Math.round((Date.now()-t0)/1000)}초`};
+    let qi=0;await Promise.all([0,1,2,3].map(async()=>{while(qi<all.length)await work(all[qi++])}));
+    const mid=from+(to-from)/2,S={};for(const [k] of SIG)S[k]=stat(EV.filter(e=>e.k===k),mid);const base=stat(BL.map(x=>({t:x.t,f:x})),mid);
+    if(!base)throw new Error('데이터가 모자라요');
+    render(S,base,{ok,all:all.length,bn,span:`${new Date(from).toLocaleDateString('ko-KR')} ~ ${new Date(to).toLocaleDateString('ko-KR')}`,ev:EV.filter(e=>e.f).length});
+    renderRecent(EV.filter(e=>e.now));window.__ST={S,base,EV,BL};
+    $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 계산 · ${Math.round((Date.now()-t0)/1000)}초`}
+  catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}
+$('#go').onclick=run;
+}
+</script>
+</body>
+</html>
