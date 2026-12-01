@@ -70,6 +70,9 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <h2 style="margin-top:28px;font-size:19px">조건별로 쪼개 보기</h2>
   <p class="sub">같은 신호라도 누가 사고 있는지(현물/선물), 코인 크기에 비해 포지션이 얼마나 큰지, 큰손이 어느 쪽인지에 따라 방향이 갈리는지 봐요. 색은 위 표처럼 평소와 비교한 거예요. 줄 이름에 손을 올리면 정의가 나와요. <span id="splitn"></span></p>
   <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">조건</th><th>건수</th><th>1일 뒤<br><span class="sm">중앙값</span></th><th>2일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">평균</span></th><th>3일 뒤 상승 비율</th><th>3일 안 +10% 닿음</th><th>3일 안 −10% 닿음</th><th>최대 상승 평균</th><th>최대 하락 평균</th><th>앞 / 뒤 기간<br><span class="sm">3일 중앙값</span></th></tr></thead><tbody id="split"><tr><td colspan="12" class="l">–</td></tr></tbody></table></div>
+  <h2 style="margin-top:28px;font-size:19px">진입 규칙 붙여 보기</h2>
+  <p class="sub">위에서 방향이 갈린 조합에 실제 진입 방법을 붙였어요. 숏은 신호 뒤 24시간 안에 직전 3시간 저점이 깨지면 들어가고, 그 사이 최고가에 손절해요. 롱은 반대로 3시간 고점을 뚫으면 들어가고 최저가에 손절해요. 청산은 3일 보유 또는 손절폭의 2배(2R) 익절이에요. 수수료·미끄러짐 0.15%를 뺀 값이고, 같은 봉에서 손절과 익절이 둘 다 닿으면 손절로 쳤어요. 손익비(PF)는 번 돈 합 ÷ 잃은 돈 합이라 1.2 넘으면 초록이에요.</p>
+  <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">방향</th><th class="l">진입 방법</th><th>거래</th><th title="신호 중 24시간 안에 진입 조건이 맞은 비율">체결률</th><th>승률</th><th>거래당 평균</th><th>중앙값</th><th title="번 돈 합 ÷ 잃은 돈 합">손익비(PF)</th><th title="손절폭 대비 평균 결과">평균 R</th><th>앞 / 뒤 기간<br><span class="sm">평균</span></th></tr></thead><tbody id="trade"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
   <h2 style="margin-top:28px;font-size:19px">최근 3일 안에 뜬 신호</h2>
   <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
   <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th><th title="신호 때 24시간 바이낸스 현물 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="미결제약정 수량 ÷ 유통량(CoinGecko)">OI ÷ 유통량</th><th class="l" title="24시간 동안 상위 트레이더 롱숏 비율과 전체 계정 롱숏 비율 변화">큰손 vs 전체</th></tr></thead><tbody id="rec"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
@@ -112,7 +115,7 @@ async function series(sym,bs,ss,from,to){let c=await cget(sym);
 /* 신호 정의 */
 const SIG=[['oi15','횡보 중 OI 급증','OI 24시간 +15%↑'],['oi30','횡보 중 OI 급증','OI 24시간 +30%↑'],['dv3','매집 다이버전스','순매수 +3%↑'],['dv6','매집 다이버전스','순매수 +6%↑'],['vx3','거래량 폭발','평소 3배↑'],['vx5','거래량 폭발','평소 5배↑'],['two','두 가지 이상 겹침','낮은 기준 2개↑']];
 function events(c,base,from,circ,scale){const K=c.K.filter(x=>x[0]>=from-9*24*H);const n=K.length;if(n<300)return{ev:[],bl:[]};
-  const T=K.map(x=>x[0]),hi=K.map(x=>x[2]),lo=K.map(x=>x[3]),cl=K.map(x=>x[4]),tv=K.map(x=>x[5]);
+  const T=K.map(x=>x[0]),op=K.map(x=>x[1]),hi=K.map(x=>x[2]),lo=K.map(x=>x[3]),cl=K.map(x=>x[4]),tv=K.map(x=>x[5]);
   /* 미결제약정: 그 봉이 닫힌 시각(t+1h) 이전의 마지막 4시간 값 */
   const OI=new Array(n);{let j=0,v=null;const O=c.O;for(let i=0;i<n;i++){const end=T[i]+H;while(j<O.length&&O[j][0]<=end){v=O[j][1];j++}OI[i]=v}}
   const BM=new Map(c.B.map(x=>[x[0],x]));const net=T.map(t=>{const b=BM.get(t);return b?[2*b[2]-b[1],b[1]]:null});
@@ -134,8 +137,18 @@ function events(c,base,from,circ,scale){const K=c.K.filter(x=>x[0]>=from-9*24*H)
     const flat=Math.abs(r24)<=.03,hit={oi15:flat&&oi24!=null&&oi24>=.15,oi30:flat&&oi24!=null&&oi24>=.3,dv3:r24<=-.03&&cv!=null&&cv>=.03,dv6:r24<=-.03&&cv!=null&&cv>=.06,vx3:vr!=null&&vr>=3,vx5:vr!=null&&vr>=5};
     hit.two=[hit.oi15,hit.dv3,hit.vx3].filter(Boolean).length>=2;
     for(const [k] of SIG){if(!hit[k])continue;if(last[k]!=null&&T[i]-last[k]<72*H)continue;last[k]=T[i];
-      ev.push({k,t:T[i]+H,base,p:cl[i],f,now:now||null,x:{r24,oi24,cv,vr,scv,oiMc,tch,gch},tag})}}
-  return{ev,bl}}
+      ev.push({k,t:T[i]+H,base,p:cl[i],f,now:now||null,x:{r24,oi24,cv,vr,scv,oiMc,tch,gch},tag,tr:k==='vx3'||k==='vx5'?{s:sim(i,-1),l:sim(i,1)}:null})}}
+  return{ev,bl};
+  /* 진입 규칙: 신호 뒤 24시간 안에 직전 3시간(신호 봉 포함) 저점이 깨지면 숏(고점 뚫리면 롱).
+     손절 = 진입까지의 반대쪽 끝(숏이면 그 사이 최고가). 청산: 손절 / 2R 익절(따로 셈) / 진입 뒤 72시간 종가.
+     같은 봉에서 손절과 익절이 둘 다 닿으면 손절로 침(보수적). 비용 0.15%(수수료 왕복 0.1% + 미끄러짐) */
+  function sim(i,d){if(i+24+72>=n||i<2)return null;const L3=Math.min(lo[i],lo[i-1],lo[i-2]),H3=Math.max(hi[i],hi[i-1],hi[i-2]),C=.0015;
+    let j=-1;for(let m=i+1;m<=i+24;m++){if(d<0?lo[m]<L3:hi[m]>H3){j=m;break}}if(j<0)return{fill:false};
+    const e=d<0?Math.min(op[j],L3):Math.max(op[j],H3);let st=d<0?-Infinity:Infinity;for(let m=i-2;m<=j;m++)st=d<0?Math.max(st,hi[m]):Math.min(st,lo[m]);
+    const risk=Math.abs(st/e-1);if(!(risk>0))return{fill:false};const tp=e+d*2*Math.abs(st-e);
+    const run=useTp=>{for(let m=j+1;m<=j+72;m++){const hitS=d<0?hi[m]>=st:lo[m]<=st;if(hitS){const x=d<0?Math.max(op[m],st):Math.min(op[m],st);return d*(x/e-1)-C}
+        if(useTp&&(d<0?lo[m]<=tp:hi[m]>=tp)){const x=d<0?Math.min(op[m],tp):Math.max(op[m],tp);return d*(x/e-1)-C}}return d*(cl[j+72]/e-1)-C};
+    return{fill:true,risk,a:run(false),b:run(true)}}}
 const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
 function stat(L,mid){const F=L.filter(e=>e.f).map(e=>({...e.f,t:e.t}));if(!F.length)return null;const g=k=>F.map(x=>x[k]);
@@ -155,6 +168,20 @@ function render(S,base,info){
   $('#kv').innerHTML=`<span>종목 <b>${info.ok}</b>/${info.all}</span><span>선물 CVD·롱숏 있는 종목(바이낸스) <b>${info.bn}</b></span><span>현물 있는 종목 <b>${info.sp}</b></span><span>유통량 있는 종목 <b>${info.cc}</b></span><span>기간 <b>${info.span}</b></span><span>신호 총 <b>${info.ev.toLocaleString()}</b>건</span><span>평소 표본 <b>${base.n.toLocaleString()}</b></span>`;
 }
 const SPLIT=[['all','전체',null],['spotBuy','현물이 이끄는 매수','현물 순매수가 현물 거래대금의 +2%↑이고 선물 순매수보다 큼'],['spotSell','현물 매도 우위','현물 순매수가 현물 거래대금의 −2%↓'],['oiHi','OI ÷ 유통 시총 상위 1/3','코인 크기에 비해 선물 포지션이 큰 쪽'],['oiLo','OI ÷ 유통 시총 하위 1/3',null],['bigL','큰손 롱 쏠림','최근 30일만: 상위 트레이더 롱숏 비율 24시간 +10%↑, 전체 계정 비율은 그대로거나 내림'],['bigS','큰손 숏 쏠림','최근 30일만: 상위 트레이더 비율 −10%↓, 전체 계정 비율은 그대로거나 오름'],['up','24시간 +5%↑ 오르는 중',null],['dn','24시간 −5%↓ 내리는 중',null]];
+/* 진입 규칙 표: 줄마다 [이름, 설명, 거를 함수, 방향 s/l] */
+function renderTrade(EV,mid,t2){const C=.0015;
+  const sets=[['숏','거래량 5배 + 24시간 +5%↑ 오르는 중',e=>e.k==='vx5'&&e.tag.up,'s'],['숏','　+ OI ÷ 유통량 상위 1/3',e=>e.k==='vx5'&&e.tag.up&&e.x.oiMc!=null&&e.x.oiMc>=t2,'s'],['숏','　+ 현물이 이끄는 매수',e=>e.k==='vx5'&&e.tag.up&&e.tag.spotBuy,'s'],['숏','거래량 3배 + 24시간 +5%↑ 오르는 중',e=>e.k==='vx3'&&e.tag.up,'s'],
+    ['롱','거래량 3배 + 24시간 −5%↓ 내리는 중',e=>e.k==='vx3'&&e.tag.dn,'l'],['롱','　+ 현물 매도 우위',e=>e.k==='vx3'&&e.tag.dn&&e.tag.spotSell,'l'],['롱','거래량 3배 + 현물 매도 우위',e=>e.k==='vx3'&&e.tag.spotSell,'l']];
+  const st=(R,nSig)=>{if(!R.length)return null;const w=R.filter(x=>x.v>0),ls=R.filter(x=>x.v<=0),sw=w.reduce((a,x)=>a+x.v,0),sl=-ls.reduce((a,x)=>a+x.v,0);const A=R.filter(x=>x.t<mid),B=R.filter(x=>x.t>=mid);
+    return{n:R.length,fill:nSig?R.length/nSig:null,win:w.length/R.length,avg:avg(R.map(x=>x.v)),med:med(R.map(x=>x.v)),pf:sl>0?sw/sl:null,avR:avg(R.map(x=>x.r).filter(v=>v!=null)),A:avg(A.map(x=>x.v)),B:avg(B.map(x=>x.v))}};
+  const cell=s=>s?`<td>${s.n}</td><td>${s.fill==null?'–':pp(s.fill)}</td><td>${pp(s.win)}</td><td class="${s.avg>0?'g':'r'}">${pc(s.avg,2)}</td><td>${pc(s.med,2)}</td><td class="${s.pf>=1.2?'g':s.pf<1?'r':''}">${s.pf==null?'–':s.pf.toFixed(2)}</td><td>${s.avR==null?'–':s.avR.toFixed(2)+'R'}</td><td>${pc(s.A,2)} / ${pc(s.B,2)}</td>`:'<td colspan="8" class="l sm">사례 없음</td>';
+  let h='';for(const [dir,nm,fn,d] of sets){const L=EV.filter(e=>e.tr&&e.tr[d]&&fn(e));if(L.length<15){h+=`<tr class="mu"><td class="l">${dir}</td><td class="l">${esc(nm)}</td><td colspan="8" class="l sm">사례가 적어요 (${L.length}건)</td></tr>`;continue}
+    const sg=d==='s'?-1:1,now=L.filter(e=>e.f).map(e=>({t:e.t,v:sg*e.f.r72-C,r:null})),F=L.filter(e=>e.tr[d].fill),ra=F.map(e=>({t:e.t,v:e.tr[d].a,r:e.tr[d].a/e.tr[d].risk})),rb=F.map(e=>({t:e.t,v:e.tr[d].b,r:e.tr[d].b/e.tr[d].risk}));
+    h+=`<tr class="grp"><td colspan="10">${dir} · ${esc(nm.trim())} <span class="sm">신호 ${L.length}건</span></td></tr>`;
+    h+=`<tr><td class="l"></td><td class="l">신호 종가에 바로 · 3일 보유 · 손절 없음</td>${cell(st(now,null))}</tr>`;
+    h+=`<tr><td class="l"></td><td class="l">${d==='s'?'3시간 저점 깨질 때':'3시간 고점 뚫을 때'} · 손절 · 3일 보유</td>${cell(st(ra,L.length))}</tr>`;
+    h+=`<tr><td class="l"></td><td class="l">${d==='s'?'3시간 저점 깨질 때':'3시간 고점 뚫을 때'} · 손절 · 2R 익절</td>${cell(st(rb,L.length))}</tr>`}
+  $('#trade').innerHTML=h}
 function renderSplit(EV,base,mid){const q=EV.filter(e=>e.x.oiMc!=null).map(e=>e.x.oiMc).sort((a,b)=>a-b),t1=q[Math.floor(q.length/3)],t2=q[Math.floor(q.length*2/3)];
   const fit=(e,k)=>k==='all'?true:k==='oiHi'?e.x.oiMc!=null&&e.x.oiMc>=t2:k==='oiLo'?e.x.oiMc!=null&&e.x.oiMc<=t1:!!e.tag?.[k];
   const cmp=(v,b,th,flip)=>v==null||b==null?'':v-b>=th?(flip?'r':'g'):b-v>=th?(flip?'g':'r'):'';
@@ -162,7 +189,7 @@ function renderSplit(EV,base,mid){const q=EV.filter(e=>e.x.oiMc!=null).map(e=>e.
     for(const [fk,fn,fd] of SPLIT){const L=EV.filter(e=>e.k===k&&fit(e,fk)),s=stat(L,mid);const nm=`<td class="l"${fd?` title="${esc(fd)}"`:''}>${fk==='all'?'<b>전체</b>':'└ '+esc(fn)}</td>`;
       if(!s||s.n<15){h+=`<tr class="mu">${nm}<td>${s?s.n:0}</td><td colspan="10" class="l sm">사례가 적어요 (15건 미만)</td></tr>`;continue}
       h+=`<tr>${nm}<td>${s.n.toLocaleString()}</td><td class="${cmp(s.m24,base.m24,.01)}">${pc(s.m24)}</td><td class="${cmp(s.m48,base.m48,.01)}">${pc(s.m48)}</td><td class="${cmp(s.m72,base.m72,.01)}">${pc(s.m72)}</td><td>${pc(s.a72)}</td><td class="${cmp(s.up,base.up,.05)}">${pp(s.up)}</td><td class="${cmp(s.h10,base.h10,.05)}">${pp(s.h10)}</td><td class="${cmp(s.l10,base.l10,.05,1)}">${pp(s.l10)}</td><td>${pc(s.mfe)}</td><td>${pc(s.mae)}</td><td>${pc(s.A)} / ${pc(s.B)}<br><span class="sm">${s.nA} / ${s.nB}건</span></td></tr>`}}
-  $('#split').innerHTML=h;$('#splitn').textContent=`OI ÷ 유통 시총 1/3 경계: ${(t1*100).toFixed(1)}% · ${(t2*100).toFixed(1)}%`}
+  $('#split').innerHTML=h;renderTrade(EV,mid,t2);$('#splitn').textContent=`OI ÷ 유통 시총 1/3 경계: ${(t1*100).toFixed(1)}% · ${(t2*100).toFixed(1)}%`}
 function renderRecent(R){const nm=Object.fromEntries(SIG.map(([k,n,s])=>[k,n+' · '+s]));
   R.sort((a,b)=>b.t-a.t);$('#rec').innerHTML=R.length?R.slice(0,120).map(e=>`<tr><td class="l">${new Date(e.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(e.base)}">${esc(e.base)}</a> <a class="wdl" href="./coin.html#${encodeURIComponent(e.base)}!wd" title="거래소 대량 출금 점검">출금</a></td><td class="l">${esc(nm[e.k])}</td><td>${e.p.toPrecision(5)}</td><td class="${e.now.cur>=0?'up':'dn'}">${pc(e.now.cur)}</td><td class="up">${pc(e.now.mx)}</td><td class="dn">${pc(e.now.mn)}</td><td>${e.x.scv==null?'–':`<span class="${e.x.scv>=0?'up':'dn'}">${pc(e.x.scv)}</span>`}</td><td>${e.x.oiMc==null?'–':(e.x.oiMc*100).toFixed(1)+'%'}</td><td class="l">${e.tag.bigL?'<span class="up">큰손 롱 쏠림</span>':e.tag.bigS?'<span class="dn">큰손 숏 쏠림</span>':e.x.tch!=null?`<span class="sm">큰손 ${pc(e.x.tch,0)} · 전체 ${pc(e.x.gch,0)}</span>`:'–'}</td></tr>`).join(''):'<tr><td colspan="10" class="l">최근 3일 안 신호 없음</td></tr>'}
 async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Date.now();
