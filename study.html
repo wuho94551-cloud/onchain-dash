@@ -64,11 +64,15 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>신호 시각은 1시간 봉이 닫힌 때이고, 그 뒤 가격만 봐요(미래 데이터 안 씀). 같은 코인·같은 신호는 3일 안에 다시 세지 않아요.</li>
     <li><b>평소</b> 줄은 모든 코인의 매일 0시(UTC)를 신호 없이 똑같이 잰 값이에요. 신호 줄이 이 줄과 얼마나 다른지가 핵심이에요. 초록·빨강 칸은 평소보다 분명히 위·아래인 곳이에요.</li>
     <li>평균은 몇 개의 큰 급등에 끌려가니 중앙값과 닿음 비율을 같이 보세요. 앞·뒤 기간이 서로 반대면 우연일 가능성이 커요.</li>
+    <li>현물 순매수는 바이낸스 현물 1시간 봉의 시장가 매수량, OI ÷ 유통량은 Bybit 미결제약정 수량을 CoinGecko 유통량(지금 값)으로 나눈 거예요. 큰손 롱숏은 바이낸스 상위 트레이더 포지션 비율과 전체 계정 비율(4시간)이고, 바이낸스가 최근 30일만 줘서 그 기간 신호에만 붙어요.</li>
     <li>데이터: 가격·거래대금·미결제약정은 Bybit 무기한 선물 1시간 봉과 4시간 미결제약정, CVD는 바이낸스 선물 1시간 봉의 시장가 매수량.</li>
   </ul></details>
+  <h2 style="margin-top:28px;font-size:19px">조건별로 쪼개 보기</h2>
+  <p class="sub">같은 신호라도 누가 사고 있는지(현물/선물), 코인 크기에 비해 포지션이 얼마나 큰지, 큰손이 어느 쪽인지에 따라 방향이 갈리는지 봐요. 색은 위 표처럼 평소와 비교한 거예요. 줄 이름에 손을 올리면 정의가 나와요. <span id="splitn"></span></p>
+  <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">조건</th><th>건수</th><th>1일 뒤<br><span class="sm">중앙값</span></th><th>2일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">평균</span></th><th>3일 뒤 상승 비율</th><th>3일 안 +10% 닿음</th><th>3일 안 −10% 닿음</th><th>최대 상승 평균</th><th>최대 하락 평균</th><th>앞 / 뒤 기간<br><span class="sm">3일 중앙값</span></th></tr></thead><tbody id="split"><tr><td colspan="12" class="l">–</td></tr></tbody></table></div>
   <h2 style="margin-top:28px;font-size:19px">최근 3일 안에 뜬 신호</h2>
   <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
-  <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th></tr></thead><tbody id="rec"><tr><td colspan="7" class="l">–</td></tr></tbody></table></div>
+  <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th><th title="신호 때 24시간 바이낸스 현물 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="미결제약정 수량 ÷ 유통량(CoinGecko)">OI ÷ 유통량</th><th class="l" title="24시간 동안 상위 트레이더 롱숏 비율과 전체 계정 롱숏 비율 변화">큰손 vs 전체</th></tr></thead><tbody id="rec"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
 </section>
 <script src="./common.js?v=34"></script>
 <script>
@@ -88,33 +92,49 @@ async function cput(s,v){try{const c=await caches.open(CK);await c.put(ck(s),new
 /* 받기: 각각 [from,to) 구간을 뒤에서부터 페이지로 */
 async function byK(sym,from,to){const out=new Map();for(let e=to;;){const d=await getJ(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=60&start=${from}&end=${e}&limit=1000`,OD.byPace);const l=d.result?.list||[];if(!l.length)break;let mn=Infinity;for(const x of l){const t=+x[0];mn=Math.min(mn,t);out.set(t,[t,+x[1],+x[2],+x[3],+x[4],+x[6]])}if(l.length<1000||mn<=from)break;e=mn-1}return [...out.values()].sort((a,b)=>a[0]-b[0])}
 async function byOI(sym,from,to){const out=new Map();for(let e=to;;){const d=await getJ(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sym}&intervalTime=4h&startTime=${from}&endTime=${e}&limit=200`,OD.byPace);const l=d.result?.list||[];if(!l.length)break;let mn=Infinity;for(const x of l){const t=+x.timestamp;mn=Math.min(mn,t);out.set(t,[t,+x.openInterest])}if(l.length<200||mn<=from)break;e=mn-1}return [...out.values()].sort((a,b)=>a[0]-b[0])}
-async function bnK(bs,from,to){const out=[];for(let s=from;s<to;){const r=await getJ(`https://fapi.binance.com/fapi/v1/klines?symbol=${bs}&interval=1h&startTime=${s}&endTime=${to}&limit=1500`,bnPace);if(!Array.isArray(r)||!r.length)break;for(const k of r)out.push([k[0],+k[7],+k[10]]);const nx=r.at(-1)[0]+H;if(r.length<1500||nx<=s)break;s=nx}return out}
+async function bnK(bs,from,to,spot){const out=[],L=spot?1000:1500;for(let s=from;s<to;){const r=await getJ(spot?`https://api.binance.com/api/v3/klines?symbol=${bs}&interval=1h&startTime=${s}&endTime=${to}&limit=1000`:`https://fapi.binance.com/fapi/v1/klines?symbol=${bs}&interval=1h&startTime=${s}&endTime=${to}&limit=1500`,spot?spPace:bnPace);if(!Array.isArray(r)||!r.length)break;for(const k of r)out.push([k[0],+k[7],+k[10]]);const nx=r.at(-1)[0]+H;if(r.length<L||nx<=s)break;s=nx}return out}
+/* 바이낸스 롱숏 비율(4시간): 큰손(상위 트레이더 포지션) / 전체 계정. 바이낸스가 최근 30일만 줌 */
+let RQ=0;const rPace=async()=>{const t=Math.max(Date.now(),RQ);RQ=t+330;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
+let SQ=0;const spPace=async()=>{const t=Math.max(Date.now(),SQ);SQ=t+70;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
+async function bnRatio(kind,bs,from,to){const a=Math.max(from,Date.now()-29.5*864e5);if(a>=to)return[];const r=await getJ(`https://fapi.binance.com/futures/data/${kind}?symbol=${bs}&period=4h&startTime=${a}&endTime=${to}&limit=500`,rPace).catch(()=>[]);return Array.isArray(r)?r.map(x=>[+x.timestamp,+x.longShortRatio]):[]}
 const merge=(a,b)=>{const m=new Map(a.map(x=>[x[0],x]));for(const x of b)m.set(x[0],x);return [...m.values()].sort((x,y)=>x[0]-y[0])};
 /* 한 종목: 저장본이 있으면 마지막 3시간 전부터만 새로 받음 */
-async function series(sym,bs,from,to){let c=await cget(sym);
-  if(c&&c.from<=from&&(c.bs||null)===(bs||null)){const s=Math.max(c.to-3*H,from);const [k,o,b]=await Promise.all([byK(sym,s,to),byOI(sym,s-8*H,to),bs?bnK(bs,s,to):[]]);c={...c,to,K:merge(c.K,k),O:merge(c.O,o),B:merge(c.B,b)}}
-  else{const [k,o,b]=await Promise.all([byK(sym,from,to),byOI(sym,from-8*H,to),bs?bnK(bs,from,to):[]]);c={from,to,bs:bs||null,K:k,O:o,B:b}}
-  const keep=to-170*24*H;c.K=c.K.filter(x=>x[0]>=keep);c.O=c.O.filter(x=>x[0]>=keep);c.B=c.B.filter(x=>x[0]>=keep);c.from=Math.max(c.from,keep);
+/* 한 종목: 자료마다 받은 구간(cov)을 따로 기억하고, 모자란 부분만 새로 받음
+   K 바이비트 1시간 봉 · O 바이비트 미결제약정 · B 바이낸스 선물 시장가 매수 · S 바이낸스 현물 시장가 매수 · T 큰손 롱숏 · G 전체 계정 롱숏 */
+const PARTS={K:(c,a,b)=>byK(c.sym,a,b),O:(c,a,b)=>byOI(c.sym,a-8*H,b),B:(c,a,b)=>c.bs?bnK(c.bs,a,b):[],S:(c,a,b)=>c.ss?bnK(c.ss,a,b,1):[],T:(c,a,b)=>c.bs?bnRatio('topLongShortPositionRatio',c.bs,a,b):[],G:(c,a,b)=>c.bs?bnRatio('globalLongShortAccountRatio',c.bs,a,b):[]};
+async function series(sym,bs,ss,from,to){let c=await cget(sym);
+  if(c&&!c.cov&&c.K)c={...c,cov:{K:[c.from,c.to],O:[c.from,c.to],B:[c.from,c.to]}};/* 예전 저장본 이어 쓰기 */
+  if(!c||(c.bs||null)!==(bs||null)||(c.ss!==undefined&&(c.ss||null)!==(ss||null)))c={cov:{}};
+  c.sym=sym;c.bs=bs||null;c.ss=ss||null;
+  await Promise.all(Object.keys(PARTS).map(async k=>{const cv=c.cov[k],ok=cv&&cv[0]<=from;const a=ok?Math.max(cv[1]-3*H,from):from;const r=await PARTS[k](c,a,to);c[k]=merge(ok?c[k]||[]:[],r);c.cov[k]=[ok?cv[0]:from,to]}));
+  const keep=to-170*24*H;for(const k of Object.keys(PARTS)){c[k]=(c[k]||[]).filter(x=>x[0]>=keep);if(c.cov[k])c.cov[k][0]=Math.max(c.cov[k][0],keep)}
   await cput(sym,c);return c}
 /* 신호 정의 */
 const SIG=[['oi15','횡보 중 OI 급증','OI 24시간 +15%↑'],['oi30','횡보 중 OI 급증','OI 24시간 +30%↑'],['dv3','매집 다이버전스','순매수 +3%↑'],['dv6','매집 다이버전스','순매수 +6%↑'],['vx3','거래량 폭발','평소 3배↑'],['vx5','거래량 폭발','평소 5배↑'],['two','두 가지 이상 겹침','낮은 기준 2개↑']];
-function events(c,base,from){const K=c.K.filter(x=>x[0]>=from-9*24*H);const n=K.length;if(n<300)return{ev:[],bl:[]};
+function events(c,base,from,circ,scale){const K=c.K.filter(x=>x[0]>=from-9*24*H);const n=K.length;if(n<300)return{ev:[],bl:[]};
   const T=K.map(x=>x[0]),hi=K.map(x=>x[2]),lo=K.map(x=>x[3]),cl=K.map(x=>x[4]),tv=K.map(x=>x[5]);
   /* 미결제약정: 그 봉이 닫힌 시각(t+1h) 이전의 마지막 4시간 값 */
   const OI=new Array(n);{let j=0,v=null;const O=c.O;for(let i=0;i<n;i++){const end=T[i]+H;while(j<O.length&&O[j][0]<=end){v=O[j][1];j++}OI[i]=v}}
   const BM=new Map(c.B.map(x=>[x[0],x]));const net=T.map(t=>{const b=BM.get(t);return b?[2*b[2]-b[1],b[1]]:null});
   const cs=a=>{const o=[0];for(const v of a)o.push(o.at(-1)+(v||0));return o};const ctv=cs(tv),cnet=cs(net.map(x=>x?x[0]:0)),cbq=cs(net.map(x=>x?x[1]:0)),cnn=cs(net.map(x=>x?1:0));
+  /* 현물: 바이낸스 현물 시장가 매수 */
+  const SM=new Map((c.S||[]).map(x=>[x[0],x]));const sn=T.map(t=>{const b=SM.get(t);return b?[2*b[2]-b[1],b[1]]:null});const csn=cs(sn.map(x=>x?x[0]:0)),csq=cs(sn.map(x=>x?x[1]:0)),csc=cs(sn.map(x=>x?1:0));
+  /* 롱숏 비율(4시간): 그 봉이 닫힌 시각 이전의 마지막 값 */
+  const hold=A=>{const o=new Array(n);let j=0,v=null;for(let i=0;i<n;i++){const end=T[i]+H;while(j<A.length&&A[j][0]<=end){v=A[j][1];j++}o[i]=v}return o};const TP=hold(c.T||[]),GA=hold(c.G||[]);
   const ev=[],bl=[],last={};
   for(let i=24*8;i<n;i++){if(T[i]<from)continue;
     const r24=cl[i]/cl[i-24]-1,oi24=OI[i]&&OI[i-24]?OI[i]/OI[i-24]-1:null,v24=ctv[i+1]-ctv[i-23],vb=(ctv[i-23]-ctv[i-23-168])/7,vr=vb>0?v24/vb:null;
     const has=cnn[i+1]-cnn[i-23]>=20,bq=cbq[i+1]-cbq[i-23],cv=has&&bq>0?(cnet[i+1]-cnet[i-23])/bq:null;
+    const sHas=csc[i+1]-csc[i-23]>=20,sq=csq[i+1]-csq[i-23],sNet=csn[i+1]-csn[i-23],scv=sHas&&sq>0?sNet/sq:null,fNet=cnet[i+1]-cnet[i-23];
+    const oiMc=circ&&OI[i]?OI[i]*scale/circ:null,tch=TP[i]&&TP[i-24]?TP[i]/TP[i-24]-1:null,gch=GA[i]&&GA[i-24]?GA[i]/GA[i-24]-1:null;
+    const tag={spotBuy:scv!=null&&scv>=.02&&sNet>Math.max(0,has?fNet:0),spotSell:scv!=null&&scv<=-.02,bigL:tch!=null&&gch!=null&&tch>=.1&&gch<=0,bigS:tch!=null&&gch!=null&&tch<=-.1&&gch>=0,up:r24>=.05,dn:r24<=-.05,hasSpot:scv!=null,hasLS:tch!=null&&gch!=null};
     const f=i+72<n?{r24:cl[i+24]/cl[i]-1,r48:cl[i+48]/cl[i]-1,r72:cl[i+72]/cl[i]-1,mfe:Math.max(...hi.slice(i+1,i+73))/cl[i]-1,mae:Math.min(...lo.slice(i+1,i+73))/cl[i]-1}:null;
     const now=i+72>=n&&{cur:cl[n-1]/cl[i]-1,mx:Math.max(cl[i],...hi.slice(i+1))/cl[i]-1,mn:Math.min(cl[i],...lo.slice(i+1))/cl[i]-1};
     if(new Date(T[i]+H).getUTCHours()===0&&f)bl.push({t:T[i],...f});
     const flat=Math.abs(r24)<=.03,hit={oi15:flat&&oi24!=null&&oi24>=.15,oi30:flat&&oi24!=null&&oi24>=.3,dv3:r24<=-.03&&cv!=null&&cv>=.03,dv6:r24<=-.03&&cv!=null&&cv>=.06,vx3:vr!=null&&vr>=3,vx5:vr!=null&&vr>=5};
     hit.two=[hit.oi15,hit.dv3,hit.vx3].filter(Boolean).length>=2;
     for(const [k] of SIG){if(!hit[k])continue;if(last[k]!=null&&T[i]-last[k]<72*H)continue;last[k]=T[i];
-      ev.push({k,t:T[i]+H,base,p:cl[i],f,now:now||null,x:{r24,oi24,cv,vr}})}}
+      ev.push({k,t:T[i]+H,base,p:cl[i],f,now:now||null,x:{r24,oi24,cv,vr,scv,oiMc,tch,gch},tag})}}
   return{ev,bl}}
 const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const avg=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
@@ -132,23 +152,34 @@ function render(S,base,info){
   let h=row('평소','아무 날 0시(UTC)',base,'base');let g='';
   for(const [k,n,sub] of SIG){if(n!==g){h+=`<tr class="grp"><td colspan="12">${esc(n)}</td></tr>`;g=n}h+=row(n,sub,S[k])}
   $('#res').innerHTML=h;
-  $('#kv').innerHTML=`<span>종목 <b>${info.ok}</b>/${info.all}</span><span>CVD 있는 종목(바이낸스) <b>${info.bn}</b></span><span>기간 <b>${info.span}</b></span><span>신호 총 <b>${info.ev.toLocaleString()}</b>건</span><span>평소 표본 <b>${base.n.toLocaleString()}</b></span>`;
+  $('#kv').innerHTML=`<span>종목 <b>${info.ok}</b>/${info.all}</span><span>선물 CVD·롱숏 있는 종목(바이낸스) <b>${info.bn}</b></span><span>현물 있는 종목 <b>${info.sp}</b></span><span>유통량 있는 종목 <b>${info.cc}</b></span><span>기간 <b>${info.span}</b></span><span>신호 총 <b>${info.ev.toLocaleString()}</b>건</span><span>평소 표본 <b>${base.n.toLocaleString()}</b></span>`;
 }
+const SPLIT=[['all','전체',null],['spotBuy','현물이 이끄는 매수','현물 순매수가 현물 거래대금의 +2%↑이고 선물 순매수보다 큼'],['spotSell','현물 매도 우위','현물 순매수가 현물 거래대금의 −2%↓'],['oiHi','OI ÷ 유통 시총 상위 1/3','코인 크기에 비해 선물 포지션이 큰 쪽'],['oiLo','OI ÷ 유통 시총 하위 1/3',null],['bigL','큰손 롱 쏠림','최근 30일만: 상위 트레이더 롱숏 비율 24시간 +10%↑, 전체 계정 비율은 그대로거나 내림'],['bigS','큰손 숏 쏠림','최근 30일만: 상위 트레이더 비율 −10%↓, 전체 계정 비율은 그대로거나 오름'],['up','24시간 +5%↑ 오르는 중',null],['dn','24시간 −5%↓ 내리는 중',null]];
+function renderSplit(EV,base,mid){const q=EV.filter(e=>e.x.oiMc!=null).map(e=>e.x.oiMc).sort((a,b)=>a-b),t1=q[Math.floor(q.length/3)],t2=q[Math.floor(q.length*2/3)];
+  const fit=(e,k)=>k==='all'?true:k==='oiHi'?e.x.oiMc!=null&&e.x.oiMc>=t2:k==='oiLo'?e.x.oiMc!=null&&e.x.oiMc<=t1:!!e.tag?.[k];
+  const cmp=(v,b,th,flip)=>v==null||b==null?'':v-b>=th?(flip?'r':'g'):b-v>=th?(flip?'g':'r'):'';
+  let h='';for(const k of ['oi15','dv3','vx3','vx5','two']){const [,n,sub]=SIG.find(x=>x[0]===k);h+=`<tr class="grp"><td colspan="12">${esc(n)} <span class="sm">${esc(sub)}</span></td></tr>`;
+    for(const [fk,fn,fd] of SPLIT){const L=EV.filter(e=>e.k===k&&fit(e,fk)),s=stat(L,mid);const nm=`<td class="l"${fd?` title="${esc(fd)}"`:''}>${fk==='all'?'<b>전체</b>':'└ '+esc(fn)}</td>`;
+      if(!s||s.n<15){h+=`<tr class="mu">${nm}<td>${s?s.n:0}</td><td colspan="10" class="l sm">사례가 적어요 (15건 미만)</td></tr>`;continue}
+      h+=`<tr>${nm}<td>${s.n.toLocaleString()}</td><td class="${cmp(s.m24,base.m24,.01)}">${pc(s.m24)}</td><td class="${cmp(s.m48,base.m48,.01)}">${pc(s.m48)}</td><td class="${cmp(s.m72,base.m72,.01)}">${pc(s.m72)}</td><td>${pc(s.a72)}</td><td class="${cmp(s.up,base.up,.05)}">${pp(s.up)}</td><td class="${cmp(s.h10,base.h10,.05)}">${pp(s.h10)}</td><td class="${cmp(s.l10,base.l10,.05,1)}">${pp(s.l10)}</td><td>${pc(s.mfe)}</td><td>${pc(s.mae)}</td><td>${pc(s.A)} / ${pc(s.B)}<br><span class="sm">${s.nA} / ${s.nB}건</span></td></tr>`}}
+  $('#split').innerHTML=h;$('#splitn').textContent=`OI ÷ 유통 시총 1/3 경계: ${(t1*100).toFixed(1)}% · ${(t2*100).toFixed(1)}%`}
 function renderRecent(R){const nm=Object.fromEntries(SIG.map(([k,n,s])=>[k,n+' · '+s]));
-  R.sort((a,b)=>b.t-a.t);$('#rec').innerHTML=R.length?R.slice(0,120).map(e=>`<tr><td class="l">${new Date(e.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(e.base)}">${esc(e.base)}</a> <a class="wdl" href="./coin.html#${encodeURIComponent(e.base)}!wd" title="거래소 대량 출금 점검">출금</a></td><td class="l">${esc(nm[e.k])}</td><td>${e.p.toPrecision(5)}</td><td class="${e.now.cur>=0?'up':'dn'}">${pc(e.now.cur)}</td><td class="up">${pc(e.now.mx)}</td><td class="dn">${pc(e.now.mn)}</td></tr>`).join(''):'<tr><td colspan="7" class="l">최근 3일 안 신호 없음</td></tr>'}
+  R.sort((a,b)=>b.t-a.t);$('#rec').innerHTML=R.length?R.slice(0,120).map(e=>`<tr><td class="l">${new Date(e.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(e.base)}">${esc(e.base)}</a> <a class="wdl" href="./coin.html#${encodeURIComponent(e.base)}!wd" title="거래소 대량 출금 점검">출금</a></td><td class="l">${esc(nm[e.k])}</td><td>${e.p.toPrecision(5)}</td><td class="${e.now.cur>=0?'up':'dn'}">${pc(e.now.cur)}</td><td class="up">${pc(e.now.mx)}</td><td class="dn">${pc(e.now.mn)}</td><td>${e.x.scv==null?'–':`<span class="${e.x.scv>=0?'up':'dn'}">${pc(e.x.scv)}</span>`}</td><td>${e.x.oiMc==null?'–':(e.x.oiMc*100).toFixed(1)+'%'}</td><td class="l">${e.tag.bigL?'<span class="up">큰손 롱 쏠림</span>':e.tag.bigS?'<span class="dn">큰손 숏 쏠림</span>':e.x.tch!=null?`<span class="sm">큰손 ${pc(e.x.tch,0)} · 전체 ${pc(e.x.gch,0)}</span>`:'–'}</td></tr>`).join(''):'<tr><td colspan="10" class="l">최근 3일 안 신호 없음</td></tr>'}
 async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Date.now();
   try{$('#stat').textContent='종목 목록 받는 중…';
     await OD.loadTypes();const ins=await OD.fjson('https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000');
     const all=(ins.result?.list||[]).filter(x=>x.status==='Trading'&&x.quoteCoin==='USDT'&&x.contractType==='LinearPerpetual'&&OD.kindOf(x.symbol)==='코인'&&!OD.isStable(x.symbol)).map(x=>x.symbol);
-    const BS=await OD.binSet();const to=Math.floor(Date.now()/H)*H,from=to-DAYS*24*H;
-    let done=0,ok=0,bn=0;const EV=[],BL=[];
-    const work=async sym=>{const base=OD.symBase(sym),bs=BS&&BS.has(OD.binSym(sym))?OD.binSym(sym):null;
-      try{const c=await series(sym,bs,from-9*24*H,to);const r=events(c,base,from);if(r.bl.length){ok++;if(bs)bn++}EV.push(...r.ev);BL.push(...r.bl)}catch(e){}
+    const BS=await OD.binSet();$('#stat').textContent='현물 목록·유통량 받는 중…';
+    const SP=await OD.memo('bin-spot-syms',6*36e5,async()=>(await OD.fjson('https://api.binance.com/api/v3/ticker/price')).map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>new Set());
+    const CIRC=await OD.memo('cg-circ',12*36e5,async()=>{const m={};for(let pg=1;pg<=6;pg++){const r=await OD.fjson(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}`).catch(()=>[]);for(const x of r||[]){const k=String(x.symbol).toUpperCase();if(!(k in m)&&x.circulating_supply>0)m[k]=x.circulating_supply}await new Promise(r=>setTimeout(r,2500))}if(Object.keys(m).length<300)throw new Error('유통량 부족');return m}).catch(()=>({}));const to=Math.floor(Date.now()/H)*H,from=to-DAYS*24*H;
+    let done=0,ok=0,bn=0,sp=0,cc=0;const EV=[],BL=[];
+    const work=async sym=>{const base=OD.symBase(sym),bs=BS&&BS.has(OD.binSym(sym))?OD.binSym(sym):null,ss=SP.has(base+'USDT')?base+'USDT':null,circ=CIRC[base]||null;
+      try{const c=await series(sym,bs,ss,from-9*24*H,to);const r=events(c,base,from,circ,OD.symScale(sym)||1);if(r.bl.length){ok++;if(bs)bn++;if(ss)sp++;if(circ)cc++}EV.push(...r.ev);BL.push(...r.bl)}catch(e){}
       done++;$('#bar').style.width=(done/all.length*100)+'%';$('#stat').textContent=`받는 중… ${done}/${all.length} · ${Math.round((Date.now()-t0)/1000)}초`};
     let qi=0;await Promise.all([0,1,2,3].map(async()=>{while(qi<all.length)await work(all[qi++])}));
     const mid=from+(to-from)/2,S={};for(const [k] of SIG)S[k]=stat(EV.filter(e=>e.k===k),mid);const base=stat(BL.map(x=>({t:x.t,f:x})),mid);
     if(!base)throw new Error('데이터가 모자라요');
-    render(S,base,{ok,all:all.length,bn,span:`${new Date(from).toLocaleDateString('ko-KR')} ~ ${new Date(to).toLocaleDateString('ko-KR')}`,ev:EV.filter(e=>e.f).length});
+    renderSplit(EV,base,mid);render(S,base,{ok,all:all.length,bn,sp,cc,span:`${new Date(from).toLocaleDateString('ko-KR')} ~ ${new Date(to).toLocaleDateString('ko-KR')}`,ev:EV.filter(e=>e.f).length});
     renderRecent(EV.filter(e=>e.now));window.__ST={S,base,EV,BL};
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 계산 · ${Math.round((Date.now()-t0)/1000)}초`}
   catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}
