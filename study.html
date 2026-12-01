@@ -71,7 +71,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <p class="sub">같은 신호라도 누가 사고 있는지(현물/선물), 코인 크기에 비해 포지션이 얼마나 큰지, 큰손이 어느 쪽인지에 따라 방향이 갈리는지 봐요. 색은 위 표처럼 평소와 비교한 거예요. 줄 이름에 손을 올리면 정의가 나와요. <span id="splitn"></span></p>
   <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">조건</th><th>건수</th><th>1일 뒤<br><span class="sm">중앙값</span></th><th>2일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">중앙값</span></th><th>3일 뒤<br><span class="sm">평균</span></th><th>3일 뒤 상승 비율</th><th>3일 안 +10% 닿음</th><th>3일 안 −10% 닿음</th><th>최대 상승 평균</th><th>최대 하락 평균</th><th>앞 / 뒤 기간<br><span class="sm">3일 중앙값</span></th></tr></thead><tbody id="split"><tr><td colspan="12" class="l">–</td></tr></tbody></table></div>
   <h2 style="margin-top:28px;font-size:19px">진입 규칙 붙여 보기</h2>
-  <p class="sub">위에서 방향이 갈린 조합에 실제 진입 방법을 붙였어요. 숏은 신호 뒤 24시간 안에 직전 3시간 저점이 깨지면 들어가고, 그 사이 최고가에 손절해요. 롱은 반대로 3시간 고점을 뚫으면 들어가고 최저가에 손절해요. 청산은 3일 보유 또는 손절폭의 2배(2R) 익절이에요. 수수료·미끄러짐 0.15%를 뺀 값이고, 같은 봉에서 손절과 익절이 둘 다 닿으면 손절로 쳤어요. 손익비(PF)는 번 돈 합 ÷ 잃은 돈 합이라 1.2 넘으면 초록이에요.</p>
+  <p class="sub">위에서 방향이 갈린 조합에 실제 진입 방법을 붙였어요. 숏은 신호 뒤 24시간 안에 직전 3시간 저점이 깨지면 들어가고, 그 사이 최고가에 손절해요. 롱은 반대로 3시간 고점을 뚫으면 들어가고 최저가에 손절해요. 비교용으로 신호 봉 종가에 바로 들어가는 방법(손절 없음, 15%, 30%)도 넣었어요. 청산은 3일 보유 또는 손절폭의 2배(2R) 익절이에요. 수수료·미끄러짐 0.15%를 뺀 값이고, 같은 봉에서 손절과 익절이 둘 다 닿으면 손절로 쳤어요. 손익비(PF)는 번 돈 합 ÷ 잃은 돈 합이라 1.2 넘으면 초록이에요.</p>
   <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">방향</th><th class="l">진입 방법</th><th>거래</th><th title="신호 중 24시간 안에 진입 조건이 맞은 비율">체결률</th><th>승률</th><th>거래당 평균</th><th>중앙값</th><th title="번 돈 합 ÷ 잃은 돈 합">손익비(PF)</th><th title="손절폭 대비 평균 결과">평균 R</th><th>앞 / 뒤 기간<br><span class="sm">평균</span></th></tr></thead><tbody id="trade"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
   <h2 style="margin-top:28px;font-size:19px">최근 3일 안에 뜬 신호</h2>
   <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
@@ -179,6 +179,8 @@ function renderTrade(EV,mid,t2){const C=.0015;
     const sg=d==='s'?-1:1,now=L.filter(e=>e.f).map(e=>({t:e.t,v:sg*e.f.r72-C,r:null})),F=L.filter(e=>e.tr[d].fill),ra=F.map(e=>({t:e.t,v:e.tr[d].a,r:e.tr[d].a/e.tr[d].risk})),rb=F.map(e=>({t:e.t,v:e.tr[d].b,r:e.tr[d].b/e.tr[d].risk}));
     h+=`<tr class="grp"><td colspan="10">${dir} · ${esc(nm.trim())} <span class="sm">신호 ${L.length}건</span></td></tr>`;
     h+=`<tr><td class="l"></td><td class="l">신호 종가에 바로 · 3일 보유 · 손절 없음</td>${cell(st(now,null))}</tr>`;
+    /* 바로 진입 + 고정 손절: 3일 안 최대 역행(MFE/MAE)이 손절폭에 닿으면 손절가로 끝, 아니면 3일 뒤 종가 */
+    for(const S of [.15,.3]){const v=L.filter(e=>e.f).map(e=>{const adv=sg<0?e.f.mfe:-e.f.mae;return{t:e.t,v:adv>=S?-S-C:sg*e.f.r72-C,r:null}});h+=`<tr><td class="l"></td><td class="l">신호 종가에 바로 · 손절 ${S*100}% · 3일 보유</td>${cell(st(v,null))}</tr>`}
     h+=`<tr><td class="l"></td><td class="l">${d==='s'?'3시간 저점 깨질 때':'3시간 고점 뚫을 때'} · 손절 · 3일 보유</td>${cell(st(ra,L.length))}</tr>`;
     h+=`<tr><td class="l"></td><td class="l">${d==='s'?'3시간 저점 깨질 때':'3시간 고점 뚫을 때'} · 손절 · 2R 익절</td>${cell(st(rb,L.length))}</tr>`}
   $('#trade').innerHTML=h}
