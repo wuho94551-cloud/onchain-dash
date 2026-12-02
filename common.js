@@ -111,7 +111,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-snap:)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-snap:)/;
 function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
@@ -199,7 +199,13 @@ const SETUP_AT='연구 2026-12-01 기준 (509종목, 90일, 수수료 0.15% 반�
 const studySum=()=>{try{const s=JSON.parse(localStorage.getItem('od-study-sum')||'null');return s&&s.sets?s:null}catch(e){return null}};
 function setupSt(k){const S=SETUP[k],ss=studySum(),x=ss&&ss.sets[k];if(!x||!x.n)return S.st;const p=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%',ok=Math.round(x.ok*100);
   const weak=x.n<30||x.ok<.55?' · ⚠ 최근 연구에서는 성적이 약해요':'';
-  return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${p(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${p(x.med)} · 숏은 손절 15%면 ${p(x.a15)}, 30%면 ${p(x.a30)} (일부가 몇 배로 튀는 꼬리 위험)`)+weak}
+  /* 지금 BTC 장세(candScan이 저장)에서의 성적을 뒤에 붙임 */
+  let rg='';try{const R=JSON.parse(localStorage.getItem('od-regime')||'null'),y=R&&Date.now()-R.t<12*36e5&&x.reg&&x.reg[R.g];if(y){const nm={u:'상승기',f:'횡보기',d:'하락기'}[R.g],r30=(R.r>=0?'+':'−')+Math.abs(R.r*100).toFixed(0)+'%';
+    rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${p(y.a15)}${y.ok<.55?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}}catch(e){}
+  return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${p(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${p(x.med)} · 숏은 손절 15%면 ${p(x.a15)}, 30%면 ${p(x.a30)} (일부가 몇 배로 튀는 꼬리 위험)`)+weak+rg}
+/* 지금 BTC 장세: 직전에 닫힌 일봉 기준 30일 수익률 (연구 페이지와 같은 기준) */
+async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
+  try{const r=await fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=33');const D=r.filter(k=>k[6]<Date.now());if(D.length<31)return null;const x=+D.at(-1)[4]/+D.at(-31)[4]-1,o={t:Date.now(),g:x>=.1?'u':x<=-.1?'d':'f',r:x};localStorage.setItem('od-regime',JSON.stringify(o));return o}catch(e){return null}}
 const setupAt=()=>{const ss=studySum();return ss?`연구 ${new Date(ss.at).toLocaleDateString('ko-KR')} 기준 (${ss.n}종목, ${ss.days}일, 수수료 0.15% 반영)`:SETUP_AT};
 /* ---- 후보 점검(오늘의 후보·홈 공용): 바이낸스 USDT 무기한 코인 전체 → 24시간 ±4% 넘게 움직인 것만 봉을 받아 조합 계산 ---- */
 async function candScan(onProg){const F='https://fapi.binance.com',H=3600e3;
@@ -216,7 +222,7 @@ async function candScan(onProg){const F='https://fapi.binance.com',H=3600e3;
     dn++;onProg&&onProg(dn,pick.length)});
   const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
   const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
-  await candPull();candRecord(R);return out}
+  await regimeNow();await candPull();candRecord(R);return out}
 const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')||'null');return c&&Array.isArray(c.R)?c:null}catch(e){return null}};
 /* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
 const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
