@@ -76,11 +76,27 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <h2 style="margin-top:28px;font-size:19px">장세별로 나눠 보기</h2>
   <p class="sub">같은 조합이라도 BTC가 오르던 때와 내리던 때에 결과가 같은지 봐요. 장세는 신호가 뜬 시각 기준 BTC 30일 수익률로 나눠요(+10% 이상 상승기, −10% 이하 하락기, 그 사이 횡보기). 오르는 장에서는 아무 코인이나 올라서, 같은 장세의 '평소'와 비교해야 신호 덕인지 장세 덕인지 구분돼요. 거래당 값은 신호 종가에 바로 들어가 3일 보유, 수수료 0.15%를 뺀 거예요. <span id="regn"></span></p>
   <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">조합 · 장세</th><th>건수</th><th>맞은 비율</th><th>3일 뒤<br><span class="sm">중앙값</span></th><th title="같은 장세에서 아무 코인 아무 날 0시를 똑같이 잰 값">같은 장세 평소<br><span class="sm">3일 중앙값</span></th><th>거래당<br><span class="sm">손절 15%</span></th><th>거래당<br><span class="sm">손절 30%</span></th><th class="l"></th></tr></thead><tbody id="regt"><tr><td colspan="8" class="l">–</td></tr></tbody></table></div>
+  <h2 style="margin-top:28px;font-size:19px">과열 뒤 숏: 진입을 늦추면 나아지나 <span class="sm">2026-12-03 시험</span></h2>
+  <p class="sub">과열 주의(거래량 5배 + 24시간 +5%↑) 3,202건을 1년 데이터로 따로 시험한 결과예요. 이 표는 그날 한 번 계산한 고정값이고, 위 표들처럼 점검할 때마다 바뀌지는 않아요. 수수료 0.15%와 보유 중 낸 펀딩비(Binance 실제 기록)를 모두 뺀 값이에요.</p>
+  <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">대상</th><th class="l">진입 방법</th><th>거래</th><th>승률</th><th>펀딩비 전</th><th>펀딩비</th><th>거래당 (최종)</th><th>손익비(PF)</th><th>이익 난 달</th></tr></thead><tbody>
+    <tr><td class="l">현물 주도가 아닌 과열</td><td class="l">어떤 방법이든</td><td>2,295</td><td>47~54%</td><td class="r">−0.4 ~ +0.3%</td><td>–</td><td class="r">우위 없음</td><td>0.9~1.0</td><td>4~8 / 12</td></tr>
+    <tr><td class="l"><b>현물 주도 과열</b></td><td class="l">신호 종가에 바로 · 손절 30% · 3일</td><td>905</td><td>66%</td><td>+1.42%</td><td class="r">−0.66%</td><td class="g">+0.76%</td><td>1.14</td><td>6 / 12</td></tr>
+    <tr><td class="l"></td><td class="l"><b>고점에서 10% 꺾인 종가 · 손절 15% · 2일</b></td><td>747</td><td>58%</td><td>+1.42%</td><td class="r">−0.51%</td><td class="g">+0.90%</td><td class="g">1.23</td><td>8 / 12</td></tr>
+    <tr><td class="l"></td><td class="l">　같은 방법, BTC 상승기 빼고</td><td>567</td><td>60%</td><td>+1.69%</td><td class="r">−0.53%</td><td class="g">+1.15%</td><td class="g">1.29</td><td>9 / 12</td></tr>
+    <tr><td class="l"></td><td class="l">　같은 방법, BTC 상승기만</td><td>180</td><td>52%</td><td>+0.57%</td><td class="r">−0.46%</td><td>+0.11%</td><td>1.03</td><td>3 / 5</td></tr>
+    <tr><td class="l"></td><td class="l">　같은 방법, 크게 터진 것만 (24시간 +30%↑ 또는 거래량 10배↑)</td><td>149</td><td>58%</td><td>+4.22%</td><td class="r">−1.34%</td><td class="g">+2.88%</td><td class="g">1.55</td><td>7 / 9</td></tr>
+    <tr><td class="l"></td><td class="l">하루 기다렸다가 신호가보다 낮으면 · 손절 15%</td><td>652</td><td>55%</td><td class="r">−0.19%</td><td>–</td><td class="r">우위 없음</td><td>0.95</td><td>5 / 12</td></tr>
+    <tr><td class="l"></td><td class="l">거래량이 식은 뒤 · 손절 15%</td><td>896</td><td>56%</td><td>+0.29%</td><td>–</td><td>우위 거의 없음</td><td>1.07</td><td>8 / 12</td></tr>
+  </tbody></table></div>
+  <ul class="sub"><li>"고점에서 10% 꺾인 종가"는 신호 뒤 48시간 안에 그때까지의 최고가보다 10% 낮게 1시간 봉이 닫힌 첫 순간이에요. 꺾이는 기준을 8~12%, 보유를 1~5일로 바꿔도 +1.2~1.6%(펀딩비 전)로 비슷해서 숫자 하나에 맞춘 결과는 아니에요.</li>
+    <li>펀딩비가 이익의 약 40%를 가져가요. 급등한 코인은 숏이 몰려 펀딩비가 음수라 숏이 돈을 내요. 한 거래에서 펀딩비로만 −24%를 낸 경우도 있었어요.</li>
+    <li>손절 15%에 거래당 +0.9%면 손절폭의 6% 수준이라 얇아요. 미끄러짐이 조금만 커져도 사라질 수 있어요. 크게 터진 것만 고르면 낫지만 149건뿐이고 뒤 절반 기간은 +1.2%로 줄어요.</li>
+    <li>펀딩비가 음수일 때를 거르는 것도 해 봤는데 나아지지 않았어요.</li></ul>
   <h2 style="margin-top:28px;font-size:19px">최근 3일 안에 뜬 신호</h2>
   <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
   <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th><th title="신호 때 24시간 바이낸스 현물 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="미결제약정 수량 ÷ 유통량(CoinGecko)">OI ÷ 유통량</th><th class="l" title="24시간 동안 상위 트레이더 롱숏 비율과 전체 계정 롱숏 비율 변화">큰손 vs 전체</th></tr></thead><tbody id="rec"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
 </section>
-<script src="./common.js?v=42"></script>
+<script src="./common.js?v=43"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

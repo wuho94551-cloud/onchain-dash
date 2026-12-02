@@ -202,7 +202,7 @@ function setupSt(k){const S=SETUP[k],ss=studySum(),x=ss&&ss.sets[k];if(!x||!x.n)
   /* 지금 BTC 장세(candScan이 저장)에서의 성적을 뒤에 붙임 */
   let rg='';try{const R=JSON.parse(localStorage.getItem('od-regime')||'null'),y=R&&Date.now()-R.t<12*36e5&&x.reg&&x.reg[R.g];if(y){const nm={u:'상승기',f:'횡보기',d:'하락기'}[R.g],r30=(R.r>=0?'+':'−')+Math.abs(R.r*100).toFixed(0)+'%';
     rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${p(y.a15)}${y.ok<.55?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}}catch(e){}
-  return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${p(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${p(x.med)} · 숏은 손절 15%면 ${p(x.a15)}, 30%면 ${p(x.a30)} (일부가 몇 배로 튀는 꼬리 위험)`)+weak+rg}
+  return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${p(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${p(x.med)} · 숏은 손절 15%면 ${p(x.a15)}, 30%면 ${p(x.a30)} (일부가 몇 배로 튀는 꼬리 위험)`)+weak+rg+(k==='hotS'?' · 진입 시험(2026-12-03, 1년 747건, 펀딩비 포함): 신호 뒤 고점에서 10% 꺾인 종가에 숏, 손절 15%, 2일 보유면 거래당 +0.9% · 승률 58%. BTC 상승기에는 우위 없음':'')}
 /* 지금 BTC 장세: 직전에 닫힌 일봉 기준 30일 수익률 (연구 페이지와 같은 기준) */
 async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
   try{const r=await fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=33');const D=r.filter(k=>k[6]<Date.now());if(D.length<31)return null;const x=+D.at(-1)[4]/+D.at(-31)[4]-1,o={t:Date.now(),g:x>=.1?'u':x<=-.1?'d':'f',r:x};localStorage.setItem('od-regime',JSON.stringify(o));return o}catch(e){return null}}
