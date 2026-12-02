@@ -43,7 +43,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .sm{font-size:12px;color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=29">
+<link rel="stylesheet" href="./theme.css?v=30">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -77,7 +77,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
   <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th><th title="신호 때 24시간 바이낸스 현물 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="미결제약정 수량 ÷ 유통량(CoinGecko)">OI ÷ 유통량</th><th class="l" title="24시간 동안 상위 트레이더 롱숏 비율과 전체 계정 롱숏 비율 변화">큰손 vs 전체</th></tr></thead><tbody id="rec"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
 </section>
-<script src="./common.js?v=37"></script>
+<script src="./common.js?v=38"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -184,6 +184,11 @@ function renderTrade(EV,mid,t2){const C=.0015;
     h+=`<tr><td class="l"></td><td class="l">${d==='s'?'3시간 저점 깨질 때':'3시간 고점 뚫을 때'} · 손절 · 3일 보유</td>${cell(st(ra,L.length))}</tr>`;
     h+=`<tr><td class="l"></td><td class="l">${d==='s'?'3시간 저점 깨질 때':'3시간 고점 뚫을 때'} · 손절 · 2R 익절</td>${cell(st(rb,L.length))}</tr>`}
   $('#trade').innerHTML=h}
+/* 조합별 성적을 저장 → 오늘의 후보·자동 판독의 '과거 성적' 글귀가 이 값으로 바뀜 (common.js setupSt) */
+function saveSum(EV,n,days){const C=.0015,def={bounce:[e=>e.k==='vx3'&&e.tag.dn&&e.tag.spotSell,1],bounceW:[e=>e.k==='vx3'&&e.tag.dn&&!e.tag.spotSell,1],hotS:[e=>e.k==='vx5'&&e.tag.up&&e.tag.spotBuy,-1],hot:[e=>e.k==='vx5'&&e.tag.up&&!e.tag.spotBuy,-1]},sets={};
+  for(const [k,[fn,d]] of Object.entries(def)){const L=EV.filter(e=>e.f&&fn(e));if(!L.length){sets[k]={n:0};continue}const st=S=>avg(L.map(e=>{const adv=d<0?e.f.mfe:-e.f.mae;return adv>=S?-S-C:d*e.f.r72-C}));
+    sets[k]={n:L.length,ok:L.filter(e=>d*e.f.r72>0).length/L.length,med:med(L.map(e=>e.f.r72)),a15:st(.15),a30:st(.3)}}
+  try{localStorage.setItem('od-study-sum',JSON.stringify({at:Date.now(),n,days,sets}))}catch(e){}}
 function renderSplit(EV,base,mid){const q=EV.filter(e=>e.x.oiMc!=null).map(e=>e.x.oiMc).sort((a,b)=>a-b),t1=q[Math.floor(q.length/3)],t2=q[Math.floor(q.length*2/3)];
   const fit=(e,k)=>k==='all'?true:k==='oiHi'?e.x.oiMc!=null&&e.x.oiMc>=t2:k==='oiLo'?e.x.oiMc!=null&&e.x.oiMc<=t1:!!e.tag?.[k];
   const cmp=(v,b,th,flip)=>v==null||b==null?'':v-b>=th?(flip?'r':'g'):b-v>=th?(flip?'g':'r'):'';
@@ -208,7 +213,7 @@ async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Da
     let qi=0;await Promise.all([0,1,2,3].map(async()=>{while(qi<all.length)await work(all[qi++])}));
     const mid=from+(to-from)/2,S={};for(const [k] of SIG)S[k]=stat(EV.filter(e=>e.k===k),mid);const base=stat(BL.map(x=>({t:x.t,f:x})),mid);
     if(!base)throw new Error('데이터가 모자라요');
-    renderSplit(EV,base,mid);render(S,base,{ok,all:all.length,bn,sp,cc,span:`${new Date(from).toLocaleDateString('ko-KR')} ~ ${new Date(to).toLocaleDateString('ko-KR')}`,ev:EV.filter(e=>e.f).length});
+    renderSplit(EV,base,mid);saveSum(EV,ok,DAYS);render(S,base,{ok,all:all.length,bn,sp,cc,span:`${new Date(from).toLocaleDateString('ko-KR')} ~ ${new Date(to).toLocaleDateString('ko-KR')}`,ev:EV.filter(e=>e.f).length});
     renderRecent(EV.filter(e=>e.now));window.__ST={S,base,EV,BL};
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 계산 · ${Math.round((Date.now()-t0)/1000)}초`}
   catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}

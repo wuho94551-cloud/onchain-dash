@@ -3,215 +3,102 @@
 <head>
 <meta charset="utf-8">
 <script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>급등 준비 스크리너 · 온체인 데스크</title>
+<title>홈 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* VOICE: 체크리스트, 조건이 몇 개 겹쳤는지만 정직하게
-   IDEA: 조종사의 이륙 전 점검표. 칸마다 켜짐/꺼짐
-   PICTURE: 종목별 조건 격자(켜진 칸이 많을수록 위)
-   COLOUR and TYPE: theme.css 공통, 충족 칸은 진한 잉크
-   LAYOUT: 조건 설명 → 설정 → 점검표 → 계산 방법 */
 :root{color-scheme:light dark}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
 .band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
 h1,h2{margin:0;line-height:1.02}
-nav.top{position:sticky;top:0;z-index:5}
-nav.top .band{padding-block:10px;display:flex;gap:4px 16px;align-items:center;flex-wrap:wrap}
-nav.top a{color:var(--mute);text-decoration:none;font-weight:600;min-height:44px;display:flex;align-items:center}
-nav.top a[aria-current]{color:var(--ink);border-bottom:2px solid var(--ink)}
-.brand{margin-right:auto}
 .sub{color:var(--mute);font-size:14px;margin:4px 0 0}
-button{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button[disabled]{opacity:.5;cursor:wait}
+input,select{font:inherit;min-height:44px;padding:0 12px;color:var(--ink);border:1px solid var(--line);background:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .seg{display:inline-flex;flex-wrap:wrap;gap:4px}
 .seg button{min-height:36px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.cdet{margin-top:14px;padding:10px 14px}.cdet summary{font-size:14px}.cdet .conds{margin-top:10px}
-.conds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:16px}
-.conds div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 14px;font-size:14px}
-.conds b{display:block;font-family:var(--sans);font-weight:700;font-size:16px}
-.conds span{color:var(--mute)}
-@media(max-width:700px){.conds{grid-template-columns:1fr}}
-.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:4px 0 10px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 10px}
 .lab{font-size:13px;color:var(--mute);margin-right:4px}
-.prog{height:2px;background:var(--line);margin-bottom:10px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
-.tbl{max-height:75vh;overflow:auto;border:1px solid var(--line)}
+.tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right}
-.cl{display:none}@media(min-width:1300px){.cs{display:none}.cl{display:inline-block;max-width:84px;white-space:normal;line-height:1.25}}
-th{position:sticky;top:0;font-size:12px;color:var(--mute);font-weight:600;z-index:1;font-family:var(--sans)}
-th.l,td.l{text-align:left}
-tbody tr{cursor:pointer}tbody tr:hover td{background:var(--flash)}
-td.c{text-align:center;font-family:var(--sans);font-size:13px}
-.on{display:inline-block;min-width:3.4em;padding:2px 6px;background:var(--ink);color:var(--bg)}
-.off{display:inline-block;min-width:3.4em;padding:2px 6px;color:var(--mute);border:1px solid var(--line)}
-.na{color:var(--mute)}
-.hit{font-family:var(--mono);font-size:18px}
-.up{color:var(--up)}.dn{color:var(--dn)}
-details{border:1px solid var(--line);padding:12px 16px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--bg)}
+td{font-family:var(--mono)}td.l,th.l{text-align:left}td.l{font-family:var(--sans)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:18px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
-details p{font-size:14px;color:var(--mute);margin:8px 0 0}
-@media(max-width:700px){table{font-size:13px}.hide-sm{display:none}}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+.empty{padding:28px 10px;color:var(--mute);text-align:center}
+.prog{height:2px;background:var(--line);margin-bottom:10px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.lead{max-width:640px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
+.tile{display:block;border:1px solid var(--line);padding:12px 14px;text-decoration:none;color:var(--ink);border-left-width:4px}
+.tile small{display:block;font-size:12.5px;color:var(--mute)}.tile b{font-family:var(--mono);font-weight:500;font-size:26px;letter-spacing:-.03em}.tile i{display:block;font-style:normal;font-size:12.5px;color:var(--mute);white-space:normal}
+.tile.up{border-left-color:var(--up)}.tile.dn{border-left-color:var(--dn)}.tile.ac{border-left-color:var(--acc)}
+.sect{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:28px 0 8px}.sect h2{font-size:24px}.sect a,.sect span{font-size:13px;color:var(--mute)}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+.rc{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 14px;font-size:13.5px}
+.rc h3{margin:0 0 6px;display:flex;gap:10px;align-items:baseline;font-family:var(--sans)!important;font-weight:700!important;font-size:17px!important}.rc h3 a{color:inherit;text-decoration:none}.rc h3 span{font-family:var(--mono);font-weight:400;font-size:13px}
+.rc .od-rl{grid-template-columns:86px 1fr;font-size:13px}.rc .q{color:var(--mute)}
+.tg{font-size:11.5px;border:1px solid var(--line);padding:0 6px;color:var(--mute);margin-left:6px;border-radius:4px}
+.go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.go a{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14.5px}.go a small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.sm{font-size:12px;color:var(--mute)}
+@media(max-width:820px){.tiles{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=29">
+<link rel="stylesheet" href="./theme.css?v=30">
 </head>
 <body>
-<nav class="top"><div class="band">
-  <a class="brand" href="./" aria-label="홈으로"><em>Onchain</em> Desk</a>
-  <a href="./" aria-current="page">급등·스캐너</a>
-  <a href="./fav.html">★ 관심</a>
-  <a href="./coin.html">코인 분석</a>
-  <a href="./watch.html">호가 감시</a>
-  <a href="./cvd.html">CVD</a>
-  <a href="./liq.html">실시간 청산</a>
-  <a href="./liqmap.html">청산 압력</a>
-  <a href="./kimp.html">김프</a>
-  <a href="./unlock.html">언락</a>
-  <a href="./wallet.html">지갑</a>
-  <a href="./alert.html">폰 알림</a>
-  <span class="od-tools" id="od-tools"></span>
-</div></nav>
-
-<header class="band">
-  <h1>급등 준비</h1>
-  <p style="margin:8px 0 0;font-size:15px">세력이 급등을 준비할 때 남기는 흔적이 몇 개나 겹쳤는지 종목별로 점검해요</p>
-  <details class="cdet"><summary>점검하는 조건 6가지</summary>
-  <div class="conds">
-    <div data-ci="0"><b>① 포지션 누적</b><span></span></div>
-    <div data-ci="1"><b>② 펀딩 음수</b><span></span></div>
-    <div data-ci="2"><b>③ 체결 매수 우위</b><span></span></div>
-    <div data-ci="3"><b>④ 상단 숏 클러스터</b><span></span></div>
-    <div data-ci="4"><b>⑤ 바닥권</b><span></span></div>
-    <div><b>⑥ 거래소 순유출</b><span>Dune 키가 있으면 코인 분석 화면에서 확인 (이 표에서는 자동 계산 안 함)</span></div>
-  </div>
-  <p class="sub">기준은 <a href="./bt.html">신호 검증</a>에서 과거 결과를 보며 바꿀 수 있어요. 꺼둔 조건은 계산하지 않아요.</p>
-  </details>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:4px">
+  <h1>오늘</h1>
+  <p class="sub lead">과거 성적이 확인된 조합에 지금 걸린 코인과, 관심 코인의 자동 판독을 한 화면에 모았어요.</p>
   <!-- 최근 업데이트 4개: common.js homeUpd()가 changes.json에서 채움 -->
   <div class="od-upd" id="od-upd"></div>
 </header>
-
 <section class="band" style="padding-top:0">
-  <p class="sub" id="rgw" hidden style="border:1px solid var(--line);padding:8px 12px;margin-bottom:10px"></p>
-  <div class="ctl">
-    <span><span class="lab">대상</span><span class="seg" id="topn"></span></span>
-    <span><span class="lab">종류</span><span class="seg" id="kind"></span></span>
-    <span><span class="lab">최소 충족</span><span class="seg" id="minh"></span></span>
-    <button id="go">다시 점검</button>
-    <label class="sub" style="margin:0;display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="newal" style="width:18px;height:18px;accent-color:var(--ink)"> 새로 3개 이상 충족되면 알림</label>
-    <span class="sub" style="margin:0" id="stat">준비 중…</span>
+  <div class="sect" style="margin-top:8px"><h2>오늘의 후보</h2><span id="cst">불러오는 중…</span><a href="./cand.html">전체 보기 →</a></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="tbl" style="margin-top:10px"><table><thead><tr><th class="l">코인</th><th class="l">조합</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th>펀딩</th></tr></thead><tbody id="top"><tr><td colspan="6" class="l">–</td></tr></tbody></table></div>
+  <div class="sect"><h2>관심 코인 판독</h2><span id="rst"></span><a href="./fav.html">관심 코인 고치기 →</a></div>
+  <div class="reads" id="reads"></div>
+  <div class="sect"><h2>바로 가기</h2></div>
+  <div class="go">
+    <a href="./view.html">한눈에<small>코인 하나의 판독·차트·포지션</small></a>
+    <a href="./cvd.html">금액별 CVD<small>주문 크기별 매수·매도</small></a>
+    <a href="./study.html">작업 신호 연구<small>조합의 과거 성적 다시 돌리기</small></a>
+    <a href="./notes.html">분석 노트<small>남겨 둔 사례와 그 뒤 결과</small></a>
+    <a href="./ready.html">급등 준비<small>예전 첫 화면 (참고용)</small></a>
+    <a href="./liq.html">실시간 청산<small>지금 터지는 청산</small></a>
   </div>
-  <div class="prog"><i id="bar"></i></div>
-  <div class="tbl"><table><thead><tr>
-    <th class="l">심볼</th><th>충족</th><th class="hide-sm">가격</th><th>24H</th><th>OI 24H</th><th>펀딩</th><th class="hide-sm">CVD 24H</th><th class="hide-sm">위/아래 청산비</th>
-    <th class="c" title="① 포지션 누적"><span class="cs">①</span><span class="cl">① 포지션 누적</span></th><th class="c" title="② 펀딩 음수"><span class="cs">②</span><span class="cl">② 펀딩 음수</span></th><th class="c" title="③ 체결 매수 우위"><span class="cs">③</span><span class="cl">③ 체결 매수 우위</span></th><th class="c" title="④ 상단 숏 클러스터"><span class="cs">④</span><span class="cl">④ 상단 숏 클러스터</span></th><th class="c" title="⑤ 바닥권"><span class="cs">⑤</span><span class="cl">⑤ 바닥권</span></th>
-  </tr></thead><tbody id="rows"><tr><td colspan="13" class="l">점검 중…</td></tr></tbody></table></div>
-  <p class="sub">종목을 누르면 볼륨 프로파일이 겹쳐진 차트가 열리고, 거기서 호가 감시로 넘어갈 수 있어요. 코인·주식·ETF·원자재·외환은 따로 묶어서 보여줘요. 5분마다 자동으로 다시 점검해요.</p>
 </section>
-
-<section class="band">
-  <details>
-    <summary>데이터와 한계</summary>
-    <p><b>출처</b>: 종목·가격·24시간 변동·펀딩비·미결제약정 변화는 Bybit 무기한 선물(api.bybit.com, tickers·open-interest). CVD(시장가 매수 − 매도)는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com, klines). 청산 추정 구간과 48시간 위치는 바이낸스 선물 1시간 봉 + Bybit 1시간 미결제약정·롱숏 계정 비율(account-ratio)로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물(contract_stats·candlesticks)로 대신해요.</p>
-    <p>청산 클러스터는 미결제약정 증가분과 롱/숏 비율, 10~100배 레버리지를 가정한 추정치예요. 조건이 많이 겹친다고 오른다는 보장은 없고, 후보를 추리는 용도로 쓰세요.</p>
-  </details>
-</section>
-
-<script src="./common.js?v=37"></script>
-<script>if(location.hash.length>1)location.replace("./coin.html"+location.hash);</script>
+<script src="./common.js?v=38"></script>
 <script>
 {
-const $=s=>document.querySelector(s);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-const num=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(0)+'K':n.toFixed(0)};
-const usd=n=>(n<0?'-$':'$')+num(Math.abs(n));
-const px=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:1}):n>=1?n.toFixed(3):n.toPrecision(4);
-const pc=(v,d=2)=>v==null||!isFinite(v)?'–':`<span class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v.toFixed(d)}%</span>`;
-async function j(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
-async function pool(items,n,fn,onp){let i=0,d=0;const run=async()=>{while(i<items.length){const k=i++;try{await fn(items[k])}catch(e){}d++;onp&&onp(d,items.length)}};await Promise.all(Array.from({length:n},run))}
-let TOPN=Number(store.get('su-top')||50),MINH=Number(store.get('su-min')||0),DATA=[],busy=false;
-function seg(id,opts,cur,cb){const el=$(id);const r=()=>{el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===cur()}">${l}</button>`).join('')};r();
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cb(Number(b.dataset.v));r()})}
-seg('#topn',[[30,'상위 30'],[50,'상위 50'],[80,'상위 80']],()=>TOPN,v=>{TOPN=v;store.set('su-top',v);run()});
-seg('#minh',[[0,'전체'],[2,'2개+'],[3,'3개+'],[4,'4개+']],()=>MINH,v=>{MINH=v;store.set('su-min',v);render()});
-$('#rows').addEventListener('click',e=>{if(e.target.closest('a.wdl'))return;const tr=e.target.closest('tr[data-s]');if(tr)OD.openChart(tr.dataset.s,{kind:tr.dataset.k})});
-let KF=store.get('su-kind')||'전체';
-function kindSeg(){const cnt={};for(const d of DATA)if(d.C&&d.hits>=MINH)cnt[d.kind]=(cnt[d.kind]||0)+1;
-  $('#kind').innerHTML=['전체',...OD.KINDS].filter(k=>k==='전체'||cnt[k]).map(k=>`<button type="button" data-v="${k}" aria-pressed="${k===KF}">${k}${k==='전체'?'':' '+cnt[k]}</button>`).join('')}
-$('#kind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;KF=b.dataset.v;store.set('su-kind',KF);render()});
-
-/* liquidation cluster estimate (same model as 청산 압력 맵) */
-const LEV=[[10,.25],[20,.25],[25,.2],[50,.2],[100,.1]],MMR=.005;
-function clusters(st,cs,price){
-  const hi={},lo={};for(const c of cs){hi[c.t]=+c.h;lo[c.t]=+c.l}const ts=cs.map(c=>c.t);let up=0,dn=0;
-  for(let i=1;i<st.length;i++){const a=st[i],d=(a.open_interest_usd||0)-(st[i-1].open_interest_usd||0);if(d<=0)continue;const p=+a.mark_price;if(!p)continue;
-    const r=a.lsr_account||1,ls=r/(1+r);let mn=Infinity,mx=-Infinity;for(const t of ts)if(t>=a.time){mn=Math.min(mn,lo[t]);mx=Math.max(mx,hi[t])}
-    for(const [lev,w] of LEV){const lp=p*(1-1/lev+MMR),sp=p*(1+1/lev-MMR);
-      if(!(mn<=lp)&&lp>=price*.92&&lp<price)dn+=d*ls*w;
-      if(!(mx>=sp)&&sp<=price*1.08&&sp>price)up+=d*(1-ls)*w}}
-  return{up,dn};
-}
-const gm={};
-async function run(){
-  if(busy)return;busy=true;$('#go').disabled=true;$('#bar').style.width='0';$('#stat').textContent='종목 불러오는 중…';
-  try{
-    const t=await j('https://api.bybit.com/v5/market/tickers?category=linear');
-    const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&!OD.isStable(x)).sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,TOPN)
-      .map(x=>({sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:+x.lastPrice,sc:OD.symScale(x.symbol),c24:+x.price24hPcnt*100,fr:+x.fundingRate*100}));
-    await OD.loadTypes();for(const d of top)d.kind=OD.kindOf(d.sym);
-    DATA=top;
-    await pool(top,6,async d=>{
-      const [oi,fs]=await Promise.allSettled([
-        j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${d.sym}&intervalTime=1h&limit=25`),
-        OD.flowStats({sym:d.sym,base:d.base,scale:d.sc,hours:48})]);
-      const st=fs.status==='fulfilled'?{status:'fulfilled',value:fs.value.st}:fs,cs=fs.status==='fulfilled'?{status:'fulfilled',value:fs.value.cs}:fs;if(fs.status==='fulfilled')d.src=fs.value.src;
-      if(oi.status==='fulfilled'){const l=oi.value.result.list;if(l.length>1){const n=+l[0].openInterest,o=+l.at(-1).openInterest;d.doi=o?(n/o-1)*100:null}}
-      if(st.status==='fulfilled'&&st.value.length>4){const s=st.value,m=fs.value.mult;let c=0,c4=0;s.slice(-24).forEach((a,i,arr)=>{const v=((a.long_taker_size||0)-(a.short_taker_size||0))*m*(+a.mark_price||0);c+=v;if(i>=arr.length-4)c4+=v});d.cvd=c;d.cvd4=c4;
-        if(cs.status==='fulfilled'&&cs.value.length){const pg=d.p/d.sc,k=clusters(s,cs.value,pg);d.up=k.up;d.dn=k.dn;
-          const H=Math.max(...cs.value.map(x=>+x.h)),L=Math.min(...cs.value.map(x=>+x.l));d.pos=H>L?(pg-L)/(H-L):null}}
-      const g2=OD.sigCond(d,SP);d.C=g2.C;d.hits=g2.hits;
-    },(n,m)=>{$('#bar').style.width=(n/m*100)+'%'});
-    // 직전 점검 대비 새로 3개 이상 충족한 종목
-    const nowHits=new Map(DATA.filter(d=>d.C).map(d=>[d.base,d.hits]));
-    if(PREV){for(const d of DATA){if(d.hits>=3&&PREV.has(d.base)&&PREV.get(d.base)<3){d.fresh=true;
-        if($('#newal').checked)OD.notify(`${d.base} 급등 준비 ${d.hits}/${SMAX}`,`새로 3개 이상 충족 · 24시간 ${d.c24>=0?'+':''}${d.c24.toFixed(1)}% · OI ${d.doi!=null?(d.doi>=0?'+':'')+d.doi.toFixed(1)+'%':'–'}`,{side:'B',href:'./'})}}}
-    for(const d of DATA)if(d.C&&d.hits>=3)OD.sigLog.add({kind:'급등 준비',base:d.base,sym:d.sym,p:d.p,why:`${d.hits}/${SMAX} 충족`});/* 실전 기록 */
-    PREV=nowHits;LASTRUN=Date.now();
-    render();tickStat();
-  }catch(e){$('#stat').textContent='점검 실패: '+e.message}
-  finally{busy=false;$('#go').disabled=false;tickStat()}
-}
-let PREV=null,LASTRUN=0;const p2=n=>String(n).padStart(2,'0');
-function tickStat(){if(!LASTRUN||busy)return;const d=new Date(LASTRUN),left=Math.max(0,Math.ceil((LASTRUN+300e3-Date.now())/60e3));$('#stat').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())} 점검 · ${DATA.length}개 종목 · ${left}분 뒤 자동 점검`+(DATA.some(x=>x.fresh)?' · NEW = 직전 점검 뒤 새로 3개 이상':'')}
-setInterval(tickStat,30e3);
-function cell(v){return v===true?'<span class="on">충족</span>':v===false?'<span class="off">–</span>':'<span class="na">데이터 없음</span>'}
-function render(){
-  kindSeg();
-  const row=d=>`<tr data-s="${esc(d.base)}" data-k="${esc(d.kind)}"><td class="l"><b>${esc(d.base)}</b> <a class="wdl" href="./coin.html#${encodeURIComponent(d.base)}!wd" title="거래소 대량 출금 점검">출금</a>${d.fresh?'<span class="kb" style="color:var(--up);border-color:var(--up)">NEW</span>':''}${KF==='전체'?'':`<span class="kb">${esc(d.kind)}</span>`}</td><td><span class="hit">${d.hits}</span>/${SMAX}</td><td class="hide-sm">${px(d.p)}</td><td>${pc(d.c24)}</td><td>${pc(d.doi,1)}</td><td>${pc(d.fr,4)}</td><td class="hide-sm">${d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–'}</td><td class="hide-sm">${d.up!=null&&(d.up+d.dn)?(!d.up?'아래쪽만':d.dn?(d.up/d.dn).toFixed(2)+'x':'위쪽만'):'–'}</td>${d.C.map(c=>`<td class="c">${cell(c)}</td>`).join('')}</tr>`;
-  const f=DATA.filter(d=>d.C&&d.hits>=MINH&&(KF==='전체'||d.kind===KF)).sort((a,b)=>b.hits-a.hits||(b.doi||0)-(a.doi||0));
-  let html='';
-  if(KF==='전체'){for(const k of OD.KINDS){const g=f.filter(d=>d.kind===k);if(!g.length)continue;const top3=g.filter(d=>d.hits>=3).length;
-      html+=`<tr class="grp"><td colspan="13">${k}<small>${g.length}개 · 3개 이상 충족 ${top3}개</small></td></tr>`+g.map(row).join('')}}
-  else html=f.map(row).join('');
-  const near=MINH>1?DATA.filter(d=>d.C&&d.hits===MINH-1&&(KF==='전체'||d.kind===KF)).map(d=>d.base):[];
-  $('#rows').innerHTML=html||`<tr><td colspan="13" class="l">지금 ${MINH}개 이상 맞는 종목은 없어요.${near.length?` 하나 모자란 ${MINH-1}개 종목: ${near.slice(0,8).map(esc).join(', ')}${near.length>8?` 외 ${near.length-8}개`:''}`:''}</td></tr>`;
-}
-const SP=OD.sigP(),SMAX=OD.sigP().on.filter(Boolean).length;
-{const T=OD.sigText(SP);document.querySelectorAll('[data-ci]').forEach(el=>{const i=+el.dataset.ci;el.querySelector('span').textContent=SP.on[i]?T[i]:'꺼둠 (신호 검증에서 켤 수 있어요)';if(!SP.on[i])el.style.opacity=.5})}
-if(JSON.stringify(SP)!==JSON.stringify(OD.SIG_DEF))document.querySelector('.cdet summary').textContent+=' · 내 기준 적용 중';
-const rgw=()=>{const m=window.OD_MOOD;if(!m||!m.tr)return;const el=$('#rgw');el.hidden=m.tr==='up';el.innerHTML=m.tr==='dn'?'<b>BTC가 하락 추세예요.</b> 이럴 때 신호 결과가 어땠는지는 <a href="./bt.html">신호 검증</a>의 \'BTC 추세별\' 표에서 확인하세요.':'BTC 방향이 뚜렷하지 않아요. <a href="./bt.html">신호 검증</a>의 \'BTC 추세별\' 표를 같이 보세요.'};
-window.addEventListener('od-mood',rgw);rgw();
-$('#go').addEventListener('click',run);
-setInterval(()=>{if(!document.hidden)run()},300e3);
-$('#newal').checked=store.get('su-newal')!=='0';$('#newal').addEventListener('change',()=>store.set('su-newal',$('#newal').checked?'1':'0'));
-run();
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pc=(v,d=1)=>v==null||!isFinite(v)?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(d)+'%',cls=v=>v==null?'':v>=0?'up':'dn';
+/* 후보 요약: 저장된 지난 결과를 먼저 그리고, 15분 넘었으면 새로 점검 */
+function drawCand(C,stale){const R=C.R,n=k=>R.filter(r=>r.M.k===k).length,S=OD.SETUP;
+  const tile=(c,h,v,x)=>`<a class="tile ${c}" href="./cand.html"><small>${h}</small><b>${v}</b><i>${x}</i></a>`;
+  $('#tiles').innerHTML=tile('up','반등 후보',n('bounce')+'개','급락 + 거래량 + 현물 매도. 가장 성적 좋은 조합')+tile('up','반등 후보 (약함)',n('bounceW')+'개','현물 조건 없이 급락 + 거래량')+tile('dn','과열 주의',(n('hot')+n('hotS'))+'개','오르며 거래량 폭발. 따라 사기 주의')+tile('ac','거래량만 터짐',n('vol')+'개','방향 근거 없음, 크게 흔들릴 수 있음');
+  const ord={bounce:0,bounceW:1,hotS:2,hot:3},L=R.filter(r=>S[r.M.k]).sort((a,b)=>ord[a.M.k]-ord[b.M.k]||b.M.vr-a.M.vr).slice(0,10);
+  $('#top').innerHTML=L.length?L.map(r=>{const M=r.M,s=S[M.k];return`<tr onclick="location.href='./view.html#${encodeURIComponent(r.base)}'" style="cursor:pointer"><td class="l"><b>${esc(r.base)}</b>${r.oiHi?'<span class="tg">OI 큼</span>':''}</td><td class="l ${s.tone}">${esc(s.n)}</td><td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">지금 조합에 걸린 코인이 없어요.</td></tr>';
+  $('#cst').textContent=`${new Date(C.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검${stale?' · 새로 점검하는 중…':''} · ${OD.setupAt()}`}
+async function cand(){const L=OD.candLast();if(L)drawCand(L,Date.now()-L.t>15*60e3);if(L&&Date.now()-L.t<=15*60e3)return;
+  try{const C=await OD.candScan((d,n)=>{if(!L)$('#cst').textContent=`점검 중… ${d}/${n}`});drawCand(C,false)}catch(e){$('#cst').textContent=(L?$('#cst').textContent.replace(' · 새로 점검하는 중…','')+' · ':'')+'새로 받지 못했어요: '+e.message}}
+/* 관심 코인 판독: 색이 붙은(눈여겨볼) 문장만 추려서 카드로. 최대 6개 */
+async function reads(){let F=[];try{F=(OD.favs()||[]).slice(0,6)}catch(e){}if(!F.length)F=['BTC','ETH','SOL'];
+  $('#rst').textContent=`${F.length}개 · 바이낸스 최근 24시간`;$('#reads').innerHTML=F.map(b=>`<div class="rc" id="rc-${esc(b)}"><h3><a href="./view.html#${encodeURIComponent(b)}">${esc(b)}</a></h3><span class="q">읽는 중…</span></div>`).join('');
+  for(const b of F){try{const R=await OD.autoRead(b),el=document.getElementById('rc-'+b);if(!el)continue;
+      if(R.none){el.innerHTML=`<h3><a href="./view.html#${encodeURIComponent(b)}">${esc(b)}</a></h3><span class="q">${esc(R.none)}</span>`;continue}
+      const key=R.lines.filter(l=>l.tone),M=R.M;
+      el.innerHTML=`<h3><a href="./view.html#${encodeURIComponent(b)}">${esc(b)} →</a><span class="${cls(M.r24)}">${pc(M.r24)}</span><span class="q">거래량 ${M.vr==null?'–':(M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1))+'배'}</span></h3>`+(key.length?key.map(l=>`<div class="od-rl ${l.tone}"><span>${esc(l.h)}</span><span>${esc(l.x)}</span></div>`).join(''):'<span class="q">지금은 눈에 띄는 쏠림이 없어요.</span>')}catch(e){}}}
+cand();reads();setInterval(()=>{if(!document.hidden)cand()},15*60e3);
 }
 </script>
 </body>

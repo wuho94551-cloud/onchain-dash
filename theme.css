@@ -182,3 +182,5 @@ td .off{border-color:transparent!important;opacity:.6}
 .prog i{background:var(--acc)!important}
 input,select{border-radius:6px;background:var(--card)}
 :focus-visible{outline-color:var(--acc)!important}
+.od-unv{font-size:13.5px;color:var(--mute);border-left:3px solid #e0a33a;padding:4px 0 4px 10px;margin:12px 0 0;max-width:860px}.od-unv a{color:var(--acc)}
+.od-old{opacity:.55;pointer-events:none}.od-oldn{font-size:13px;color:var(--mute);margin:0 0 6px}

@@ -62,7 +62,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=29">
+<link rel="stylesheet" href="./theme.css?v=30">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -109,7 +109,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=37"></script>
+<script src="./common.js?v=38"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -203,7 +203,7 @@ async function run(){
       const [fs,lq0]=await Promise.allSettled([OD.flowStats({sym:d.sym,base:d.base,scale:d.sc,hours:47}),OD.okxLiq(d.base,24,6)]);
       /* OKX 청산을 시간별 줄로 (빈 시간은 0) */const lq=lq0.status==='fulfilled'&&lq0.value?lq0.value:null;
       if(fs.status==='fulfilled'&&fs.value.st.length>3&&fs.value.cs.length){d.src=fs.value.src;d.a=analyze(fs.value.st,fs.value.cs,fs.value.mult,d.p/d.sc,lq,d.fr);/* 1시간 OI: Bybit 계약 수량 최근 두 시점 */const o=fs.value.oi;if(o&&o.length>=2&&o.at(-2)[1]>0)d.a.doi1=(o.at(-1)[1]/o.at(-2)[1]-1)*100}
-    },(n,m)=>{$('#bar').style.width=(n/m*100)+'%';if(n%6===0)render()});
+    },(n,m)=>{$('#bar').style.width=(n/m*100)+'%';if(n%6===0&&!window.__snap)render()});
     render();
     const p2=n=>String(n).padStart(2,'0'),now=new Date();
     $('#stat').textContent=`${p2(now.getHours())}:${p2(now.getMinutes())} 계산 · ${DATA.filter(d=>d.a).length}개 종목 · 5분마다 자동 갱신`;

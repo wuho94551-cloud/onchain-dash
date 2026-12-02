@@ -43,10 +43,11 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .note .tw{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:10px}
 .note table{width:100%;font-size:13.5px}.note .th{font-size:13px;color:var(--mute);margin-bottom:4px}
 .note .src{font-size:12px;color:var(--mute);margin-top:12px}
+.after{font-size:14px;border-left:3px solid var(--acc);padding:4px 0 4px 10px;margin:10px 0 0}
 .flt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=29">
+<link rel="stylesheet" href="./theme.css?v=30">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -56,7 +57,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="flt" id="flt"></div>
 </header>
 <section class="band" style="padding-top:0"><div id="list"><div class="empty">불러오는 중…</div></div></section>
-<script src="./common.js?v=37"></script>
+<script src="./common.js?v=38"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -68,13 +69,21 @@ function draw(){const S=L.filter(n=>!F||n.coin===F);
   $('#flt').innerHTML=L.length>1?[null,...new Set(L.map(n=>n.coin))].map(c=>`<button type="button" class="ghost" data-c="${c||''}" aria-pressed="${F===c}">${c?esc(c):'전체'}</button>`).join(''):'';
   $('#list').innerHTML=S.length?S.map(n=>`<article class="note" id="${esc(n.id)}"><h2>${esc(n.coin)} · ${esc(n.title)}</h2>
     <div class="meta"><span>기록 ${esc(n.at||n.d)}</span>${(n.tags||[]).map(t=>`<span class="tg">${esc(t)}</span>`).join('')}<a href="./cvd.html#${encodeURIComponent(n.coin)}">지금 CVD →</a><a href="./view.html#${encodeURIComponent(n.coin)}">한눈에 →</a></div>
+    ${n.ts?`<p class="after" data-after="${esc(n.id)}">기록 뒤 결과 불러오는 중…</p>`:''}
     ${n.facts?`<h3>무슨 일이 있었나</h3>${ul(n.facts)}`:''}
     <div class="tw">${(n.tables||[]).map(tbl).join('')}</div>
     ${n.read?`<h3>읽은 내용</h3>${ul(n.read)}`:''}
     ${n.lessons?`<h3>다음에 써먹을 것</h3>${ul(n.lessons)}`:''}
     <div class="src">출처: ${esc(n.src||'')}</div></article>`).join(''):'<div class="empty">아직 노트가 없어요.</div>'}
-$('#flt').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;F=b.dataset.c||null;draw()};
-fetch('./notes.json?t='+Date.now()).then(r=>r.json()).then(d=>{L=d.sort((a,b)=>b.d.localeCompare(a.d));draw();if(location.hash){const el=document.getElementById(location.hash.slice(1));el&&el.scrollIntoView()}})
+/* 기록 뒤 결과: 노트의 ts(기록 시각)부터 바이낸스 선물 1시간 봉으로 1일·3일 뒤와 지금 가격을 자동으로 채움 */
+const H=3600e3,pc=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%',sp=v=>`<b class="${v>=0?'up':'dn'}">${pc(v)}</b>`;
+async function after(){for(const n of L){if(!n.ts)continue;const el=document.querySelector(`[data-after="${n.id}"]`);if(!el)continue;
+    try{const sym=n.sym||OD.binSym(n.coin+'USDT'),K=await OD.fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=1h&startTime=${Math.floor(n.ts/H)*H}&limit=74`),T=await OD.fjson(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${sym}`);
+      if(!K.length)throw 0;const p0=+K[0][4],c=i=>K[i]?+K[i][4]/p0-1:null,now=+T.price/p0-1,W=K.slice(1,73);
+      el.innerHTML=`<b>기록 뒤 결과</b> · 그때 가격 ${p0.toPrecision(4)} · 1일 뒤 ${c(24)==null?'아직':sp(c(24))} · 3일 뒤 ${c(72)==null?'아직':sp(c(72))} · 지금 ${sp(now)}${W.length?` · 그 사이 최고 ${sp(Math.max(...W.map(k=>+k[2]))/p0-1)}, 최저 ${sp(Math.min(...W.map(k=>+k[3]))/p0-1)}`:''}`}
+    catch(e){el.textContent='기록 뒤 결과를 받지 못했어요 (바이낸스 선물에 없는 코인일 수 있어요).'}}}
+$('#flt').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;F=b.dataset.c||null;draw();after()};
+fetch('./notes.json?t='+Date.now()).then(r=>r.json()).then(d=>{L=d.sort((a,b)=>b.d.localeCompare(a.d));draw();after();if(location.hash){const el=document.getElementById(location.hash.slice(1));el&&el.scrollIntoView()}})
   .catch(e=>{$('#list').innerHTML='<div class="empty">불러오지 못했어요: '+esc(e.message)+'</div>'});
 }
 </script>

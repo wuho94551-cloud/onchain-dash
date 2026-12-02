@@ -158,6 +158,23 @@ async function checkSignals(env, cfg, out, errs) {
 
 
 /* ---- 가격 알림선: 사이트에서 /lines 로 올린 가격에 닿으면 한 번 알리고 지움 ---- */
+/* 반등 후보: 연구에서 진입 규칙을 붙여도 우위가 남은 조합 (24시간 −5%↓ + 거래량 평소 3배↑ + 바이낸스 현물 매도 우위).
+   15분에 한 번, 많이 빠진 코인 중 거래대금 큰 8개만 확인(요청 수 아끼기). 같은 코인은 3일에 한 번. CONFIG에 cand:false면 끔 */
+async function checkCand(env, cfg, out) {
+  if (cfg.cand === false) return; if (!env.FORCE_CAND && new Date().getUTCMinutes() % 15 !== 0) return;
+  const F = 'https://fapi.binance.com', sum = a => a.reduce((x, y) => x + y, 0);
+  const TK = await j(F + '/fapi/v1/ticker/24hr');
+  const pick = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && +x.priceChangePercent <= -5 && +x.quoteVolume >= 3e6 && !isStable(x.symbol)).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, 8);
+  for (const x of pick) { try {
+    const sym = x.symbol, b = sym.replace(/USDT$/, '').replace(/^(1000000|10000|1000)/, '');
+    const K = await j(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`); if (!Array.isArray(K) || K.length < 100) continue;
+    const L = K.slice(-24), P = K.slice(-192, -24), v24 = sum(L.map(k => +k[7])), vr = v24 / (sum(P.map(k => +k[7])) / (P.length / 24)), r24 = +K.at(-1)[4] / +K.at(-25)[4] - 1;
+    if (!(r24 <= -.05 && vr >= 3)) continue;
+    let S; try { S = await j(`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=1h&limit=24`); } catch (e) { continue; } /* 현물 없는 코인(주식 무기한 포함)은 건너뜀 */
+    const sv = sum(S.map(k => +k[7])), scv = sv > 0 ? sum(S.map(k => 2 * +k[10] - +k[7])) / sv : null; if (scv == null || scv > -.02) continue;
+    if (await once(env, 'cd:' + b, 72 * 60)) out.push(`🟢 반등 후보 ${b}: 24시간 ${(r24 * 100).toFixed(1)}% · 거래량 평소의 ${vr.toFixed(1)}배 · 현물 순매수 ${(scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 119건 중 3일 뒤 오른 비율 76%, 손절 15% 기준 거래당 +3.9% (연구 2026-12-01, 하락장 90일). 매수 권유가 아니에요.`);
+  } catch (e) {} }
+}
 async function checkLines(env, cfg, out) {
   if (!env.STATE) return; const L = JSON.parse(await env.STATE.get('lines') || '[]'); if (!L.length) return;
   const t = await j('https://api.bybit.com/v5/market/tickers?category=linear'); const px = {};
@@ -188,7 +205,7 @@ async function checkWeekly(env, cfg, out) {
 
 async function run(env) {
   const cfg = typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); const out = [], errs = []; SRCS = {};
-  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkLines, checkWeekly]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkCand, checkLines, checkWeekly]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
   if (out.length && !env.DRY) await tg(env, cfg, out.join('\n'));
   return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS };
 }

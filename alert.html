@@ -46,7 +46,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
 .note{font-size:14px;color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=29">
+<link rel="stylesheet" href="./theme.css?v=30">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -99,6 +99,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <label>워커 주소<input id="wurl" placeholder="https://odesk-alert.내이름.workers.dev"></label>
     <label>SITE_KEY<input id="wkey" type="password" autocomplete="off" placeholder="Cloudflare에 넣은 값과 같게"></label>
     <label class="ck"><input type="checkbox" id="wkly" checked> 매주 월요일 오전 9시 주간 리포트 받기</label>
+    <label class="ck"><input type="checkbox" id="cnd" checked> 반등 후보가 뜨면 알림 (급락 + 거래량 3배 + 현물 매도 우위, 15분마다 확인)</label>
   </div>
   <div class="ctl"><button type="button" id="wsave">저장하고 연결 확인</button><button type="button" class="ghost" id="wkgen">SITE_KEY 새로 만들기</button><span class="sub" id="wst" style="margin:0"></span></div>
 
@@ -122,14 +123,14 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <li>봇 토큰은 Cloudflare 비밀값에만 있고, 이 사이트나 코드에는 들어가지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=37"></script>
+<script src="./common.js?v=38"></script>
 <script>
 {
 
 const $=id=>document.getElementById(id),K='od-tg';
 const S=JSON.parse(localStorage.getItem(K)||'{}');
 for(const k of ['chat','coins','move','fund','kimp','cool','sgn','sgk','sgh'])if(S[k]!=null)$(k).value=S[k];
-if(S.wal!=null)$('wal').checked=S.wal;if(S.wkly!=null)$('wkly').checked=S.wkly;if(S.sgi!=null)$('sgi').checked=S.sgi;if(S.win!=null)$('win').checked=S.win;
+if(S.wal!=null)$('wal').checked=S.wal;if(S.wkly!=null)$('wkly').checked=S.wkly;if(S.cnd!=null)$('cnd').checked=S.cnd;if(S.sgi!=null)$('sgi').checked=S.sgi;if(S.win!=null)$('win').checked=S.win;
 if(!S.coins)$('coins').value=(OD.favs()||[]).join(', ');
 const wallets=()=>JSON.parse(localStorage.getItem('od-wallets')||'[]');
 function cfg(){
@@ -138,10 +139,11 @@ function cfg(){
   if($('wal').checked)c.wallets=wallets().flatMap(w=>(w.chains?.length?w.chains:w.chain?[w.chain]:['eth','base','arbitrum','polygon']).map(ch=>({chain:ch,addr:w.addr,label:w.label||''})));
   if($('win').checked)c.walletIn=true;
   if(!$('wkly').checked)c.weekly=false;
+  if(!$('cnd').checked)c.cand=false;
   const sn=Math.min(30,n('sgn'));if(sn)c.sig={n:sn,k:Math.min(5,Math.max(1,n('sgk')||3)),hold:Math.max(6,n('sgh')||72),inv:$('sgi').checked,P:OD.sigP()};
   return c}
 function upd(){
-  localStorage.setItem(K,JSON.stringify({chat:$('chat').value,coins:$('coins').value,move:$('move').value,fund:$('fund').value,kimp:$('kimp').value,cool:$('cool').value,wal:$('wal').checked,win:$('win').checked,sgn:$('sgn').value,sgk:$('sgk').value,sgh:$('sgh').value,sgi:$('sgi').checked,wkly:$('wkly').checked}));
+  localStorage.setItem(K,JSON.stringify({chat:$('chat').value,coins:$('coins').value,move:$('move').value,fund:$('fund').value,kimp:$('kimp').value,cool:$('cool').value,wal:$('wal').checked,win:$('win').checked,sgn:$('sgn').value,sgk:$('sgk').value,sgh:$('sgh').value,sgi:$('sgi').checked,wkly:$('wkly').checked,cnd:$('cnd').checked}));
   $('wn').textContent=wallets().length;$('cfg').value=JSON.stringify(cfg())}
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',upd));upd();
 {const w=OD.workerCfg()||JSON.parse(localStorage.getItem('od-worker')||'{}');$('wurl').value=w.url||'';$('wkey').value=w.key||''}
@@ -154,7 +156,7 @@ $('fav').onclick=()=>{$('coins').value=(OD.favs()||[]).join(', ');upd()};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('cfg').value);OD.toast('설정값을 복사했어요')}catch(e){$('cfg').select();OD.toast('복사가 막혀 있어요. 선택된 글자를 직접 복사해 주세요')}};
 $('pvb').onclick=async()=>{
   const b=$('pvb');b.disabled=true;$('pvs').textContent='확인 중…';
-  try{const m=await import('./worker/odesk-alert.js?v=8');const mem=new Map();
+  try{const m=await import('./worker/odesk-alert.js?v=9');const mem=new Map();
     const r=await m.default.run({DRY:true,SLICE:'all',SINCE:Date.now()-864e5,CONFIG:cfg(),STATE:{get:async k=>mem.get(k),put:async(k,v)=>mem.set(k,v),delete:async k=>mem.delete(k)}});
     $('pv').textContent=r.out.length?r.out.join('\n'):'지금은 조건에 맞는 알림이 없어요.';
     $('pvs').textContent=`${new Date().toLocaleTimeString('ko-KR')} 기준 ${r.count}건`+(r.errs.length?` · 오류: ${r.errs.join(', ')}`:'');

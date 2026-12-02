@@ -111,7 +111,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-snap:)/;
 function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
@@ -129,7 +129,7 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();co
     catch(e){q('[data-msg]').textContent='코드가 올바르지 않아요. OD1:로 시작하는 코드 전체를 붙여넣어 주세요.'}};
   function confirmApply(n){const b=q('[data-apply]');if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=`덮어쓰기 확인 (${n}항목) · 한 번 더 누르세요`;q('[data-msg]').textContent='이 기기의 관심 코인·지갑·설정이 붙여넣은 내용으로 바뀌어요.';return false}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
-const NAV=[['시장',[['./','급등 준비'],['./cand.html','오늘의 후보'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./study.html','작업 신호 연구']]],
+const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./ready.html','급등 준비'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./study.html','작업 신호 연구']]],
   ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./monitor.html','모니터']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
@@ -158,7 +158,8 @@ const SRC_L={
   lwc:['TradingView Lightweight Charts','https://github.com/tradingview/lightweight-charts']};
 const GATE_FB='바이낸스 선물에 없는 코인만 Gate.io 선물 contract_stats·candlesticks로 대신';
 const SRC_P={
-  './':[['bybit','종목·가격·24시간 변동·펀딩비(tickers), 미결제약정 변화(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','CVD와 청산 추정용 1시간 봉·시장가 매수 금액(fapi/v1/klines), 미결제약정 기록(futures/data/openInterestHist, Bybit와 합산)'],['gate',GATE_FB]],
+  './ready.html':[['bybit','종목·가격·24시간 변동·펀딩비(tickers), 미결제약정 변화(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','CVD와 청산 추정용 1시간 봉·시장가 매수 금액(fapi/v1/klines), 미결제약정 기록(futures/data/openInterestHist, Bybit와 합산)'],['gate',GATE_FB]],
+  './':[['binF','오늘의 후보 요약과 관심 코인 판독: 24시간 시세, 1시간 봉 시장가 매수량, 미결제약정, 펀딩비, 롱숏 비율'],['binS','현물 1시간 봉 시장가 매수량']],
   './scan.html':[['bybit','종목·가격·거래량·펀딩비(tickers, kline), 미결제약정(open-interest)'],['binF','CVD용 1시간 봉 시장가 매수량(klines)'],['gate',GATE_FB]],
   './pump.html':[['bybit','종목·가격(tickers), 1시간 봉 240개(kline), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','CVD·청산 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산), 큰손 평단용 상위 트레이더 포지션 비율·전체 계정 비율·미결제약정 기록·시장가 매수/매도 비율(futures/data)'],['gate',GATE_FB],['','확률·검증 통과 조합: 이 사이트 신호 검증 결과(기본값은 pump-default.json)']],
   './kimp.html':[['upbit','원화 시세·마켓 목록·입출금 상태'],['bithumb','원화 시세·입출금 상태'],['binS','해외 기준가(현물 ticker/price, 기본)'],['bybit','해외 기준가(선택 시)'],['okx','해외 기준가(선택 시)'],['gate','해외 기준가(선택 시), 입출금 상태(spot/currencies, 바이낸스는 개인 키 없이 입출금 상태를 안 줌)'],['fx','달러/원 환율']],
@@ -194,6 +195,34 @@ const SETUP={
   hotS:{n:'과열 주의 (현물 주도)',fam:'H',tone:'dn',d:'24시간 +5%↑ + 거래량 평소 5배↑ + 현물이 이끄는 매수',st:'과거 248건 · 3일 뒤 내린 비율 75% · 숏은 손절을 30%로 넓게 잡아야 +2.4%'},
   hot:{n:'과열 주의',fam:'H',tone:'dn',d:'24시간 +5%↑ + 거래량 평소 5배↑',st:'과거 763건 · 3일 뒤 중앙값 −5.4% · 다만 숏은 손절 15%면 +0.2%로 우위 없음 (일부가 2~5배로 튐)'}};
 const SETUP_AT='연구 2026-12-01 기준 (509종목, 90일, 수수료 0.15% 반영)';
+/* 연구 페이지를 돌릴 때마다 조합별 성적을 od-study-sum에 저장함. 있으면 그 값으로 글귀를 만들고, 성적이 무너졌으면(맞은 비율 55% 미만 또는 30건 미만) 약해졌다고 표시 */
+const studySum=()=>{try{const s=JSON.parse(localStorage.getItem('od-study-sum')||'null');return s&&s.sets?s:null}catch(e){return null}};
+function setupSt(k){const S=SETUP[k],ss=studySum(),x=ss&&ss.sets[k];if(!x||!x.n)return S.st;const p=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%',ok=Math.round(x.ok*100);
+  const weak=x.n<30||x.ok<.55?' · ⚠ 최근 연구에서는 성적이 약해요':'';
+  return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${p(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${p(x.med)} · 숏은 손절 15%면 ${p(x.a15)}, 30%면 ${p(x.a30)} (일부가 몇 배로 튀는 꼬리 위험)`)+weak}
+const setupAt=()=>{const ss=studySum();return ss?`연구 ${new Date(ss.at).toLocaleDateString('ko-KR')} 기준 (${ss.n}종목, ${ss.days}일, 수수료 0.15% 반영)`:SETUP_AT};
+/* ---- 후보 점검(오늘의 후보·홈 공용): 바이낸스 USDT 무기한 코인 전체 → 24시간 ±4% 넘게 움직인 것만 봉을 받아 조합 계산 ---- */
+async function candScan(onProg){const F='https://fapi.binance.com',H=3600e3;
+  const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
+  const [TK,PR,SP,COIN]=await Promise.all([fjson(`${F}/fapi/v1/ticker/24hr`),fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()),
+    /* 주식·원자재·지수 무기한은 빼고 코인만 (exchangeInfo의 underlyingType) */
+    memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null)]);
+  const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
+  const all=TK.filter(x=>/USDT$/.test(x.symbol)&&(!COIN||COIN.has(x.symbol))&&!/_/.test(x.symbol)&&!isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
+  const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4),R=[];let dn=0;
+  await pool(pick,8,async x=>{try{const sym=x.symbol,base=symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
+      const [K,S]=await Promise.all([fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(()=>null):null]);
+      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){}
+    dn++;onProg&&onProg(dn,pick.length)});
+  const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
+  const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
+  candRecord(R);return out}
+const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')||'null');return c&&Array.isArray(c.R)?c:null}catch(e){return null}};
+/* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
+const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
+function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
+    if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p});ch=true}
+  if(ch)try{localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}catch(e){}}
 /* 유통량(CoinGecko 시총 상위 1500). 하루 한 번만 받아 이 기기에 저장. cachedOnly면 저장본만 */
 async function circMap(cachedOnly){let c=null;try{c=JSON.parse(localStorage.getItem('od-circ')||'null')}catch(e){}
   if(c&&Date.now()-c.t<24*36e5)return c.m;if(cachedOnly)return c?c.m:null;
@@ -214,7 +243,7 @@ async function autoRead(base){const BS=await binSet(),sym=binSym(base+'USDT');if
   const M=setupCalc(K,Array.isArray(S)?S:null);if(!M)return{base,none:'봉 데이터가 모자라서 판독을 못 해요 (상장한 지 얼마 안 됐을 수 있어요).'};
   const pc=(v,d=1)=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(d)+'%',usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return s+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(0)+'K':a.toFixed(0))};
   const X=[],add=(tone,h,x)=>X.push({tone,h,x});
-  if(M.k){const s=SETUP[M.k];add(s.tone,`검증된 조합: ${s.n}`,`${s.d}. ${s.st}.`)}
+  if(M.k){const s=SETUP[M.k];add(s.tone,`검증된 조합: ${s.n}`,`${s.d}. ${setupSt(M.k)}.`)}
   add('', '움직임',`24시간 ${pc(M.r24)}${M.r7!=null?`, 7일 ${pc(M.r7)}`:''} · 선물 거래대금 ${usd(M.v24)}${M.vr!=null?` (평소 하루의 ${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배)`:''}`);
   if(M.sv>0){const r=M.v24/M.sv;add(r>=8?'warn':'','선물 vs 현물',`선물 거래대금이 현물의 ${r>=10?r.toFixed(0):r.toFixed(1)}배${r>=8?': 레버리지가 끌고 가는 움직임이에요. 현물 매집이 받치는 흐름이 아니에요':r<=3?': 현물 비중이 높은 편이에요':''}`)}
   else add('','선물 vs 현물','바이낸스 현물에 없어서 현물 쪽은 못 봐요');
@@ -234,7 +263,18 @@ async function autoRead(base){const BS=await binSet(),sym=binSym(base+'USDT');if
 function readHTML(R){if(!R)return'';if(R.none)return`<div class="od-read"><div class="od-rh"><b>자동 판독</b></div><p class="od-rn">${esc(R.none)}</p></div>`;
   return`<div class="od-read"><div class="od-rh"><b>자동 판독</b><span>바이낸스 선물·현물 최근 24시간 · ${new Date(R.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</span><a href="./cvd.html#${encodeURIComponent(R.base)}">금액별 CVD →</a></div>
   ${R.lines.map(l=>`<div class="od-rl ${l.tone}"><span>${esc(l.h)}</span><span>${esc(l.x)}</span></div>`).join('')}
-  <p class="od-rn">데이터를 규칙으로 읽은 문장이에요. 매수·매도 권유가 아니고, 지정가 주문은 직접 보이지 않아 '~일 수 있어요'는 추정이에요.${R.M.k?' '+esc(SETUP_AT)+'.':''}</p></div>`}
+  <p class="od-rn">데이터를 규칙으로 읽은 문장이에요. 매수·매도 권유가 아니고, 지정가 주문은 직접 보이지 않아 '~일 수 있어요'는 추정이에요.${R.M.k?' '+esc(setupAt())+'.':''}</p></div>`}
+/* ---- 미검증 선별 화면 안내: 연구에서 방향 우위가 확인 안 된 조건을 쓰는 화면 위에 한 줄 ---- */
+const UNVER={'./ready.html':1,'./scan.html':1,'./pump.html':1};
+function unverNote(here){if(!UNVER[here]||document.getElementById('od-unv'))return;const h=document.querySelector('header.band');if(!h)return;const p=document.createElement('p');p.id='od-unv';p.className='od-unv';
+  p.innerHTML='참고용 화면이에요. 여기 조건들은 연구에서 "곧 크게 움직인다"까지만 맞았고 방향은 못 가렸어요. 과거 성적이 확인된 조합은 <a href="./cand.html">오늘의 후보</a>에서 봐요.';h.appendChild(p)}
+/* ---- 느린 화면: 지난 결과를 먼저 보여주고 새 결과가 오면 바꿈. 결과가 그려질 때마다 그 칸의 HTML을 이 기기에 저장(24시간) ---- */
+const SNAP={'./ready.html':'#rows','./pump.html':'#rows','./liqmap.html':'#cards'};
+function snapInit(here){const sel=SNAP[here],el=sel&&document.querySelector(sel);if(!el)return;const K='od-snap:'+here;let shown=null,note=null,tm=0;
+  try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&c.h&&Date.now()-c.t<24*36e5&&el.children.length<=1){el.innerHTML=c.h;shown=el.innerHTML;el.classList.add('od-old');window.__snap=1;
+      note=document.createElement('p');note.className='od-oldn';note.textContent=`지난 결과(${new Date(c.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})})를 먼저 보여주는 중이에요. 새로 받는 대로 바뀌어요.`;(el.closest('.tbl')||el).before(note)}}catch(e){}
+  const save=()=>{if(shown!=null||el.children.length<2)return;const g=document.getElementById('go');if(g&&g.disabled){tm=setTimeout(save,3000);return}const h=el.innerHTML;if(h.length<6e5)try{localStorage.setItem(K,JSON.stringify({t:Date.now(),h}))}catch(e){}};
+  new MutationObserver(()=>{if(shown!=null&&el.innerHTML!==shown){shown=null;window.__snap=0;el.classList.remove('od-old');note&&note.remove()}clearTimeout(tm);tm=setTimeout(save,3000)}).observe(el,{childList:true})}
 /* ---- 페이지별 업데이트 목록: 맨 아래 '데이터 출처' 위에 접이식으로. changes.json에서 p가 이 페이지인 것만 (홈은 위쪽 '최근 업데이트'가 따로 있어서 뺌) ---- */
 async function pageUpd(here){if(here==='./'||here==='./changes.html'||document.getElementById('od-pupd'))return;const pg=here.replace('./','');
   try{const L=(await (await fetch('./changes.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'})).json()).filter(x=>x.p===pg);if(!L.length)return;
@@ -252,7 +292,7 @@ function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dat
   const bb=document.createElement('div');bb.className='od-bb';
   bb.innerHTML=NAV.map((g,i)=>`<a href="${g[1][0][0]}"${i===gi?' aria-current="true"':''}>${g[0]}</a>`).join('')+'<a href="#" data-srch>검색</a>';
   document.body.appendChild(bb);bb.querySelector('[data-srch]').onclick=e=>{e.preventDefault();openSearch()};
-  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);if(here==='./')homeUpd();pageUpd(here);
+  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);if(here==='./')homeUpd();pageUpd(here);unverNote(here);snapInit(here);
   mood()}
 /* ---- 단락 설명: 각 페이지의 소제목(h2) 아래에 "이 칸은 무엇을 보는 곳인지" 한 줄을 붙임.
    페이지 HTML은 그대로 두고 여기 표만 고치면 됨. 키는 소제목 앞부분(그 글자로 시작하면 맞음) ---- */
@@ -315,13 +355,13 @@ function tableCSV(tb,name){const rows=[...tb.querySelectorAll('tr')].filter(r=>r
   const csv=rows.map(r=>[...r.children].map(c=>q(cell(c))).join(',')).join('\r\n');
   const d=new Date(),p=n=>String(n).padStart(2,'0');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
   a.download=`${name}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const CSVP={'':['.tbl','급등준비'],'index.html':['.tbl','급등준비'],'scan.html':['.tbl','스캐너'],'pump.html':['#rows','세력의심'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
+const CSVP={'ready.html':['.tbl','급등준비'],'cand.html':['.logs','후보기록'],'study.html':['.res','작업신호연구'],'scan.html':['.tbl','스캐너'],'pump.html':['#rows','세력의심'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
 function csvButtons(){const pg=location.pathname.split('/').pop(),c=CSVP[pg];if(!c)return;const el=document.querySelector(c[0]);if(!el)return;const box=el.closest('.tbl')||el.closest('table')?.parentElement;if(!box||box.previousElementSibling?.classList?.contains('od-csv'))return;
   const w=document.createElement('div');w.className='od-csv';w.style.cssText='display:flex;justify-content:flex-end;margin:6px 0';w.innerHTML='<button type="button" class="ghost" style="min-height:30px;padding:0 10px;font-size:13px" title="지금 보이는 표를 CSV 파일로 저장">CSV 저장</button>';
   w.firstChild.onclick=()=>{const t=box.querySelector('table');if(t)tableCSV(t,c[1])};box.parentNode.insertBefore(w,box)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',csvButtons);else setTimeout(csvButtons,0);
 /* PC 단축키: 숫자 = 페이지 이동, W = 관심 추가/해제, ? = 단축키 목록 */
-const KEYS=[['1','./','급등 준비'],['2','./scan.html','스캐너'],['3','./pump.html','세력 의심'],['4','./coin.html','코인 분석'],['5','./view.html','한눈에'],['6','./watch.html','호가 감시'],['7','./liq.html','실시간 청산'],['8','./liqmap.html','청산 압력'],['9','./monitor.html','모니터'],['0','./fav.html','★ 관심']];
+const KEYS=[['1','./','홈'],['2','./cand.html','오늘의 후보'],['3','./ready.html','급등 준비'],['4','./coin.html','코인 분석'],['5','./view.html','한눈에'],['6','./watch.html','호가 감시'],['7','./liq.html','실시간 청산'],['8','./liqmap.html','청산 압력'],['9','./monitor.html','모니터'],['0','./fav.html','★ 관심']];
 function keyHelp(){let el=document.getElementById('od-keys');if(el){el.remove();return}el=document.createElement('div');el.id='od-keys';
   el.style.cssText='position:fixed;right:20px;bottom:20px;z-index:60;background:var(--bg);color:var(--ink);border:1px solid var(--ink);padding:14px 18px;font-size:14px;line-height:1.9;box-shadow:0 8px 30px rgba(0,0,0,.25)';
   el.innerHTML='<b>단축키</b><br>'+[['/','코인 검색'],...KEYS.map(k=>[k[0],k[2]]),['W','지금 코인 관심 추가/해제'],['?','이 창 열기/닫기'],['Esc','닫기']].map(([k,l])=>`<kbd style="font-family:var(--mono);border:1px solid var(--line);padding:0 6px;margin-right:8px;display:inline-block;min-width:22px;text-align:center">${k}</kbd>${l}`).join('<br>');
@@ -825,5 +865,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

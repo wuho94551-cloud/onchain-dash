@@ -44,7 +44,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .logs td.ok{color:var(--up)}.logs td.no{color:var(--dn)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=29">
+<link rel="stylesheet" href="./theme.css?v=30">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -65,11 +65,11 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li><b>반등 후보</b>: 24시간 −5% 넘게 빠지면서 거래량이 평소 3배 넘게 터지고, 현물에서도 던지는 중일 때. 연구에서 유일하게 진입 규칙을 붙여도 우위가 남은 조합이에요.</li>
     <li><b>과열 주의</b>: 24시간 +5% 넘게 오르면서 거래량이 평소 5배 넘게 터졌을 때. 3일 뒤 되돌림이 우세했지만 일부가 몇 배로 튀어서 숏은 위험해요. 새로 따라 사지 말라는 경고로 쓰는 게 맞아요.</li>
     <li>거래량 배수는 최근 24시간 선물 거래대금 ÷ 그 앞 7일 하루 평균이에요. 현물 순매수는 바이낸스 현물 시장가 매수 − 매도를 현물 거래대금으로 나눈 값이에요.</li>
-    <li>성적 글귀는 2026-12-01에 509종목 90일을 돌린 값이에요. 그 기간은 대부분 하락장이었고, 반등 조합은 119건이라 표본이 크지 않아요. 연구는 Bybit 가격·거래대금으로 했고 이 화면은 바이낸스 기준이라 조금 다를 수 있어요.</li>
+    <li>성적 글귀는 이 기기에서 연구 페이지를 마지막으로 돌린 결과예요(돌린 적 없으면 2026-12-01 값). 연구를 다시 돌리면 여기 숫자도 바뀌고, 성적이 무너진 조합에는 ⚠ 표시가 붙어요. 기간이 하락장에 치우쳐 있을 수 있고 반등 조합은 표본이 크지 않아요. 연구는 Bybit 가격·거래대금으로 했고 이 화면은 바이낸스 기준이라 조금 다를 수 있어요.</li>
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=37"></script>
+<script src="./common.js?v=38"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,11 +77,7 @@ const H=3600e3,F='https://fapi.binance.com',LS={get:(k,d)=>{try{return JSON.pars
 const pc=(v,d=1)=>v==null||!isFinite(v)?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(d)+'%',cls=v=>v==null?'':v>=0?'up':'dn';
 const usd=v=>{const a=Math.abs(v);return'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':(a/1e3).toFixed(0)+'K')};
 const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
-let busy=false,LOG=LS.get('od-cand-log',[]);
-/* 후보 기록: {b 코인,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
-function record(rows){const now=Date.now();let ch=false;for(const r of rows){if(!r.M.k||r.M.k==='vol')continue;const fam=OD.SETUP[r.M.k].fam;
-    if(LOG.some(x=>x.b===r.base&&OD.SETUP[x.k]?.fam===fam&&now-x.t<72*H))continue;LOG.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p});ch=true}
-  if(ch){LOG=LOG.slice(0,400);LS.set('od-cand-log',LOG)}}
+let busy=false,LOG=OD.candLog();
 /* 결과 채우기: 뜬 뒤 24시간·72시간 지난 것만 바이낸스 1시간 봉으로 */
 async function fill(){const now=Date.now(),need=LOG.filter(x=>(x.o1==null&&now-x.t>25*H)||(x.o3==null&&now-x.t>73*H)).slice(0,40);
   await pool(need,4,async x=>{try{const K=await OD.fjson(`${F}/fapi/v1/klines?symbol=${x.s}&interval=1h&startTime=${Math.floor(x.t/H)*H}&limit=74`);if(!Array.isArray(K)||!K.length)return;
@@ -98,34 +94,21 @@ function draw(R,info){const G=[['bounce','up'],['bounceW','up'],['hotS','dn'],['
     <td class="l"><a class="wdl" href="./cvd.html#${encodeURIComponent(r.base)}">CVD</a> <a class="wdl" href="./coin.html#${encodeURIComponent(r.base)}!wd">출금</a></td></tr>`};
   const head='<thead><tr><th class="l">코인</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th>거래대금</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="선물 시장가 순매수 ÷ 선물 거래대금">선물 순매수</th><th title="선물 거래대금 ÷ 현물 거래대금. 크면 레버리지가 끌고 가는 움직임">선물÷현물</th><th>펀딩</th><th title="미결제약정 수량 ÷ 유통량">OI÷유통량</th><th class="l">더 보기</th></tr></thead>';
   let h='';for(const [k,tone] of G){const S=OD.SETUP[k],L=R.filter(r=>r.M.k===k).sort((a,b)=>b.M.vr-a.M.vr);
-    h+=`<div class="grp ${tone}"><h2>${esc(S.n)} <small>${L.length}개</small></h2><p class="ev"><b>조건</b> ${esc(S.d)} · <b>과거 성적</b> ${esc(S.st)}</p>${L.length?`<div class="tbl"><table>${head}<tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="none">지금 해당하는 코인이 없어요.</p>'}</div>`}
+    h+=`<div class="grp ${tone}"><h2>${esc(S.n)} <small>${L.length}개</small></h2><p class="ev"><b>조건</b> ${esc(S.d)} · <b>과거 성적</b> ${esc(OD.setupSt(k))}</p>${L.length?`<div class="tbl"><table>${head}<tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="none">지금 해당하는 코인이 없어요.</p>'}</div>`}
   const V=R.filter(r=>r.M.k==='vol').sort((a,b)=>b.M.vr-a.M.vr).slice(0,25);
   h+=`<div class="grp nu"><h2>거래량만 터진 코인 <small>${V.length}개</small></h2><p class="ev">24시간 ±4% 넘게 움직이고 거래량이 평소 3배 넘게 터졌지만 위 조합에는 안 들어가요. 연구에서 이 상태만으로는 방향 근거가 없었어요 (크게 움직일 가능성만 높음). 참고용이에요.</p>${V.length?`<div class="tbl"><table>${head}<tbody>${V.map(row).join('')}</tbody></table></div>`:'<p class="none">없어요.</p>'}</div>`;
-  h+=`<p class="sm" style="margin-top:10px">${esc(OD.SETUP_AT)} · 전체 ${info.all}종목 중 24시간 ±4% 넘게 움직인 ${info.chk}종목을 자세히 봤어요.</p>`;
+  h+=`<p class="sm" style="margin-top:10px">${esc(OD.setupAt())} · 전체 ${info.all}종목 중 24시간 ±4% 넘게 움직인 ${info.chk}종목을 자세히 봤어요.</p>`;
   $('#out').innerHTML=h}
 async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Date.now();
   try{$('#stat').textContent='시세 받는 중…';
-    const [TK,PR,SP,BS]=await Promise.all([OD.fjson(`${F}/fapi/v1/ticker/24hr`),OD.fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),OD.fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()),OD.binSet()]);
-    const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
-    /* 주식·원자재·지수 무기한은 빼고 코인만 (바이낸스 exchangeInfo의 underlyingType) */
-    const COIN=await OD.memo('bin-coin-set',6*36e5,async()=>(await OD.fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null);
-    const all=TK.filter(x=>/USDT$/.test(x.symbol)&&(!COIN||COIN.has(x.symbol))&&!/_/.test(x.symbol)&&!OD.isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
-    /* 1차: 24시간 ±4% 넘게 움직인 것만 봉을 받아 자세히 계산 (조합은 ±5%가 조건) */
-    const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4);const R=[];let dn=0;
-    await pool(pick,8,async x=>{try{const sym=x.symbol,base=OD.symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
-        const [K,S]=await Promise.all([OD.fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?OD.fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(()=>null):null]);
-        const M=OD.setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){}
-      dn++;$('#bar').style.width=(dn/pick.length*90)+'%';$('#stat').textContent=`자세히 보는 중… ${dn}/${pick.length}`});
-    /* 후보만 미결제약정 ÷ 유통량 */
-    const CM=await OD.circMap(true);const C=R.filter(r=>r.M.k!=='vol');
-    if(CM)await pool(C,6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await OD.fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(OD.symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
-    draw(R,{all:all.length,chk:pick.length});record(R);$('#bar').style.width='100%';
+    const C=await OD.candScan((d,n)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=`자세히 보는 중… ${d}/${n}`});
+    draw(C.R,{all:C.all,chk:C.chk});LOG=OD.candLog();$('#bar').style.width='100%';const CM=C.circ;
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${Math.round((Date.now()-t0)/1000)}초 · 15분마다 다시 봐요`;
     await fill();drawLog();
     if(!CM)OD.circMap().then(m=>{if(m)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
   }catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}
 $('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);delete b.dataset.sure;b.textContent='기록 지우기';drawLog()};
-drawLog();run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
+drawLog();{const L=OD.candLast();if(L){draw(L.R,{all:L.all,chk:L.chk});$('#stat').textContent='지난 결과를 먼저 보여주는 중…'}}run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
 }
 </script>
 </body>
