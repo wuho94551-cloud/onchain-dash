@@ -135,6 +135,16 @@ details li{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="wrapt"><table><thead><tr><th class="l">주문 크기</th><th><span class="hint" data-tip="c-sum">기간 순매수</span></th><th><span class="hint" data-tip="c-rec">최근 1/4 구간</span></th><th><span class="hint" data-tip="c-share">체결 비중</span></th><th>건수</th></tr></thead><tbody id="tb"></tbody></table></div>
 </div>
   <details>
+    <summary>읽는 법 (헷갈리기 쉬운 것)</summary>
+    <ul>
+      <li>CVD는 시장가로 들이댄 쪽만 세요. 숏을 새로 잡으면 시장가 매도라 선이 내려가요. 선이 오르는 건 새 롱 진입이거나 숏 정리(숏 커버)예요. 둘은 미결제약정과 같이 봐야 구분돼요: CVD↑ + 미결제약정↑ = 새 롱, CVD↑ + 미결제약정↓ = 숏 커버.</li>
+      <li>물량을 넘기는 쪽은 보통 지정가로 걸어둬요. 개인이 시장가로 사면 '작은 주문 매수'로만 찍히고 큰 주문 선은 그대로예요. 그래서 큰 주문 선이 평평하다고 아직 안 넘겼다고 볼 수는 없어요. 큰 주문 선 평평 + 작은 주문 선만 오름 + 가격은 못 오름은 지정가로 넘길 때 자주 나오는 모양이에요.</li>
+      <li>순매수는 매수와 매도의 차이예요. 차이가 작아도 양쪽 거래가 컸을 수 있으니 체결 비중·건수도 같이 보세요.</li>
+      <li>토큰 보유자가 넘기는 건 현물에서 일어나요. 선물로 본 뒤 현물로 바꿔 같이 보세요. 선물 거래대금이 현물보다 훨씬 크면 레버리지가 끌고 간 움직임이에요.</li>
+      <li>실제 사례는 <a href="./notes.html">분석 노트</a>에 남겨 둬요.</li>
+    </ul>
+  </details>
+  <details>
     <summary>계산 방법</summary>
     <ul>
       <li>같은 시각에 같은 방향으로 여러 가격에 걸쳐 체결된 건은 한 주문이 호가를 쓸고 간 것으로 보고 합쳐서 크기를 매겨요.</li>
@@ -148,7 +158,7 @@ details li{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 <div id="bub" role="tooltip"></div>
-<script src="./common.js?v=35"></script>
+<script src="./common.js?v=36"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

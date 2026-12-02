@@ -133,7 +133,7 @@ const NAV=[['시장',[['./','급등 준비'],['./scan.html','스캐너'],['./pum
   ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./monitor.html','모니터']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
-  ['기록',[['./journal.html','매매 일지'],['./changes.html','업데이트 내역']]]];
+  ['기록',[['./journal.html','매매 일지'],['./notes.html','분석 노트'],['./changes.html','업데이트 내역']]]];
 /* ---- 페이지마다 데이터 출처: 맨 아래 접이식 상자 ---- */
 const SRC_L={
   bybit:['Bybit 공개 시장 API','https://bybit-exchange.github.io/docs/v5/intro'],
@@ -172,6 +172,7 @@ const SRC_P={
   './liqmap.html':[['bybit','종목·가격·펀딩비(tickers), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','청산 구간 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산)'],['okx','실제 청산 금액(점화 경보, liquidation-orders 최근 약 24시간)'],['gate',GATE_FB]],
   './unlock.html':[['llama','언락 일정·물량(emissionsIndex)'],['bybit','가격(tickers)']],
   './wallet.html':[['bs','체인별 지갑 잔고·거래 내역(각 체인 blockscout.com)']],
+  './notes.html':[['binF','기록 당시 바이낸스 선물·현물 체결(CVD 페이지), 일봉, 미결제약정, 펀딩비. 숫자는 기록 시각 기준']],
   './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
   './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
@@ -183,6 +184,12 @@ function buildSrc(here){if(document.getElementById('od-src'))return;const P=SRC_
   const f=document.createElement('footer');f.id='od-src';f.className='od-src';
   f.innerHTML=`<details><summary>데이터 출처</summary><ul>${P.map(li).join('')}</ul><p>모든 페이지 공통</p><ul>${SRC_ALL.map(li).join('')}</ul><p>모두 무료 공개 데이터예요. 거래소마다 집계 방식이 달라 값이 조금씩 다를 수 있고, 추정이라고 적힌 값은 이 사이트가 계산한 값이에요.</p></details>`;
   const bb=document.querySelector('.od-bb');if(bb)document.body.insertBefore(f,bb);else document.body.appendChild(f)}
+/* ---- 페이지별 업데이트 목록: 맨 아래 '데이터 출처' 위에 접이식으로. changes.json에서 p가 이 페이지인 것만 (홈은 위쪽 '최근 업데이트'가 따로 있어서 뺌) ---- */
+async function pageUpd(here){if(here==='./'||here==='./changes.html'||document.getElementById('od-pupd'))return;const pg=here.replace('./','');
+  try{const L=(await (await fetch('./changes.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'})).json()).filter(x=>x.p===pg);if(!L.length)return;
+    const f=document.createElement('footer');f.id='od-pupd';f.className='od-src';
+    f.innerHTML=`<details><summary>이 페이지 업데이트 내역 (${L.length})</summary><ul>${L.map(x=>`<li><span style="font-family:var(--mono)">${esc(x.d.slice(5).replace('-','.'))}</span> <b>${esc(x.k)}</b> ${esc(x.x)}</li>`).join('')}</ul><p><a href="./changes.html">사이트 전체 업데이트 내역 →</a></p></details>`;
+    const at=document.getElementById('od-src')||document.querySelector('.od-bb');if(at)document.body.insertBefore(f,at);else document.body.appendChild(f)}catch(e){}}
 function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dataset.built)return;nav.dataset.built=1;
   const f=(location.pathname.split('/').pop()||'index.html').toLowerCase(),here=f==='index.html'?'./':'./'+f;
   const gi=NAV.findIndex(g=>g[1].some(p=>p[0]===here));
@@ -194,7 +201,7 @@ function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dat
   const bb=document.createElement('div');bb.className='od-bb';
   bb.innerHTML=NAV.map((g,i)=>`<a href="${g[1][0][0]}"${i===gi?' aria-current="true"':''}>${g[0]}</a>`).join('')+'<a href="#" data-srch>검색</a>';
   document.body.appendChild(bb);bb.querySelector('[data-srch]').onclick=e=>{e.preventDefault();openSearch()};
-  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);if(here==='./')homeUpd();
+  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);if(here==='./')homeUpd();pageUpd(here);
   mood()}
 /* ---- 단락 설명: 각 페이지의 소제목(h2) 아래에 "이 칸은 무엇을 보는 곳인지" 한 줄을 붙임.
    페이지 HTML은 그대로 두고 여기 표만 고치면 됨. 키는 소제목 앞부분(그 글자로 시작하면 맞음) ---- */
