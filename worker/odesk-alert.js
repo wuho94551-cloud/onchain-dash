@@ -115,6 +115,17 @@ const symBase = s => String(s).replace(/USDT$/, '').replace(/^(1000000|10000|100
 const BIN_ALIAS = { PUMPFUNUSDT: 'PUMPUSDT' };
 const binSym = s => { if (BIN_ALIAS[s]) return BIN_ALIAS[s]; const k = symScale(s); return k > 1 ? k + symBase(s) + 'USDT' : String(s); };
 let GM = null, SRCS = {};
+/* ---- 신호 기록(siglog): 워커가 본 모든 신호를 시각·가격과 함께 KV에 남김. 사이트를 안 열어도 이력이 쌓이고, /siglog 로 가져감.
+   한 번 실행에 KV 쓰기는 한 번만(무료 플랜 하루 1,000회 제한). CONFIG에 log:false면 끔. 미리보기(DRY)에서는 안 적음 ---- */
+let EVQ = [];
+const LOG_MAX = 3000;
+const logEv = (ev) => { EVQ.push({ ...ev, t: Date.now() }); };
+const r2 = v => v == null || !isFinite(v) ? null : Math.round(v * 100) / 100;
+async function flushLog(env, cfg) {
+  const Q = EVQ; EVQ = []; if (!Q.length || !env.STATE || env.DRY || cfg.log === false) return 0;
+  const L = JSON.parse(await env.STATE.get('siglog') || '[]'); L.unshift(...Q.reverse());
+  await env.STATE.put('siglog', JSON.stringify(L.slice(0, LOG_MAX))); return Q.length;
+}
 async function flow(sym, sc, b, oiList) { const H = 3600e3;
   try { const K = await j(`https://fapi.binance.com/fapi/v1/klines?symbol=${binSym(sym)}&interval=1h&limit=48`); if (!Array.isArray(K) || K.length < 5) throw new Error('바이낸스 없음');
     const lr = await j(`https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=${sym}&period=1h&limit=50`).then(d => new Map((d.result?.list || []).map(x => [+x.timestamp, +x.sellRatio ? +x.buyRatio / +x.sellRatio : 1]))).catch(() => new Map());
@@ -147,12 +158,13 @@ async function checkSignals(env, cfg, out, errs) {
     const on = C.map((v, i) => v ? NM[i] : '').filter(Boolean).join(', ');
     if (!prev) {
       if (hits >= K) { out.push(`🚀 ${b} 급등 준비 ${hits}개 충족 (${on}) · ${fmt(p)} · 24h ${d.c24 >= 0 ? '+' : ''}${d.c24.toFixed(1)}% · OI ${d.doi != null ? (d.doi >= 0 ? '+' : '') + d.doi.toFixed(1) + '%' : '–'}`);
+        logEv({ k: 'ready', b, s: x.symbol, p, n: hits, c: C.map(v => v ? 1 : 0).join(''), r24: r2(d.c24), doi: r2(d.doi), fr: d.fr == null ? null : Math.round(d.fr * 1e4) / 1e4, pos: r2(d.pos) });
         if (env.STATE) await env.STATE.put(key, JSON.stringify({ p, at: now, c4: d.cvd4 > 0 }), { expirationTtl: (hold + 24) * 3600 }); }
     } else { const v = JSON.parse(prev), r = (p / v.p - 1) * 100, hrs = (now - v.at) / 36e5, rs = `${r >= 0 ? '+' : ''}${r.toFixed(1)}%`;
       let why = null;
       if (hits < Math.max(1, K - 1)) why = `충족 ${hits}개로 줄어듦`; else if (S.inv !== false && v.c4 && d.cvd4 != null && d.cvd4 < 0) why = '4시간 CVD 마이너스 전환';
-      if (why) { out.push(`⚠️ ${b} 신호 무효화: ${why} · 신호 뒤 ${rs} (${hrs.toFixed(0)}시간)`); if (env.STATE) await env.STATE.delete(key); }
-      else if (hrs >= hold) { out.push(`⏰ ${b} 신호 ${hold}시간 경과 · 신호 뒤 ${rs} · 정리 여부 확인`); if (env.STATE) await env.STATE.delete(key); } }
+      if (why) { out.push(`⚠️ ${b} 신호 무효화: ${why} · 신호 뒤 ${rs} (${hrs.toFixed(0)}시간)`); logEv({ k: 'ready-end', b, s: x.symbol, p, why: 'inv', r: r2(r), h: r2(hrs) }); if (env.STATE) await env.STATE.delete(key); }
+      else if (hrs >= hold) { out.push(`⏰ ${b} 신호 ${hold}시간 경과 · 신호 뒤 ${rs} · 정리 여부 확인`); logEv({ k: 'ready-end', b, s: x.symbol, p, why: 'hold', r: r2(r), h: r2(hrs) }); if (env.STATE) await env.STATE.delete(key); } }
   } catch (e) { errs.push(x.symbol + ' ' + e.message); } }));
 }
 
@@ -174,7 +186,29 @@ async function checkCand(env, cfg, out) {
     const sv = sum(S.map(k => +k[7])), scv = sv > 0 ? sum(S.map(k => 2 * +k[10] - +k[7])) / sv : null; if (scv == null || scv > -.02) continue;
     if (await once(env, 'cd:' + b, 72 * 60)) { /* 사이트를 안 열어도 기록이 쌓이게 KV에 남김. 사이트가 /candlog 로 가져가 3일 뒤 결과를 채움 */
       if (env.STATE && !env.DRY) { try { const G = JSON.parse(await env.STATE.get('candlog') || '[]'); G.unshift({ b, s: sym, k: 'bounce', t: Date.now(), p: +K.at(-1)[4] }); await env.STATE.put('candlog', JSON.stringify(G.slice(0, 300))); } catch (e) {} }
+      logEv({ k: 'bounce', b, s: sym, p: +K.at(-1)[4], r24: r2(r24 * 100), vr: r2(vr), scv: r2(scv * 100) });
       out.push(`🟢 반등 후보 ${b}: 24시간 ${(r24 * 100).toFixed(1)}% · 거래량 평소의 ${vr.toFixed(1)}배 · 현물 순매수 ${(scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 1년 265건 중 3일 뒤 오른 비율 55%, 거래당 +0.6%. BTC 하락기(30일 −10%↓)만 보면 71건 중 59%, +1.8%. 2026년 9~11월에만 잘 맞았으니 참고용이에요 (연구 2026-12-03). 매수 권유가 아니에요.`); }
+  } catch (e) {} }
+}
+/* ---- 거래량 급증 기록: 알림은 보내지 않고 기록만 함. 5분에 한 번, 24시간 ±5% 넘게 움직인 코인 중 거래대금 큰 5개의
+   거래량 배수(최근 24시간 ÷ 그 앞 7일 하루 평균)를 재서 3배 이상이면 적음. 같은 코인·같은 방향은 24시간에 한 번.
+   k: 'surge-up' / 'surge-dn'. 단타 구간(신호 뒤 몇 분~몇 시간) 검증에 쓰려는 이력. CONFIG에 log:false나 surge:false면 끔 ---- */
+async function checkSurge(env, cfg) {
+  if (cfg.log === false || cfg.surge === false || !env.STATE) return; if (env.DRY && !env.FORCE_SURGE) return;
+  if (!env.FORCE_SURGE && new Date().getUTCMinutes() % 5 !== 2) return; /* 반등 후보(15분 정각)와 겹치지 않게 */
+  const F = 'https://fapi.binance.com', sum = a => a.reduce((x, y) => x + y, 0);
+  const TK = await j(F + '/fapi/v1/ticker/24hr');
+  const pick = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && Math.abs(+x.priceChangePercent) >= 5 && +x.quoteVolume >= 3e6 && !isStable(x.symbol)).sort((a, b) => b.quoteVolume - a.quoteVolume);
+  let n = 0;
+  for (const x of pick) { if (n >= 5) break; try {
+    const sym = x.symbol, b = sym.replace(/USDT$/, '').replace(/^(1000000|10000|1000)/, ''), up = +x.priceChangePercent > 0, key = 'sg2:' + b + (up ? ':u' : ':d');
+    const seen = await env.STATE.get('c:' + key); if (seen && Date.now() - +seen < 24 * 36e5) continue; /* 이미 적은 코인은 봉을 다시 받지 않음 */
+    n++; const K = await j(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`); if (!Array.isArray(K) || K.length < 100) continue;
+    const L = K.slice(-24), P = K.slice(-192, -24), v24 = sum(L.map(k => +k[7])), vr = v24 / (sum(P.map(k => +k[7])) / (P.length / 24)), r24 = +K.at(-1)[4] / +K.at(-25)[4] - 1;
+    if (!(Math.abs(r24) >= .05 && vr >= 3)) continue;
+    const tb = sum(L.map(k => +k[10])), cvd = v24 > 0 ? (2 * tb - v24) / v24 : null, v1 = +K.at(-1)[7], vh = v24 / 24;
+    if (!env.DRY) await once(env, key, 24 * 60);
+    logEv({ k: up ? 'surge-up' : 'surge-dn', b, s: sym, p: +x.lastPrice, r24: r2(r24 * 100), vr: r2(vr), cvd: r2(cvd == null ? null : cvd * 100), v24: Math.round(v24), v1r: r2(vh > 0 ? v1 / vh : null) });
   } catch (e) {} }
 }
 async function checkLines(env, cfg, out) {
@@ -207,9 +241,11 @@ async function checkWeekly(env, cfg, out) {
 
 async function run(env) {
   const cfg = typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); const out = [], errs = []; SRCS = {};
-  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkCand, checkLines, checkWeekly]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  EVQ = [];
+  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkCand, checkLines, checkWeekly, checkSurge]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  const ev = EVQ.slice(); let logged = 0; try { logged = await flushLog(env, cfg); } catch (e) { errs.push('siglog ' + e.message); }
   if (out.length && !env.DRY) await tg(env, cfg, out.join('\n'));
-  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS };
+  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev };
 }
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-key' };
@@ -233,6 +269,11 @@ export default {
       if (u.pathname === '/candlog') { /* 읽기 전용: 워커가 남긴 반등 후보 기록 */
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
         return jsn(env.STATE ? JSON.parse(await env.STATE.get('candlog') || '[]') : []);
+      }
+      if (u.pathname === '/siglog') { /* 읽기 전용: 워커가 남긴 신호 기록. ?since=밀리초 를 붙이면 그 뒤 것만. 새 것부터 최대 3,000건 */
+        if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
+        const since = +u.searchParams.get('since') || 0, L = env.STATE ? JSON.parse(await env.STATE.get('siglog') || '[]') : [];
+        return jsn(since ? L.filter(e => e.t > since) : L);
       }
       if (u.pathname === '/weekly') { const out = []; await checkWeekly({ ...env, FORCE_WEEKLY: true }, cfg, out); if (out.length) await tg(env, cfg, out.join('\n')); return txt(out.join('\n') || '보낼 내용이 없어요'); }
       if (u.pathname === '/test') { await tg(env, cfg, '✅ 온체인 데스크 알림 연결됐어요.'); return txt('텔레그램으로 테스트 메시지를 보냈어요.'); }
