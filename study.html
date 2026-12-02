@@ -80,7 +80,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
   <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th><th title="신호 때 24시간 바이낸스 현물 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="미결제약정 수량 ÷ 유통량(CoinGecko)">OI ÷ 유통량</th><th class="l" title="24시간 동안 상위 트레이더 롱숏 비율과 전체 계정 롱숏 비율 변화">큰손 vs 전체</th></tr></thead><tbody id="rec"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
 </section>
-<script src="./common.js?v=41"></script>
+<script src="./common.js?v=42"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -201,7 +201,10 @@ function renderReg(EV,BL,from,to){const bs={};for(const [g] of RG){const L=BL.fi
   let h='';for(const [k,[fn,d,nm]] of Object.entries(SETDEF)){const L=EV.filter(e=>e.f&&fn(e));h+=`<tr class="grp"><td colspan="8">${esc(nm)} <span class="sm">${d>0?'맞음 = 3일 뒤 오름':'맞음 = 3일 뒤 내림'}</span></td></tr>`;
     for(const [g,gn,gs] of [['all','전체',''],...RG]){const s=setStat(g==='all'?L:L.filter(e=>e.rg===g),d),b=g==='all'?null:bs[g];
       if(s.n<20){h+=`<tr class="mu"><td class="l">${g==='all'?'<b>전체</b>':'└ '+esc(gn)} <span class="sm">${esc(gs)}</span></td><td>${s.n}</td><td colspan="6" class="l sm">사례가 적어요 (20건 미만)</td></tr>`;continue}
-      h+=`<tr><td class="l">${g==='all'?'<b>전체</b>':'└ '+esc(gn)} <span class="sm">${esc(gs)}</span></td><td>${s.n.toLocaleString()}</td><td class="${s.ok>=.6?'g':s.ok<.5?'r':''}">${pp(s.ok)}</td><td>${pc(s.med)}</td><td>${b?pc(b.med)+` <span class="sm">오름 ${pp(b.up)}</span>`:'–'}</td><td class="${s.a15>0.005?'g':s.a15<0?'r':''}">${pc(s.a15,2)}</td><td class="${s.a30>0.005?'g':s.a30<0?'r':''}">${pc(s.a30,2)}</td><td class="l sm">${b&&d>0&&s.ok-b.up<.05?'평소와 차이 없음':b&&d<0&&s.ok-(1-b.up)<.05?'평소와 차이 없음':''}</td></tr>`}}
+      h+=`<tr><td class="l">${g==='all'?'<b>전체</b>':'└ '+esc(gn)} <span class="sm">${esc(gs)}</span></td><td>${s.n.toLocaleString()}</td><td class="${s.ok>=.6?'g':s.ok<.5?'r':''}">${pp(s.ok)}</td><td>${pc(s.med)}</td><td>${b?pc(b.med)+` <span class="sm">오름 ${pp(b.up)}</span>`:'–'}</td><td class="${s.a15>0.005?'g':s.a15<0?'r':''}">${pc(s.a15,2)}</td><td class="${s.a30>0.005?'g':s.a30<0?'r':''}">${pc(s.a30,2)}</td><td class="l sm">${b&&d>0&&s.ok-b.up<.05?'평소와 차이 없음':b&&d<0&&s.ok-(1-b.up)<.05?'평소와 차이 없음':''}</td></tr>`}
+    /* 달마다 맞은 비율: 몇 달에만 몰려 있으면 그 시기 덕일 가능성이 커요 */
+    const bm={};for(const e of L){const m=new Date(e.t).toISOString().slice(2,7);(bm[m]=bm[m]||[]).push(d*e.f.r72>0?1:0)}
+    h+=`<tr><td colspan="8" class="l sm">달마다 맞은 비율(건수): ${Object.entries(bm).sort().map(([m,a])=>{const r=a.reduce((x,y)=>x+y,0)/a.length;return`${m.replace('-','.')} <b class="${a.length<5?'':r>=.6?'up':r<.5?'dn':''}">${Math.round(r*100)}%</b>(${a.length})`}).join(' · ')}</td></tr>`}
   $('#regt').innerHTML=h;$('#regn').textContent=`이 기간 ${dc.u+dc.f+dc.d}일 중 상승기 ${dc.u}일 · 횡보기 ${dc.f}일 · 하락기 ${dc.d}일.`}
 function saveSum(EV,n,days){const sets={};
   for(const [k,[fn,d]] of Object.entries(SETDEF)){const L=EV.filter(e=>e.f&&fn(e));sets[k]=setStat(L,d);sets[k].reg={};for(const [g] of RG)sets[k].reg[g]=setStat(L.filter(e=>e.rg===g),d)}

@@ -158,7 +158,7 @@ async function checkSignals(env, cfg, out, errs) {
 
 
 /* ---- 가격 알림선: 사이트에서 /lines 로 올린 가격에 닿으면 한 번 알리고 지움 ---- */
-/* 반등 후보: 연구에서 진입 규칙을 붙여도 우위가 남은 조합 (24시간 −5%↓ + 거래량 평소 3배↑ + 바이낸스 현물 매도 우위).
+/* 반등 후보: 연구에서 90일 연구에서는 우위가 있었지만 1년으로 늘리자 약해진 조합 (24시간 −5%↓ + 거래량 평소 3배↑ + 바이낸스 현물 매도 우위).
    15분에 한 번, 많이 빠진 코인 중 거래대금 큰 8개만 확인(요청 수 아끼기). 같은 코인은 3일에 한 번. CONFIG에 cand:false면 끔 */
 async function checkCand(env, cfg, out) {
   if (cfg.cand === false) return; if (!env.FORCE_CAND && new Date().getUTCMinutes() % 15 !== 0) return;
@@ -174,7 +174,7 @@ async function checkCand(env, cfg, out) {
     const sv = sum(S.map(k => +k[7])), scv = sv > 0 ? sum(S.map(k => 2 * +k[10] - +k[7])) / sv : null; if (scv == null || scv > -.02) continue;
     if (await once(env, 'cd:' + b, 72 * 60)) { /* 사이트를 안 열어도 기록이 쌓이게 KV에 남김. 사이트가 /candlog 로 가져가 3일 뒤 결과를 채움 */
       if (env.STATE && !env.DRY) { try { const G = JSON.parse(await env.STATE.get('candlog') || '[]'); G.unshift({ b, s: sym, k: 'bounce', t: Date.now(), p: +K.at(-1)[4] }); await env.STATE.put('candlog', JSON.stringify(G.slice(0, 300))); } catch (e) {} }
-      out.push(`🟢 반등 후보 ${b}: 24시간 ${(r24 * 100).toFixed(1)}% · 거래량 평소의 ${vr.toFixed(1)}배 · 현물 순매수 ${(scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 122건 중 3일 뒤 오른 비율 75%, 손절 15% 기준 거래당 +3.5% (연구 2026-12-03, 하락장 90일). 매수 권유가 아니에요.`); }
+      out.push(`🟢 반등 후보 ${b}: 24시간 ${(r24 * 100).toFixed(1)}% · 거래량 평소의 ${vr.toFixed(1)}배 · 현물 순매수 ${(scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 1년 265건 중 3일 뒤 오른 비율 55%, 거래당 +0.6%. BTC 하락기(30일 −10%↓)만 보면 71건 중 59%, +1.8%. 2026년 9~11월에만 잘 맞았으니 참고용이에요 (연구 2026-12-03). 매수 권유가 아니에요.`); }
   } catch (e) {} }
 }
 async function checkLines(env, cfg, out) {

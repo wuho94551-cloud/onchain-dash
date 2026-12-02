@@ -62,14 +62,14 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="tbl"><table class="logs"><thead><tr><th class="l">뜬 시각</th><th class="l">코인</th><th class="l">조합</th><th>그때 가격</th><th>1일 뒤</th><th>3일 뒤</th><th>3일 안 최고</th><th>3일 안 최저</th><th class="l">맞았나</th></tr></thead><tbody id="log"><tr><td colspan="9" class="l">아직 기록이 없어요.</td></tr></tbody></table></div>
   <p class="sub"><button type="button" class="ghost" id="clr" style="min-height:32px;font-size:13px">기록 지우기</button></p>
   <details><summary>읽는 법과 한계</summary><ul>
-    <li><b>반등 후보</b>: 24시간 −5% 넘게 빠지면서 거래량이 평소 3배 넘게 터지고, 현물에서도 던지는 중일 때. 연구에서 유일하게 진입 규칙을 붙여도 우위가 남은 조합이에요.</li>
+    <li><b>반등 후보</b>: 24시간 −5% 넘게 빠지면서 거래량이 평소 3배 넘게 터지고, 현물에서도 던지는 중일 때. 90일 연구에서는 75%가 올랐지만 1년으로 늘리자 55%였어요. 2026년 9~11월에만 잘 맞은 조합이라 참고용으로만 보세요.</li>
     <li><b>과열 주의</b>: 24시간 +5% 넘게 오르면서 거래량이 평소 5배 넘게 터졌을 때. 3일 뒤 되돌림이 우세했지만 일부가 몇 배로 튀어서 숏은 위험해요. 새로 따라 사지 말라는 경고로 쓰는 게 맞아요.</li>
     <li>거래량 배수는 최근 24시간 선물 거래대금 ÷ 그 앞 7일 하루 평균이에요. 현물 순매수는 바이낸스 현물 시장가 매수 − 매도를 현물 거래대금으로 나눈 값이에요.</li>
     <li>성적 글귀는 이 기기에서 연구 페이지를 마지막으로 돌린 결과예요(돌린 적 없으면 2026-12-01 값). 연구를 다시 돌리면 여기 숫자도 바뀌고, 성적이 무너진 조합에는 ⚠ 표시가 붙어요. 기간이 하락장에 치우쳐 있을 수 있고 반등 조합은 표본이 크지 않아요. 연구는 Bybit 가격·거래대금으로 했고 이 화면은 바이낸스 기준이라 조금 다를 수 있어요.</li>
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=41"></script>
+<script src="./common.js?v=42"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
