@@ -253,7 +253,7 @@ async function autoRead(base){const BS=await binSet(),sym=binSym(base+'USDT');if
     add(t[0],'선물 포지션',`${t[1]} (선물 순매수 ${usd(M.fNet)} = 거래대금의 ${pc(M.fcv)}, 미결제약정 24시간 ${pc(oi24)})`)}
   if(M.fcv!=null){if(M.fcv>=.02&&M.r24<=0)add('dn','받아내는 쪽','시장가 매수가 우세한데 가격이 못 올라요. 누군가 지정가 매도로 받아내는 중일 수 있어요 (물량을 넘기는 모양)');
     else if(M.fcv<=-.02&&M.r24>=0)add('up','받아내는 쪽','시장가 매도가 우세한데 가격이 안 빠져요. 누군가 지정가 매수로 받아내는 중일 수 있어요 (물량을 모으는 모양)')}
-  if(M.scv!=null)add(M.spotSell?'dn':M.scv>=.02?'up':'','현물 흐름',`현물 순매수 ${usd(M.sNet)} (현물 거래대금의 ${pc(M.scv)})${M.spotSell?': 현물에서 던지는 중':M.spotBuy?': 현물이 이끄는 매수. 급등 중이면 연구에서는 오히려 꼭대기 신호였어요':M.scv>=.02?': 현물 매수 우위':': 중립'}`);
+  if(M.scv!=null)add(M.spotSell?'dn':M.scv>=.02?'up':'','현물 흐름',`현물 순매수 ${usd(M.sNet)} (현물 거래대금의 ${pc(M.scv)})${M.spotSell?': 현물에서 던지는 중':M.spotBuy?(M.r24>=.05?': 현물이 이끄는 매수. 급등 중일 때는 연구에서 오히려 꼭대기 신호였어요':': 현물이 이끄는 매수'):M.scv>=.02?': 현물 매수 우위':': 중립'}`);
   const fr=PR&&PR.lastFundingRate!=null?+PR.lastFundingRate:null;
   if(fr!=null)add(Math.abs(fr)>=.0005?'warn':'','펀딩비',`${pc(fr,3)}${fr<=-.0005?': 숏이 붐벼요. 위로 튈(숏 스퀴즈) 위험이 있어요':fr>=.0005?': 롱이 붐벼요. 아래로 털릴(롱 청산) 위험이 있어요':': 한쪽 쏠림 없음'}`);
   const ch=A=>Array.isArray(A)&&A.length>=7?+A.at(-1).longShortRatio/+A.at(-7).longShortRatio-1:null,tch=ch(TP),gch=ch(GA);
