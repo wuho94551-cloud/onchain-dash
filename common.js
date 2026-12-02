@@ -223,6 +223,13 @@ async function candScan(onProg){const F='https://fapi.binance.com',H=3600e3;
   const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
   const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
   await regimeNow();await candPull();candRecord(R);return out}
+/* 과열 코인을 '누가 끌었나'로 나눔 (연구 2026-12-03): 현물 주도는 꺾이는 쪽, 선물 주도는 더 가는 쪽, 선물 순매도는 근거 없음 */
+const LEAD={spot:{n:'현물 주도',tone:'dn',tip:'현물이 끌고 간 급등: 과거에는 꺾이는 쪽. 페이드 숏 신호 대기 (급등 뒤 7일 안 142건, 승률 62%, +0.12R). 돌파 롱은 138건 −0.10R이라 쉬기'},
+  fut:{n:'선물 주도',tone:'up',tip:'선물이 끌고 간 급등: 과거에는 더 가는 쪽. 숏은 쉬기 (페이드 숏 80건 −0.02R). 하루 버티면 롱 (160건, 승률 43%, 손절 10%·익절 20%로 +1.85%) 또는 일봉 돌파 롱 (46건 +0.51R)'},
+  futNeg:{n:'선물 순매도',tone:'',tip:'오르는데 선물은 순매도: 롱·숏 모두 과거 성적이 마이너스. 쉬기'},
+  mix:{n:'뚜렷하지 않음',tone:'',tip:'현물도 선물도 뚜렷하게 끌지 않음: 방향 근거 없음'}};
+const leadOf=M=>!M||!SETUP[M.k]||SETUP[M.k].fam!=='H'?null:M.spotBuy?'spot':M.fcv!=null&&M.fcv>=.02?'fut':M.fcv!=null&&M.fcv<0?'futNeg':'mix';
+const leadTag=M=>{const k=typeof M==='string'?M:leadOf(M),L=LEAD[k];return L?`<span class="tg ${L.tone}" title="${L.tip}">${L.n}</span>`:''};
 const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')||'null');return c&&Array.isArray(c.R)?c:null}catch(e){return null}};
 /* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
 const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
@@ -231,7 +238,7 @@ async function candPull(){const w=workerCfg();if(!w)return 0;try{const r=await f
     for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0))continue;const fam=SETUP[x.k].fam;if(L.some(y=>y.b===x.b&&SETUP[y.k]?.fam===fam&&Math.abs(y.t-x.t)<72*3600e3))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1});n++}
     if(n){L.sort((a,b)=>b.t-a.t);localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}return n}catch(e){return 0}}
 function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
-    if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p});ch=true}
+    if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p,ld:leadOf(r.M)||undefined});ch=true}
   if(ch)try{localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}catch(e){}}
 /* 유통량(CoinGecko 시총 상위 1500). 하루 한 번만 받아 이 기기에 저장. cachedOnly면 저장본만 */
 async function circMap(cachedOnly){let c=null;try{c=JSON.parse(localStorage.getItem('od-circ')||'null')}catch(e){}
@@ -881,5 +888,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
