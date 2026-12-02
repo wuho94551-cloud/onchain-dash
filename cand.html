@@ -107,7 +107,9 @@ async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Da
   try{$('#stat').textContent='시세 받는 중…';
     const [TK,PR,SP,BS]=await Promise.all([OD.fjson(`${F}/fapi/v1/ticker/24hr`),OD.fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),OD.fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()),OD.binSet()]);
     const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
-    const all=TK.filter(x=>/USDT$/.test(x.symbol)&&!/_/.test(x.symbol)&&!OD.isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
+    /* 주식·원자재·지수 무기한은 빼고 코인만 (바이낸스 exchangeInfo의 underlyingType) */
+    const COIN=await OD.memo('bin-coin-set',6*36e5,async()=>(await OD.fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null);
+    const all=TK.filter(x=>/USDT$/.test(x.symbol)&&(!COIN||COIN.has(x.symbol))&&!/_/.test(x.symbol)&&!OD.isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
     /* 1차: 24시간 ±4% 넘게 움직인 것만 봉을 받아 자세히 계산 (조합은 ±5%가 조건) */
     const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4);const R=[];let dn=0;
     await pool(pick,8,async x=>{try{const sym=x.symbol,base=OD.symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
