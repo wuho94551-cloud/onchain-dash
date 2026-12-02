@@ -161,3 +161,10 @@ nav.top .od-mood>span{flex-shrink:0}
 /* 홈 최근 업데이트: 넓은 화면에서는 제목 오른쪽 칸으로 */
 @media(min-width:1100px){header.band:has(#od-upd){display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);column-gap:32px;align-items:start}
 header.band:has(#od-upd)>*{grid-column:1}header.band>#od-upd{grid-column:2;grid-row:1/span 4;margin:4px 0 0;max-width:none}}
+/* 자동 판독 (common.js autoRead/readHTML) */
+.od-read{border:1px solid var(--line);padding:12px 14px;margin:12px 0 0;font-size:14px;max-width:980px}
+.od-rh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}.od-rh span{font-size:12.5px;color:var(--mute)}.od-rh a{font-size:12.5px;margin-left:auto}
+.od-rl{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:5px 0 5px 8px;border-left:3px solid var(--line);margin:3px 0;line-height:1.5}
+.od-rl>span:first-child{color:var(--mute);font-size:13px}.od-rl.up{border-left-color:var(--up)}.od-rl.dn{border-left-color:var(--dn)}.od-rl.warn{border-left-color:#e0a33a}
+.od-rn{font-size:12px;color:var(--mute);margin:8px 0 0}
+@media(max-width:600px){.od-rl{grid-template-columns:1fr;gap:0}}

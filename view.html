@@ -63,7 +63,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=27">
+<link rel="stylesheet" href="./theme.css?v=28">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -72,6 +72,8 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <p class="sub" id="stat">불러오는 중…</p>
   <div class="kp" id="kp"></div>
   <div class="sig" id="sig"></div>
+  <!-- 자동 판독: common.js autoRead()가 바이낸스 데이터로 문장을 만들어 채움 -->
+  <div id="read"></div>
 </header>
 <section class="band" style="padding-top:14px">
   <div id="chart"></div>
@@ -111,7 +113,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Bybit 무기한 선물(api.bybit.com). CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
 </section>
-<script src="./common.js?v=36"></script>
+<script src="./common.js?v=37"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -136,6 +138,7 @@ function clusterBins(st,cs,price){const n=cs.length,smn=new Float64Array(n+1).fi
       if(!(mx>=sp)&&sp<=price*1.08&&sp>price){const v=d*(1-ls)*w;up+=v;bins[Math.min(NB-1,Math.floor((sp-lo)/st8))]+=v}}}
   return{up,dn,bins,lo,st8,NB}}
 async function load(){const b=BASE;$('#stat').textContent='불러오는 중…';
+  $('#read').innerHTML='';OD.autoRead(b).then(r=>{if(b===BASE)$('#read').innerHTML=OD.readHTML(r)}).catch(()=>{});
   const R=await resolve(b);if(!R){$('#stat').textContent=`Bybit 무기한 선물에 ${b}가 없어요.`;return}
   const t=R.t,p=+t.lastPrice,pg=p/R.sc;
   const [oi,fr,fs]=await Promise.allSettled([j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${R.s}&intervalTime=1h&limit=169`),j(`https://api.bybit.com/v5/market/funding/history?category=linear&symbol=${R.s}&limit=60`),

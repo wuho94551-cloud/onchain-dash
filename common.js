@@ -111,7 +111,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$)/;
 function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
@@ -129,7 +129,7 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();co
     catch(e){q('[data-msg]').textContent='코드가 올바르지 않아요. OD1:로 시작하는 코드 전체를 붙여넣어 주세요.'}};
   function confirmApply(n){const b=q('[data-apply]');if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=`덮어쓰기 확인 (${n}항목) · 한 번 더 누르세요`;q('[data-msg]').textContent='이 기기의 관심 코인·지갑·설정이 붙여넣은 내용으로 바뀌어요.';return false}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
-const NAV=[['시장',[['./','급등 준비'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./study.html','작업 신호 연구']]],
+const NAV=[['시장',[['./','급등 준비'],['./cand.html','오늘의 후보'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./study.html','작업 신호 연구']]],
   ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./monitor.html','모니터']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
@@ -172,6 +172,7 @@ const SRC_P={
   './liqmap.html':[['bybit','종목·가격·펀딩비(tickers), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','청산 구간 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산)'],['okx','실제 청산 금액(점화 경보, liquidation-orders 최근 약 24시간)'],['gate',GATE_FB]],
   './unlock.html':[['llama','언락 일정·물량(emissionsIndex)'],['bybit','가격(tickers)']],
   './wallet.html':[['bs','체인별 지갑 잔고·거래 내역(각 체인 blockscout.com)']],
+  './cand.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉 시장가 매수량(klines), 펀딩비(premiumIndex), 미결제약정(openInterest), 결과 채우기용 1시간 봉'],['binS','현물 1시간 봉 시장가 매수량(klines)'],['cg','유통량(coins/markets, 하루 한 번)']],
   './notes.html':[['binF','기록 당시 바이낸스 선물·현물 체결(CVD 페이지), 일봉, 미결제약정, 펀딩비. 숫자는 기록 시각 기준']],
   './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
@@ -184,6 +185,56 @@ function buildSrc(here){if(document.getElementById('od-src'))return;const P=SRC_
   const f=document.createElement('footer');f.id='od-src';f.className='od-src';
   f.innerHTML=`<details><summary>데이터 출처</summary><ul>${P.map(li).join('')}</ul><p>모든 페이지 공통</p><ul>${SRC_ALL.map(li).join('')}</ul><p>모두 무료 공개 데이터예요. 거래소마다 집계 방식이 달라 값이 조금씩 다를 수 있고, 추정이라고 적힌 값은 이 사이트가 계산한 값이에요.</p></details>`;
   const bb=document.querySelector('.od-bb');if(bb)document.body.insertBefore(f,bb);else document.body.appendChild(f)}
+/* ==== 자동 판독 · 검증된 조합 ====
+   연구 페이지(study.html)에서 방향이 갈린 조합만 '조합'으로 씀. 성적 글귀는 2026-12-01에 509종목 90일(9/2~12/1)을 돌린 값.
+   bounce 급락+거래량+현물 매도 → 반등 / hot 급등+거래량 → 되돌림(숏은 꼬리 위험) */
+const SETUP={
+  bounce:{n:'반등 후보',fam:'L',tone:'up',d:'24시간 −5%↓ + 거래량 평소 3배↑ + 현물 매도 우위',st:'과거 119건 · 3일 뒤 오른 비율 76% · 거래당 +3.9% (바로 진입, 손절 15%, 3일 보유)'},
+  bounceW:{n:'반등 후보 (약함)',fam:'L',tone:'up',d:'24시간 −5%↓ + 거래량 평소 3배↑ (현물 매도 우위는 아님)',st:'과거 315건 · 오른 비율 62% · 거래당 +2.1%, 다만 기간 앞 절반은 마이너스라 덜 믿을 만함'},
+  hotS:{n:'과열 주의 (현물 주도)',fam:'H',tone:'dn',d:'24시간 +5%↑ + 거래량 평소 5배↑ + 현물이 이끄는 매수',st:'과거 248건 · 3일 뒤 내린 비율 75% · 숏은 손절을 30%로 넓게 잡아야 +2.4%'},
+  hot:{n:'과열 주의',fam:'H',tone:'dn',d:'24시간 +5%↑ + 거래량 평소 5배↑',st:'과거 763건 · 3일 뒤 중앙값 −5.4% · 다만 숏은 손절 15%면 +0.2%로 우위 없음 (일부가 2~5배로 튐)'}};
+const SETUP_AT='연구 2026-12-01 기준 (509종목, 90일, 수수료 0.15% 반영)';
+/* 유통량(CoinGecko 시총 상위 1500). 하루 한 번만 받아 이 기기에 저장. cachedOnly면 저장본만 */
+async function circMap(cachedOnly){let c=null;try{c=JSON.parse(localStorage.getItem('od-circ')||'null')}catch(e){}
+  if(c&&Date.now()-c.t<24*36e5)return c.m;if(cachedOnly)return c?c.m:null;
+  const m={};for(let pg=1;pg<=6;pg++){try{const r=await fjson(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}`);for(const x of r||[]){const k=String(x.symbol).toUpperCase();if(!(k in m)&&x.circulating_supply>0)m[k]=x.circulating_supply}}catch(e){}await new Promise(r=>setTimeout(r,2500))}
+  if(Object.keys(m).length<300)return c?c.m:null;try{localStorage.setItem('od-circ',JSON.stringify({t:Date.now(),m}))}catch(e){}return m}
+/* 1시간 봉(바이낸스 klines 모양)으로 조합 계산. K 선물(192개↑ 권장), S 현물(없으면 null) */
+function setupCalc(K,S){const n=K?K.length:0;if(n<49)return null;const q=k=>+k[7],tb=k=>+k[10],c=k=>+k[4],sum=a=>a.reduce((x,y)=>x+y,0);
+  const L=K.slice(-24),P=K.slice(-192,-24),v24=sum(L.map(q)),vb=P.length>=72?sum(P.map(q))/(P.length/24):null,vr=vb>0?v24/vb:null;
+  const p=c(K[n-1]),r24=p/c(K[n-25])-1,r7=n>=169?p/c(K[n-169])-1:null,fNet=sum(L.map(k=>2*tb(k)-q(k))),fcv=v24>0?fNet/v24:null;
+  let sv=null,sNet=null,scv=null;if(S&&S.length>=20){const SL=S.slice(-24);sv=sum(SL.map(q));sNet=sum(SL.map(k=>2*tb(k)-q(k)));scv=sv>0?sNet/sv:null}
+  const spotSell=scv!=null&&scv<=-.02,spotBuy=scv!=null&&scv>=.02&&sNet>Math.max(0,fNet);
+  let k=null;if(vr!=null){if(r24<=-.05&&vr>=3)k=spotSell?'bounce':'bounceW';else if(r24>=.05&&vr>=5)k=spotBuy?'hotS':'hot'}
+  return{p,r24,r7,vr,v24,fNet,fcv,sv,sNet,scv,spotSell,spotBuy,k}}
+/* 코인 하나 자동 판독: 바이낸스 선물·현물 1시간 봉, 미결제약정, 펀딩, 큰손·전체 롱숏 → 문장들 */
+async function autoRead(base){const BS=await binSet(),sym=binSym(base+'USDT');if(!BS||!BS.has(sym))return{base,none:'바이낸스 선물에 없는 코인이라 자동 판독을 못 해요.'};
+  const F='https://fapi.binance.com',g=u=>fjson(u).catch(()=>null);
+  const [K,S,OI,PR,TP,GA,CM]=await Promise.all([g(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),g(`https://api.binance.com/api/v3/klines?symbol=${base}USDT&interval=1h&limit=30`),g(`${F}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=30`),g(`${F}/fapi/v1/premiumIndex?symbol=${sym}`),g(`${F}/futures/data/topLongShortPositionRatio?symbol=${sym}&period=4h&limit=8`),g(`${F}/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=4h&limit=8`),circMap(true)]);
+  const M=setupCalc(K,Array.isArray(S)?S:null);if(!M)return{base,none:'봉 데이터가 모자라서 판독을 못 해요 (상장한 지 얼마 안 됐을 수 있어요).'};
+  const pc=(v,d=1)=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(d)+'%',usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return s+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(0)+'K':a.toFixed(0))};
+  const X=[],add=(tone,h,x)=>X.push({tone,h,x});
+  if(M.k){const s=SETUP[M.k];add(s.tone,`검증된 조합: ${s.n}`,`${s.d}. ${s.st}.`)}
+  add('', '움직임',`24시간 ${pc(M.r24)}${M.r7!=null?`, 7일 ${pc(M.r7)}`:''} · 선물 거래대금 ${usd(M.v24)}${M.vr!=null?` (평소 하루의 ${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배)`:''}`);
+  if(M.sv>0){const r=M.v24/M.sv;add(r>=8?'warn':'','선물 vs 현물',`선물 거래대금이 현물의 ${r>=10?r.toFixed(0):r.toFixed(1)}배${r>=8?': 레버리지가 끌고 가는 움직임이에요. 현물 매집이 받치는 흐름이 아니에요':r<=3?': 현물 비중이 높은 편이에요':''}`)}
+  else add('','선물 vs 현물','바이낸스 현물에 없어서 현물 쪽은 못 봐요');
+  let oi24=null,oiQ=null;if(Array.isArray(OI)&&OI.length>=25){const a=+OI.at(-1).sumOpenInterest,b=+OI.at(-25).sumOpenInterest;oiQ=a;if(b>0)oi24=a/b-1}
+  if(M.fcv!=null&&oi24!=null){const cu=M.fcv>=.015,cd=M.fcv<=-.015,ou=oi24>=.03,od=oi24<=-.03;
+    const t=cu&&ou?['up','시장가 매수 우위 + 미결제약정 증가: 새 롱이 들어오는 중']:cu&&od?['warn','시장가 매수 우위 + 미결제약정 감소: 새 매수보다 숏 정리(숏 커버) 쪽']:cd&&ou?['dn','시장가 매도 우위 + 미결제약정 증가: 새 숏이 들어오는 중']:cd&&od?['warn','시장가 매도 우위 + 미결제약정 감소: 새 매도보다 롱 정리 쪽']:['','뚜렷한 쏠림 없음'];
+    add(t[0],'선물 포지션',`${t[1]} (선물 순매수 ${usd(M.fNet)} = 거래대금의 ${pc(M.fcv)}, 미결제약정 24시간 ${pc(oi24)})`)}
+  if(M.fcv!=null){if(M.fcv>=.02&&M.r24<=0)add('dn','받아내는 쪽','시장가 매수가 우세한데 가격이 못 올라요. 누군가 지정가 매도로 받아내는 중일 수 있어요 (물량을 넘기는 모양)');
+    else if(M.fcv<=-.02&&M.r24>=0)add('up','받아내는 쪽','시장가 매도가 우세한데 가격이 안 빠져요. 누군가 지정가 매수로 받아내는 중일 수 있어요 (물량을 모으는 모양)')}
+  if(M.scv!=null)add(M.spotSell?'dn':M.scv>=.02?'up':'','현물 흐름',`현물 순매수 ${usd(M.sNet)} (현물 거래대금의 ${pc(M.scv)})${M.spotSell?': 현물에서 던지는 중':M.spotBuy?': 현물이 이끄는 매수. 급등 중이면 연구에서는 오히려 꼭대기 신호였어요':M.scv>=.02?': 현물 매수 우위':': 중립'}`);
+  const fr=PR&&PR.lastFundingRate!=null?+PR.lastFundingRate:null;
+  if(fr!=null)add(Math.abs(fr)>=.0005?'warn':'','펀딩비',`${pc(fr,3)}${fr<=-.0005?': 숏이 붐벼요. 위로 튈(숏 스퀴즈) 위험이 있어요':fr>=.0005?': 롱이 붐벼요. 아래로 털릴(롱 청산) 위험이 있어요':': 한쪽 쏠림 없음'}`);
+  const ch=A=>Array.isArray(A)&&A.length>=7?+A.at(-1).longShortRatio/+A.at(-7).longShortRatio-1:null,tch=ch(TP),gch=ch(GA);
+  if(tch!=null&&gch!=null)add(tch>=.1&&gch<=0?'up':tch<=-.1&&gch>=0?'dn':'','큰손 vs 전체',`24시간 동안 큰손 롱숏 비율 ${pc(tch,0)}, 전체 계정 ${pc(gch,0)}${tch>=.1&&gch<=0?': 큰손만 롱 쪽으로':tch<=-.1&&gch>=0?': 큰손만 숏 쪽으로':''} (표본이 적어 참고만)`);
+  const circ=CM&&CM[symBase(sym)];if(circ&&oiQ){const r=oiQ*symScale(sym)/circ;add(r>=.047?'warn':'','포지션 크기',`미결제약정이 유통량의 ${(r*100).toFixed(1)}%${r>=.047?': 큰 편이라 위아래 모두 크게 흔들리기 쉬워요':r<=.02?': 작은 편':''}`)}
+  return{base,sym,M,lines:X,at:Date.now()}}
+function readHTML(R){if(!R)return'';if(R.none)return`<div class="od-read"><div class="od-rh"><b>자동 판독</b></div><p class="od-rn">${esc(R.none)}</p></div>`;
+  return`<div class="od-read"><div class="od-rh"><b>자동 판독</b><span>바이낸스 선물·현물 최근 24시간 · ${new Date(R.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</span><a href="./cvd.html#${encodeURIComponent(R.base)}">금액별 CVD →</a></div>
+  ${R.lines.map(l=>`<div class="od-rl ${l.tone}"><span>${esc(l.h)}</span><span>${esc(l.x)}</span></div>`).join('')}
+  <p class="od-rn">데이터를 규칙으로 읽은 문장이에요. 매수·매도 권유가 아니고, 지정가 주문은 직접 보이지 않아 '~일 수 있어요'는 추정이에요.${R.M.k?' '+esc(SETUP_AT)+'.':''}</p></div>`}
 /* ---- 페이지별 업데이트 목록: 맨 아래 '데이터 출처' 위에 접이식으로. changes.json에서 p가 이 페이지인 것만 (홈은 위쪽 '최근 업데이트'가 따로 있어서 뺌) ---- */
 async function pageUpd(here){if(here==='./'||here==='./changes.html'||document.getElementById('od-pupd'))return;const pg=here.replace('./','');
   try{const L=(await (await fetch('./changes.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'})).json()).filter(x=>x.p===pg);if(!L.length)return;
@@ -774,5 +825,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

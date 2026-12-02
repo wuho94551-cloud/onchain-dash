@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>오늘의 후보 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[disabled]{opacity:.5;cursor:wait}
+input,select{font:inherit;min-height:44px;padding:0 12px;color:var(--ink);border:1px solid var(--line);background:transparent}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px}
+.seg button{min-height:36px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 10px}
+.lab{font-size:13px;color:var(--mute);margin-right:4px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:13px;position:sticky;top:0;background:var(--bg)}
+td{font-family:var(--mono)}td.l,th.l{text-align:left}td.l{font-family:var(--sans)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+.empty{padding:28px 10px;color:var(--mute);text-align:center}
+.prog{height:2px;background:var(--line);margin-bottom:10px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+.lead{max-width:820px}
+.grp{margin-top:22px}.grp h2{font-size:19px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline}.grp h2 small{font-size:13px;color:var(--mute);font-weight:400}
+.grp .ev{font-size:13px;color:var(--mute);margin:4px 0 8px;max-width:900px}.grp.up h2{border-left:4px solid var(--up);padding-left:10px}.grp.dn h2{border-left:4px solid var(--dn);padding-left:10px}.grp.nu h2{border-left:4px solid var(--line);padding-left:10px}
+.none{font-size:14px;color:var(--mute);padding:8px 0 0 14px}
+.tg{font-size:11.5px;border:1px solid var(--line);padding:0 6px;color:var(--mute);margin-left:6px}
+.sm{font-size:12px;color:var(--mute)}.prog{height:3px}
+.logs td.ok{color:var(--up)}.logs td.no{color:var(--dn)}
+</style>
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+<link rel="stylesheet" href="./theme.css?v=28">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:4px">
+  <h1>오늘의 후보</h1>
+  <p class="sub lead">지표를 늘어놓는 대신, <a href="./study.html">작업 신호 연구</a>에서 과거 성적이 확인된 조합에 지금 해당하는 코인만 골라요. 칸마다 그 조합의 과거 성적을 같이 적어 둬요. 바이낸스 USDT 무기한 전체가 대상이에요.</p>
+</header>
+<section class="band" style="padding-top:0">
+  <div class="ctl"><button type="button" id="go">다시 점검</button><span class="sub" id="stat" style="margin:0">준비 중…</span></div>
+  <div class="prog"><i id="bar"></i></div>
+  <div id="out"></div>
+  <h2 style="margin-top:34px;font-size:19px">기록과 결과</h2>
+  <p class="sub">이 화면에 후보로 뜬 코인은 이 기기에 자동으로 적어 두고, 1일·3일 뒤 가격을 자동으로 채워요. 같은 코인·같은 방향은 3일에 한 번만 적어요. 이 페이지가 열려 있을 때 뜬 것만 적히니, 과거 전체 성적은 연구 페이지를 보세요.</p>
+  <div class="kv" id="sum" style="display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 0"></div>
+  <div class="tbl"><table class="logs"><thead><tr><th class="l">뜬 시각</th><th class="l">코인</th><th class="l">조합</th><th>그때 가격</th><th>1일 뒤</th><th>3일 뒤</th><th>3일 안 최고</th><th>3일 안 최저</th><th class="l">맞았나</th></tr></thead><tbody id="log"><tr><td colspan="9" class="l">아직 기록이 없어요.</td></tr></tbody></table></div>
+  <p class="sub"><button type="button" class="ghost" id="clr" style="min-height:32px;font-size:13px">기록 지우기</button></p>
+  <details><summary>읽는 법과 한계</summary><ul>
+    <li><b>반등 후보</b>: 24시간 −5% 넘게 빠지면서 거래량이 평소 3배 넘게 터지고, 현물에서도 던지는 중일 때. 연구에서 유일하게 진입 규칙을 붙여도 우위가 남은 조합이에요.</li>
+    <li><b>과열 주의</b>: 24시간 +5% 넘게 오르면서 거래량이 평소 5배 넘게 터졌을 때. 3일 뒤 되돌림이 우세했지만 일부가 몇 배로 튀어서 숏은 위험해요. 새로 따라 사지 말라는 경고로 쓰는 게 맞아요.</li>
+    <li>거래량 배수는 최근 24시간 선물 거래대금 ÷ 그 앞 7일 하루 평균이에요. 현물 순매수는 바이낸스 현물 시장가 매수 − 매도를 현물 거래대금으로 나눈 값이에요.</li>
+    <li>성적 글귀는 2026-12-01에 509종목 90일을 돌린 값이에요. 그 기간은 대부분 하락장이었고, 반등 조합은 119건이라 표본이 크지 않아요. 연구는 Bybit 가격·거래대금으로 했고 이 화면은 바이낸스 기준이라 조금 다를 수 있어요.</li>
+    <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
+  </ul></details>
+</section>
+<script src="./common.js?v=37"></script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=3600e3,F='https://fapi.binance.com',LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pc=(v,d=1)=>v==null||!isFinite(v)?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(d)+'%',cls=v=>v==null?'':v>=0?'up':'dn';
+const usd=v=>{const a=Math.abs(v);return'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':(a/1e3).toFixed(0)+'K')};
+const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
+let busy=false,LOG=LS.get('od-cand-log',[]);
+/* 후보 기록: {b 코인,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
+function record(rows){const now=Date.now();let ch=false;for(const r of rows){if(!r.M.k||r.M.k==='vol')continue;const fam=OD.SETUP[r.M.k].fam;
+    if(LOG.some(x=>x.b===r.base&&OD.SETUP[x.k]?.fam===fam&&now-x.t<72*H))continue;LOG.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p});ch=true}
+  if(ch){LOG=LOG.slice(0,400);LS.set('od-cand-log',LOG)}}
+/* 결과 채우기: 뜬 뒤 24시간·72시간 지난 것만 바이낸스 1시간 봉으로 */
+async function fill(){const now=Date.now(),need=LOG.filter(x=>(x.o1==null&&now-x.t>25*H)||(x.o3==null&&now-x.t>73*H)).slice(0,40);
+  await pool(need,4,async x=>{try{const K=await OD.fjson(`${F}/fapi/v1/klines?symbol=${x.s}&interval=1h&startTime=${Math.floor(x.t/H)*H}&limit=74`);if(!Array.isArray(K)||!K.length)return;
+      const c=i=>K[i]?+K[i][4]/x.p-1:null;if(K.length>24)x.o1=c(24);if(K.length>72){x.o3=c(72);const W=K.slice(1,73);x.mx=Math.max(...W.map(k=>+k[2]))/x.p-1;x.mn=Math.min(...W.map(k=>+k[3]))/x.p-1}}catch(e){}});
+  if(need.length)LS.set('od-cand-log',LOG)}
+function drawLog(){const hit=x=>x.o3==null?null:OD.SETUP[x.k].fam==='L'?x.o3>0:x.o3<0;
+  $('#log').innerHTML=LOG.length?LOG.slice(0,150).map(x=>{const h=hit(x),S=OD.SETUP[x.k];return`<tr><td class="l">${new Date(x.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(S?S.n:x.k)}</td><td>${(+x.p).toPrecision(5)}</td><td class="${cls(x.o1)}">${pc(x.o1)}</td><td class="${cls(x.o3)}">${pc(x.o3)}</td><td class="up">${pc(x.mx)}</td><td class="dn">${pc(x.mn)}</td><td class="l ${h==null?'':h?'ok':'no'}">${h==null?'<span class="sm">기다리는 중</span>':h?'맞음':'틀림'}</td></tr>`}).join(''):'<tr><td colspan="9" class="l">아직 기록이 없어요.</td></tr>';
+  const by={};for(const x of LOG){const f=OD.SETUP[x.k]?.fam;if(!f||x.o3==null)continue;(by[f]=by[f]||[]).push(x)}
+  const one=(f,nm)=>{const a=by[f]||[];if(!a.length)return`<span>${nm} 결과 나온 것 <b>0</b>건</span>`;const ok=a.filter(x=>f==='L'?x.o3>0:x.o3<0).length,av=a.reduce((s,x)=>s+x.o3,0)/a.length;return`<span>${nm} <b>${a.length}</b>건 · 맞음 <b>${Math.round(ok/a.length*100)}%</b> · 3일 뒤 평균 <b>${pc(av)}</b></span>`};
+  $('#sum').innerHTML=one('L','반등 후보')+one('H','과열 주의')+`<span>기다리는 중 <b>${LOG.filter(x=>x.o3==null).length}</b>건</span>`}
+function draw(R,info){const G=[['bounce','up'],['bounceW','up'],['hotS','dn'],['hot','dn']];
+  const row=r=>{const M=r.M,ratio=M.sv>0?M.v24/M.sv:null;return`<tr><td class="l"><a href="./view.html#${encodeURIComponent(r.base)}"><b>${esc(r.base)}</b></a>${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${r.fr!=null&&r.fr<=-.0005?'<span class="tg" title="펀딩 음수: 숏이 붐빔">숏 붐빔</span>':r.fr>=.0005?'<span class="tg" title="펀딩 양수: 롱이 붐빔">롱 붐빔</span>':''}</td>
+    <td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td>${usd(M.v24)}</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(M.fcv)}">${pc(M.fcv)}</td><td>${ratio==null?'–':(ratio>=10?ratio.toFixed(0):ratio.toFixed(1))+'배'}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td><td>${r.oiC==null?'–':(r.oiC*100).toFixed(1)+'%'}</td>
+    <td class="l"><a class="wdl" href="./cvd.html#${encodeURIComponent(r.base)}">CVD</a> <a class="wdl" href="./coin.html#${encodeURIComponent(r.base)}!wd">출금</a></td></tr>`};
+  const head='<thead><tr><th class="l">코인</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th>거래대금</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="선물 시장가 순매수 ÷ 선물 거래대금">선물 순매수</th><th title="선물 거래대금 ÷ 현물 거래대금. 크면 레버리지가 끌고 가는 움직임">선물÷현물</th><th>펀딩</th><th title="미결제약정 수량 ÷ 유통량">OI÷유통량</th><th class="l">더 보기</th></tr></thead>';
+  let h='';for(const [k,tone] of G){const S=OD.SETUP[k],L=R.filter(r=>r.M.k===k).sort((a,b)=>b.M.vr-a.M.vr);
+    h+=`<div class="grp ${tone}"><h2>${esc(S.n)} <small>${L.length}개</small></h2><p class="ev"><b>조건</b> ${esc(S.d)} · <b>과거 성적</b> ${esc(S.st)}</p>${L.length?`<div class="tbl"><table>${head}<tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="none">지금 해당하는 코인이 없어요.</p>'}</div>`}
+  const V=R.filter(r=>r.M.k==='vol').sort((a,b)=>b.M.vr-a.M.vr).slice(0,25);
+  h+=`<div class="grp nu"><h2>거래량만 터진 코인 <small>${V.length}개</small></h2><p class="ev">24시간 ±4% 넘게 움직이고 거래량이 평소 3배 넘게 터졌지만 위 조합에는 안 들어가요. 연구에서 이 상태만으로는 방향 근거가 없었어요 (크게 움직일 가능성만 높음). 참고용이에요.</p>${V.length?`<div class="tbl"><table>${head}<tbody>${V.map(row).join('')}</tbody></table></div>`:'<p class="none">없어요.</p>'}</div>`;
+  h+=`<p class="sm" style="margin-top:10px">${esc(OD.SETUP_AT)} · 전체 ${info.all}종목 중 24시간 ±4% 넘게 움직인 ${info.chk}종목을 자세히 봤어요.</p>`;
+  $('#out').innerHTML=h}
+async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Date.now();
+  try{$('#stat').textContent='시세 받는 중…';
+    const [TK,PR,SP,BS]=await Promise.all([OD.fjson(`${F}/fapi/v1/ticker/24hr`),OD.fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),OD.fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()),OD.binSet()]);
+    const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
+    const all=TK.filter(x=>/USDT$/.test(x.symbol)&&!/_/.test(x.symbol)&&!OD.isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
+    /* 1차: 24시간 ±4% 넘게 움직인 것만 봉을 받아 자세히 계산 (조합은 ±5%가 조건) */
+    const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4);const R=[];let dn=0;
+    await pool(pick,8,async x=>{try{const sym=x.symbol,base=OD.symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
+        const [K,S]=await Promise.all([OD.fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?OD.fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(()=>null):null]);
+        const M=OD.setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){}
+      dn++;$('#bar').style.width=(dn/pick.length*90)+'%';$('#stat').textContent=`자세히 보는 중… ${dn}/${pick.length}`});
+    /* 후보만 미결제약정 ÷ 유통량 */
+    const CM=await OD.circMap(true);const C=R.filter(r=>r.M.k!=='vol');
+    if(CM)await pool(C,6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await OD.fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(OD.symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
+    draw(R,{all:all.length,chk:pick.length});record(R);$('#bar').style.width='100%';
+    $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${Math.round((Date.now()-t0)/1000)}초 · 15분마다 다시 봐요`;
+    await fill();drawLog();
+    if(!CM)OD.circMap().then(m=>{if(m)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
+  }catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}
+$('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);delete b.dataset.sure;b.textContent='기록 지우기';drawLog()};
+drawLog();run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
+}
+</script>
+</body>
+</html>
