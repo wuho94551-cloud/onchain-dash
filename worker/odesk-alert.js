@@ -172,7 +172,9 @@ async function checkCand(env, cfg, out) {
     if (!(r24 <= -.05 && vr >= 3)) continue;
     let S; try { S = await j(`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=1h&limit=24`); } catch (e) { continue; } /* 현물 없는 코인(주식 무기한 포함)은 건너뜀 */
     const sv = sum(S.map(k => +k[7])), scv = sv > 0 ? sum(S.map(k => 2 * +k[10] - +k[7])) / sv : null; if (scv == null || scv > -.02) continue;
-    if (await once(env, 'cd:' + b, 72 * 60)) out.push(`🟢 반등 후보 ${b}: 24시간 ${(r24 * 100).toFixed(1)}% · 거래량 평소의 ${vr.toFixed(1)}배 · 현물 순매수 ${(scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 119건 중 3일 뒤 오른 비율 76%, 손절 15% 기준 거래당 +3.9% (연구 2026-12-01, 하락장 90일). 매수 권유가 아니에요.`);
+    if (await once(env, 'cd:' + b, 72 * 60)) { /* 사이트를 안 열어도 기록이 쌓이게 KV에 남김. 사이트가 /candlog 로 가져가 3일 뒤 결과를 채움 */
+      if (env.STATE && !env.DRY) { try { const G = JSON.parse(await env.STATE.get('candlog') || '[]'); G.unshift({ b, s: sym, k: 'bounce', t: Date.now(), p: +K.at(-1)[4] }); await env.STATE.put('candlog', JSON.stringify(G.slice(0, 300))); } catch (e) {} }
+      out.push(`🟢 반등 후보 ${b}: 24시간 ${(r24 * 100).toFixed(1)}% · 거래량 평소의 ${vr.toFixed(1)}배 · 현물 순매수 ${(scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 122건 중 3일 뒤 오른 비율 75%, 손절 15% 기준 거래당 +3.5% (연구 2026-12-03, 하락장 90일). 매수 권유가 아니에요.`); }
   } catch (e) {} }
 }
 async function checkLines(env, cfg, out) {
@@ -227,6 +229,10 @@ export default {
         const k = u.pathname.slice(1);
         if (req.method === 'POST') { const b = await req.json(); if (!Array.isArray(b)) return jsn({ error: '배열이어야 해요' }, 400); await env.STATE.put(k, JSON.stringify(b.slice(0, 500))); return jsn({ ok: true, n: b.length }); }
         return jsn(JSON.parse(await env.STATE.get(k) || '[]'));
+      }
+      if (u.pathname === '/candlog') { /* 읽기 전용: 워커가 남긴 반등 후보 기록 */
+        if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
+        return jsn(env.STATE ? JSON.parse(await env.STATE.get('candlog') || '[]') : []);
       }
       if (u.pathname === '/weekly') { const out = []; await checkWeekly({ ...env, FORCE_WEEKLY: true }, cfg, out); if (out.length) await tg(env, cfg, out.join('\n')); return txt(out.join('\n') || '보낼 내용이 없어요'); }
       if (u.pathname === '/test') { await tg(env, cfg, '✅ 온체인 데스크 알림 연결됐어요.'); return txt('텔레그램으로 테스트 메시지를 보냈어요.'); }

@@ -216,10 +216,14 @@ async function candScan(onProg){const F='https://fapi.binance.com',H=3600e3;
     dn++;onProg&&onProg(dn,pick.length)});
   const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
   const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
-  candRecord(R);return out}
+  await candPull();candRecord(R);return out}
 const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')||'null');return c&&Array.isArray(c.R)?c:null}catch(e){return null}};
 /* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
 const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
+/* 워커가 쌓아 둔 반등 후보 기록(/candlog)을 이 기기 기록에 합침. 같은 코인·같은 방향이 72시간 안에 있으면 건너뜀 */
+async function candPull(){const w=workerCfg();if(!w)return 0;try{const r=await fetch(w.url.replace(/\/$/,'')+'/candlog',{headers:{'x-key':w.key}});if(!r.ok)return 0;const W=await r.json();if(!Array.isArray(W))return 0;let L=candLog(),n=0;
+    for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0))continue;const fam=SETUP[x.k].fam;if(L.some(y=>y.b===x.b&&SETUP[y.k]?.fam===fam&&Math.abs(y.t-x.t)<72*3600e3))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1});n++}
+    if(n){L.sort((a,b)=>b.t-a.t);localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}return n}catch(e){return 0}}
 function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
     if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p});ch=true}
   if(ch)try{localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}catch(e){}}
@@ -566,7 +570,7 @@ function colorPanel(box){
 /* mount a chart into an element. returns {setSymbol, destroy} */
 async function mountChart(host,base,opt={}){
   style();await loadLWC();
-  host.innerHTML=`<div class="odc-tools" data-r="tools"></div><div class="odc-set" data-r="set" hidden></div><div class="odc-wrap" data-r="wrap"><canvas class="vp" data-r="vp"></canvas></div><div class="odc-info" data-r="info"></div><p class="odc-note">Bybit 무기한 선물 캔들 · 오른쪽 막대는 화면에 보이는 구간의 볼륨 프로파일 (진한 선 POC, 점선 VAH·VAL, 옅은 칸은 매물 공백 LVN). 차트를 움직이면 다시 계산돼요.</p>`;
+  host.innerHTML=`<div class="odc-tools" data-r="tools"></div><div class="odc-set" data-r="set" hidden></div><div class="odc-wrap" data-r="wrap"><canvas class="vp" data-r="vp"></canvas></div><div class="odc-info" data-r="info"></div><p class="odc-note"><span data-r="src">Binance 무기한 선물 캔들</span> · 오른쪽 막대는 화면에 보이는 구간의 볼륨 프로파일 (진한 선 POC, 점선 VAH·VAL, 옅은 칸은 매물 공백 LVN). 차트를 움직이면 다시 계산돼요.</p>`;
   const $=r=>host.querySelector(`[data-r="${r}"]`);const wrap=$('wrap'),cv=$('vp');
   let tf=opt.tf||localStorage.getItem('odc-tf')||'60',sym=null,K=[],vp=null,lines=[];
   let ink=cvar('--ink'),mute=cvar('--mute'),line=cvar('--line');
@@ -616,12 +620,18 @@ async function mountChart(host,base,opt={}){
   }
   const onCol=()=>{applyCol();paint()};window.addEventListener('odc-col',onCol);
   const onTheme=()=>{ink=cvar('--ink');mute=cvar('--mute');line=cvar('--line');const m=mute,l=line;chart.applyOptions({layout:{textColor:m},grid:{vertLines:{color:alpha(l,.05)},horzLines:{color:alpha(l,.07)}},rightPriceScale:{borderColor:l},timeScale:{borderColor:l}});onCol();sched()};window.addEventListener('od-theme',onTheme);
-  async function resolve(){for(const s of [base+'USDT','1000'+base+'USDT','10000'+base+'USDT','1000000'+base+'USDT',base+'1000USDT']){try{const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}&interval=60&limit=1`);if(r.result?.list?.length)return s}catch(e){}}return null}
+  /* 캔들은 Binance 무기한 선물이 먼저, 없는 코인만 Bybit */
+  let src='bybit';const BTF={'5':'5m','15':'15m','60':'1h','240':'4h','D':'1d'};
+  async function resolve(){try{const BS=await binSet();if(BS&&BS.size>100)for(const s of [BIN_ALIAS[base+'USDT'],base+'USDT','1000'+base+'USDT','1000000'+base+'USDT'])if(s&&BS.has(s)){src='binance';return s}}catch(e){}
+    for(const s of [base+'USDT','1000'+base+'USDT','10000'+base+'USDT','1000000'+base+'USDT',base+'1000USDT']){try{const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}&interval=60&limit=1`);if(r.result?.list?.length)return s}catch(e){}}return null}
   async function load(){
     $('info').textContent='불러오는 중…';
-    if(!sym)sym=await resolve();if(!sym){$('info').textContent=`Bybit 무기한 선물에 ${base}가 없어요.`;return}
-    const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${tf}&limit=1000`);
-    K=r.result.list.map(a=>({time:Math.floor(+a[0]/1000),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[6]})).sort((a,b)=>a.time-b.time);
+    if(!sym)sym=await resolve();if(!sym){$('info').textContent=`Binance·Bybit 무기한 선물에 ${base}가 없어요.`;return}
+    const sn=$('src');if(sn)sn.textContent=(src==='binance'?'Binance':'Bybit')+' 무기한 선물 캔들 ('+sym+')';
+    if(src==='binance'){const r=await j(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${BTF[tf]||'1h'}&limit=1000`);
+      K=r.map(a=>({time:Math.floor(+a[0]/1000),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[7]}))}
+    else{const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${tf}&limit=1000`);
+      K=r.result.list.map(a=>({time:Math.floor(+a[0]/1000),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[6]})).sort((a,b)=>a.time-b.time)}
     paint();
     const n=K.length;chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-200),to:n+3});sched();
   }

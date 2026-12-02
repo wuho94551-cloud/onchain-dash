@@ -128,6 +128,7 @@ details li{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <div class="prog"><i id="pg"></i></div>
   <p class="stat" id="stat">준비 중…</p>
+  <p class="sub" id="share" style="margin:4px 0 0"></p>
   <div id="clinks"></div>
   <div class="verdict" id="vd" data-tip="verdict">불러오면 크기별 매수·매도 판정이 여기에 떠요.</div>
   <div class="fig" id="fig"><canvas id="cv" aria-label="가격, 체결 물량 히트맵, 크기별 CVD 차트"></canvas><div class="tip" id="tip"></div></div>
@@ -141,6 +142,7 @@ details li{font-size:14px;color:var(--mute);margin:8px 0 0}
       <li>물량을 넘기는 쪽은 보통 지정가로 걸어둬요. 개인이 시장가로 사면 '작은 주문 매수'로만 찍히고 큰 주문 선은 그대로예요. 그래서 큰 주문 선이 평평하다고 아직 안 넘겼다고 볼 수는 없어요. 큰 주문 선 평평 + 작은 주문 선만 오름 + 가격은 못 오름은 지정가로 넘길 때 자주 나오는 모양이에요.</li>
       <li>순매수는 매수와 매도의 차이예요. 차이가 작아도 양쪽 거래가 컸을 수 있으니 체결 비중·건수도 같이 보세요.</li>
       <li>토큰 보유자가 넘기는 건 현물에서 일어나요. 선물로 본 뒤 현물로 바꿔 같이 보세요. 선물 거래대금이 현물보다 훨씬 크면 레버리지가 끌고 간 움직임이에요.</li>
+      <li><b>얼마나 믿을 수 있나</b>: 매수·매도 총액은 거래소가 직접 주는 체결 기록이라 정확해요(2026-12-01 EUL 선물 하루치를 따로 계산해 캔들과 맞춰 보니 2.5억 달러 중 차이가 12달러였어요). 주문 크기 구분은 추정이에요. 큰 주문을 잘게 쪼개 넣으면 작은 주문으로 찍히니, "$1K 미만 = 개인"이라고 단정하면 안 돼요. 그리고 Binance 한 곳만 보는 숫자라, 위의 Binance 비중이 낮은 코인은 덜 믿어야 해요.</li>
       <li>실제 사례는 <a href="./notes.html">분석 노트</a>에 남겨 둬요.</li>
     </ul>
   </details>
@@ -158,7 +160,7 @@ details li{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 <div id="bub" role="tooltip"></div>
-<script src="./common.js?v=39"></script>
+<script src="./common.js?v=40"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -284,7 +286,7 @@ async function load(){
     if(D.arcSample)D.heat.fill(0); // 표본 날짜만 있으면 히트맵이 듬성듬성해서, 선물 긴 기간은 캔들 거래대금으로 채움
     if(D.mode==='kline'||D.arcSample)for(const k of kl){const i=Math.floor((k.t-D.t0)/bk);if(i<0||i>=D.nb)continue;const a=rowOf(k.l),b=rowOf(k.h),per=k.qv/(b-a+1);for(let r=a;r<=b;r++)D.heat[i*PR+r]+=per}
     $('#pg').style.width='100%';
-    status();draw();table();openLive();
+    status();draw();table();openLive();share(my);
   }catch(e){if(my===run){$('#stat').textContent=`불러오지 못했어요: ${e.message}. ${MK==='fut'?'선물에 없는 코인일 수 있어요.':'Binance 현물에 없는 코인이면 선물로 바꿔 보세요.'}`;$('#pg').style.width='0'}}
   finally{if(my===run)$('#go').disabled=false}
 }
@@ -293,6 +295,13 @@ const rowOf=p=>Math.max(0,Math.min(PR-1,Math.floor((p-D.lo)/(D.hi-D.lo)*PR)));
 function merger(w){let o=null;const flush=()=>{if(!o)return;const c=clsOf(o.v);D.del[c][o.i]+=o.s*o.v*w;(o.s>0?D.bv:D.sv)[c][o.i]+=o.v*w;D.cnt[c]+=w;D.vol[c]+=o.v*w;o=null};
   return{push(x){const i=Math.floor((x.T-D.t0)/D.bk);if(i<0)return;grow(i);const p=+x.p,v=p*+x.q,s=x.m?-1:1;D.tot[i]+=s*v*w;D.heat[i*PR+rowOf(p)]+=v*w;
     if(o&&o.T===x.T&&o.s===s)o.v+=v;else{flush();o={T:x.T,s,v,i}}},flush}}
+/* 이 CVD는 Binance 체결만 봐요. 다른 거래소에서 더 많이 거래되는 코인이면 일부만 보는 셈이라, 24시간 거래대금 비중을 같이 보여줘요 */
+async function share(my){const el=$('#share');el.textContent='';const b=D.base,F=MK==='fut',g=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+  const [bn,by,ok,gt]=await Promise.all([g(`${API[MK]}/ticker/24hr?symbol=${D.sym}`),g(`https://api.bybit.com/v5/market/tickers?category=${F?'linear':'spot'}&symbol=${D.sym}`),g(`https://www.okx.com/api/v5/market/ticker?instId=${b}-USDT${F?'-SWAP':''}`),g(F?`https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=${b}_USDT`:`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${b}_USDT`)]);
+  if(my!==run)return;const o=ok?.data?.[0],gg=Array.isArray(gt)?gt[0]:null,y=by?.result?.list?.[0];
+  const V=[['Binance',bn?+bn.quoteVolume:0],['Bybit',y?+y.turnover24h:0],['OKX',o?(F?+o.volCcy24h*+o.last:+o.volCcy24h):0],['Gate',gg?+(F?gg.volume_24h_quote:gg.quote_volume):0]].map(x=>[x[0],isFinite(x[1])?x[1]:0]);
+  const tot=V.reduce((a,x)=>a+x[1],0);if(!(V[0][1]>0)||!(tot>0))return;const sh=V[0][1]/tot*100,rest=V.slice(1).filter(x=>x[1]>0).map(x=>`${x[0]} ${(x[1]/tot*100).toFixed(0)}%`).join(', ');
+  el.innerHTML=`<b>Binance 비중 ${sh.toFixed(0)}%</b> · ${F?'선물':'현물'} 24시간 거래대금 ${usd(tot)} (Binance·Bybit·OKX·Gate 합) 중${rest?' · 나머지 '+rest:''}. ${sh<40?'<b class="dn">Binance 밖에서 더 많이 거래돼서 이 CVD는 일부만 보여줘요.</b>':sh<60?'절반쯤만 보는 셈이라 참고용으로 보세요.':'이 코인 거래의 대부분을 보고 있어요.'} 국내 거래소와 MEXC 같은 곳은 거래대금을 믿기 어려워 빼고 계산했어요.`}
 /* 반대 시장(현물↔선물) 캔들 기반 전체 CVD: taker buy 실측값이라 정확해요 */
 async function loadOther(d,my,iv,now){const om=MK==='spot'?'fut':'spot',A=API[om];let sym=null;
   for(const s of om==='fut'?[d.base+'USDT','1000'+d.base+'USDT']:[d.base+'USDT']){try{const r=await j(`${A}/klines?symbol=${s}&interval=${iv}&limit=1`);if(r.length){sym=s;break}}catch(e){}}
