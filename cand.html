@@ -58,6 +58,9 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div id="out"></div>
   <h2 style="margin-top:34px;font-size:19px">기록과 결과</h2>
   <p class="sub">이 화면에 후보로 뜬 코인은 이 기기에 자동으로 적어 두고, 1일·3일 뒤 가격을 자동으로 채워요. 같은 코인·같은 방향은 3일에 한 번만 적어요. 이 페이지가 열려 있을 때 뜬 것만 적히니, 과거 전체 성적은 연구 페이지를 보세요.</p>
+  <h3 style="margin:18px 0 4px;font-size:16px">연구 대 실전</h3>
+  <p class="sub" style="margin:0 0 6px">연구(과거 1년)에서 나온 비율과, 실제로 신호가 뜬 뒤 3일이 지난 기록의 비율이에요. 실전이 30건 모이기 전에는 판단하지 않아요. 기록이 쌓이는 동안에는 조건을 바꾸지 않아요 (2026-12-03 고정).</p>
+  <div class="tbl"><table class="logs"><thead><tr><th class="l">조합</th><th class="l">맞음의 뜻</th><th>연구</th><th>실전</th><th>실전 맞은 비율</th><th>실전 평균</th><th class="l">판정</th></tr></thead><tbody id="live"></tbody></table></div>
   <div class="kv" id="sum" style="display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 0"></div>
   <div class="tbl"><table class="logs"><thead><tr><th class="l">뜬 시각</th><th class="l">코인</th><th class="l">조합</th><th>그때 가격</th><th>1일 뒤</th><th>3일 뒤</th><th>3일 안 최고</th><th>3일 안 최저</th><th class="l">맞았나</th></tr></thead><tbody id="log"><tr><td colspan="9" class="l">아직 기록이 없어요.</td></tr></tbody></table></div>
   <p class="sub"><button type="button" class="ghost" id="clr" style="min-height:32px;font-size:13px">기록 지우기</button></p>
@@ -69,7 +72,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=44"></script>
+<script src="./common.js?v=45"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -83,6 +86,16 @@ async function fill(){const now=Date.now(),need=LOG.filter(x=>(x.o1==null&&now-x
   await pool(need,4,async x=>{try{const K=await OD.fjson(`${F}/fapi/v1/klines?symbol=${x.s}&interval=1h&startTime=${Math.floor(x.t/H)*H}&limit=74`);if(!Array.isArray(K)||!K.length)return;
       const c=i=>K[i]?+K[i][4]/x.p-1:null;if(K.length>24)x.o1=c(24);if(K.length>72){x.o3=c(72);const W=K.slice(1,73);x.mx=Math.max(...W.map(k=>+k[2]))/x.p-1;x.mn=Math.min(...W.map(k=>+k[3]))/x.p-1}}catch(e){}});
   if(need.length)LS.set('od-cand-log',LOG)}
+/* 연구 대 실전: 연구에서 나온 비율과, 실제로 뜬 뒤 3일이 지난 기록의 비율을 나란히. 30건 전에는 판단 보류 */
+function drawLive(){const ss=OD.studySum(),p1=v=>v==null?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';
+  const FIX={bounce:[265,.55],bounceW:[624,.49],hotS:[908,.72],hot:[2295,.68]};
+  const rows=[];for(const k of ['bounce','bounceW','hotS','hot']){const S=OD.SETUP[k],d=S.fam==='L'?1:-1,x=ss&&ss.sets[k]&&ss.sets[k].n?[ss.sets[k].n,ss.sets[k].ok]:FIX[k],L=LOG.filter(e=>e.k===k&&e.o3!=null);
+    rows.push([S.n,d>0?'3일 뒤 오름':'3일 뒤 내림',x,L.length,L.length?L.filter(e=>d*e.o3>0).length/L.length:null,L.length?L.reduce((a,e)=>a+e.o3,0)/L.length:null,LOG.filter(e=>e.k===k&&e.o3==null).length])}
+  for(const [ld,nm,res] of [['spot','과열 중 현물 주도','3일 뒤 내림',-1],['fut','과열 중 선물 주도','3일 뒤 내림',-1],['futNeg','과열 중 선물 순매도','3일 뒤 내림',-1]]){const L=LOG.filter(e=>e.ld===ld&&e.o3!=null);rows.push(['└ '+nm,res,null,L.length,L.length?L.filter(e=>e.o3<0).length/L.length:null,L.length?L.reduce((a,e)=>a+e.o3,0)/L.length:null,LOG.filter(e=>e.ld===ld&&e.o3==null).length])}
+  {/* 선물 주도 + 하루 버팀 → 그 뒤 2일 롱 (연구: 160건 승률 43% +1.85%, 손절 10%·익절 20%. 여기는 손절·익절 없이 2일 뒤 종가로만 봄) */
+    const L=LOG.filter(e=>e.ld==='fut'&&e.o1!=null&&e.o1>=0&&e.o3!=null).map(e=>(1+e.o3)/(1+e.o1)-1);rows.push(['선물 주도 + 하루 버팀 → 롱','그 뒤 2일 오름',[160,.43],L.length,L.length?L.filter(v=>v>0).length/L.length:null,L.length?L.reduce((a,v)=>a+v,0)/L.length:null,LOG.filter(e=>e.ld==='fut'&&e.o3==null).length])}
+  $('#live').innerHTML=rows.map(([n,what,st,ln,lok,lav,wait])=>{const verdict=ln<30?`<span class="sm">아직 모자람 (${ln}/30건)</span>`:st==null?'<span class="sm">연구 기준 없음</span>':lok>=st[1]-.08?'<span class="ok">연구와 비슷하거나 나음</span>':'<span class="no">연구보다 나쁨</span>';
+    return`<tr><td class="l">${esc(n)}</td><td class="l sm">${what}</td><td>${st?st[0].toLocaleString()+'건 · '+Math.round(st[1]*100)+'%':'–'}</td><td>${ln}건${wait?` <span class="sm">(+대기 ${wait})</span>`:''}</td><td>${lok==null?'–':Math.round(lok*100)+'%'}</td><td class="${cls(lav)}">${p1(lav)}</td><td class="l">${verdict}</td></tr>`}).join('')}
 function drawLog(){const hit=x=>x.o3==null?null:OD.SETUP[x.k].fam==='L'?x.o3>0:x.o3<0;
   $('#log').innerHTML=LOG.length?LOG.slice(0,150).map(x=>{const h=hit(x),S=OD.SETUP[x.k];return`<tr><td class="l">${new Date(x.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(S?S.n:x.k)}${x.ld?OD.leadTag(x.ld):''}${x.ld==='fut'&&x.o1!=null?(x.o1>=0?'<span class="tg up" title="선물 주도 급등이 하루 뒤에도 신호가 위: 과거 롱 조건 (160건 +1.85%)">하루 버팀</span>':'<span class="tg" title="하루 뒤 신호가 아래로 내려옴: 롱 조건 아님">못 버팀</span>'):''}</td><td>${(+x.p).toPrecision(5)}</td><td class="${cls(x.o1)}">${pc(x.o1)}</td><td class="${cls(x.o3)}">${pc(x.o3)}</td><td class="up">${pc(x.mx)}</td><td class="dn">${pc(x.mn)}</td><td class="l ${h==null?'':h?'ok':'no'}">${h==null?'<span class="sm">기다리는 중</span>':h?'맞음':'틀림'}</td></tr>`}).join(''):'<tr><td colspan="9" class="l">아직 기록이 없어요.</td></tr>';
   const by={};for(const x of LOG){const f=OD.SETUP[x.k]?.fam;if(!f||x.o3==null)continue;(by[f]=by[f]||[]).push(x)}
@@ -105,11 +118,11 @@ async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Da
     const C=await OD.candScan((d,n)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=`자세히 보는 중… ${d}/${n}`});
     draw(C.R,{all:C.all,chk:C.chk});LOG=OD.candLog();$('#bar').style.width='100%';const CM=C.circ;
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${Math.round((Date.now()-t0)/1000)}초 · 15분마다 다시 봐요`;
-    await fill();drawLog();
+    await fill();drawLog();drawLive();
     if(!CM)OD.circMap().then(m=>{if(m)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
   }catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}
 $('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);delete b.dataset.sure;b.textContent='기록 지우기';drawLog()};
-drawLog();{const L=OD.candLast();if(L){draw(L.R,{all:L.all,chk:L.chk});$('#stat').textContent='지난 결과를 먼저 보여주는 중…'}}run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
+drawLog();drawLive();{const L=OD.candLast();if(L){draw(L.R,{all:L.all,chk:L.chk});$('#stat').textContent='지난 결과를 먼저 보여주는 중…'}}run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
 }
 </script>
 </body>

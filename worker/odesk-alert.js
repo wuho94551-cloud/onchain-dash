@@ -208,6 +208,13 @@ async function checkSurge(env, cfg) {
     if (!(Math.abs(r24) >= .05 && vr >= 3)) continue;
     const tb = sum(L.map(k => +k[10])), cvd = v24 > 0 ? (2 * tb - v24) / v24 : null, v1 = +K.at(-1)[7], vh = v24 / 24;
     if (!env.DRY) await once(env, key, 24 * 60);
+    /* 과열(오르며 거래량 5배↑)이면 누가 끌었는지 분류해 candlog에도 남김: 사이트 '오늘의 후보'의 연구 대 실전 비교에 쓰임. 같은 코인은 3일에 한 번 */
+    if (up && vr >= 5 && !env.DRY) { try {
+      const fNet = 2 * tb - v24; let scv = null, sNet = 0;
+      try { const S = await j(`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=1h&limit=24`); const sv = sum(S.map(k => +k[7])); sNet = sum(S.map(k => 2 * +k[10] - +k[7])); scv = sv > 0 ? sNet / sv : null; } catch (e) {}
+      const spotBuy = scv != null && scv >= .02 && sNet > Math.max(0, fNet), ld = spotBuy ? 'spot' : cvd != null && cvd >= .02 ? 'fut' : cvd != null && cvd < 0 ? 'futNeg' : 'mix';
+      if (await once(env, 'ht:' + b, 72 * 60)) { const G = JSON.parse(await env.STATE.get('candlog') || '[]'); G.unshift({ b, s: sym, k: spotBuy ? 'hotS' : 'hot', t: Date.now(), p: +K.at(-1)[4], ld }); await env.STATE.put('candlog', JSON.stringify(G.slice(0, 300))); }
+    } catch (e) {} }
     logEv({ k: up ? 'surge-up' : 'surge-dn', b, s: sym, p: +x.lastPrice, r24: r2(r24 * 100), vr: r2(vr), cvd: r2(cvd == null ? null : cvd * 100), v24: Math.round(v24), v1r: r2(vh > 0 ? v1 / vh : null) });
   } catch (e) {} }
 }

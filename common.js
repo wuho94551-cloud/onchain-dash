@@ -235,7 +235,7 @@ const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')|
 const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
 /* 워커가 쌓아 둔 반등 후보 기록(/candlog)을 이 기기 기록에 합침. 같은 코인·같은 방향이 72시간 안에 있으면 건너뜀 */
 async function candPull(){const w=workerCfg();if(!w)return 0;try{const r=await fetch(w.url.replace(/\/$/,'')+'/candlog',{headers:{'x-key':w.key}});if(!r.ok)return 0;const W=await r.json();if(!Array.isArray(W))return 0;let L=candLog(),n=0;
-    for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0))continue;const fam=SETUP[x.k].fam;if(L.some(y=>y.b===x.b&&SETUP[y.k]?.fam===fam&&Math.abs(y.t-x.t)<72*3600e3))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1});n++}
+    for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0))continue;const fam=SETUP[x.k].fam;if(L.some(y=>y.b===x.b&&SETUP[y.k]?.fam===fam&&Math.abs(y.t-x.t)<72*3600e3))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1,ld:x.ld||undefined});n++}
     if(n){L.sort((a,b)=>b.t-a.t);localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}return n}catch(e){return 0}}
 function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
     if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p,ld:leadOf(r.M)||undefined});ch=true}
@@ -888,5 +888,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
