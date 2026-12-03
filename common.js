@@ -133,7 +133,7 @@ const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./ready.
   ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./monitor.html','모니터']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
-  ['기록',[['./journal.html','매매 일지'],['./notes.html','분석 노트'],['./changes.html','업데이트 내역']]]];
+  ['기록',[['./plan.html','진입 전 점검'],['./journal.html','매매 일지'],['./notes.html','분석 노트'],['./changes.html','업데이트 내역']]]];
 /* ---- 페이지마다 데이터 출처: 맨 아래 접이식 상자 ---- */
 const SRC_L={
   bybit:['Bybit 공개 시장 API','https://bybit-exchange.github.io/docs/v5/intro'],
@@ -178,6 +178,7 @@ const SRC_P={
   './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
   './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
+  './plan.html':[['binF','24시간 시세(ticker/24hr), 5분 봉과 일 봉(klines)'],['','손절 배수별 흔들림 비율은 2026년 6~12월 무작위 70종목 5분 봉으로 미리 계산한 값']],
   './journal.html':[['gh','일지 동기화(내 GitHub 토큰, 암호화한 뒤 저장)'],['','매매 기록은 내가 입력한 값']],
   './alert.html':[['tg','텔레그램 알림 보내기'],['cf','사이트를 꺼도 도는 알림 워커(내 Cloudflare 계정)'],['bybit','워커가 보는 가격·미결제약정·계정 비율'],['binF','워커의 CVD·청산 추정(사이트와 같음)'],['gate','워커에서 바이낸스가 막히거나 없는 코인만 대신']]};
 const SRC_ALL=[['bybit','상단 분위기 줄의 BTC 가격·4시간 봉·미결제약정, 종목 분류(instruments-info)'],['upbit','상단 분위기 줄의 BTC 원화 가격(김프)'],['fx','달러/원 환율'],['cg','코인 아이콘(코인 분석에서 본 코인)'],['coincap','그 밖의 코인 아이콘'],['lwc','차트 그리기']];
@@ -697,6 +698,9 @@ async function checkLinesHere(){const L=getLines();if(!L.length)return;try{const
   const keep=[];for(const l of L){const p=px[l.sym];if(p!=null&&(l.dir==='above'?p>=l.price:p<=l.price))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym});else keep.push(l)}
   if(keep.length!==L.length)setLines(keep)}catch(e){}}
 setInterval(()=>{if(!document.hidden)checkLinesHere()},60e3);setTimeout(checkLinesHere,5000);
+/* 진입 전 점검에서 건 제한 시간: 어느 페이지에서든 시간이 되면 한 번 알림 */
+function checkPlanTm(){try{const L=JSON.parse(localStorage.getItem('od-plan-tm')||'[]'),now=Date.now();let ch=false;for(const x of L){if(x.due<=now&&!x.done){const F=JSON.parse(localStorage.getItem('od-plan-tm')||'[]').find(y=>y.id===x.id);if(!F||F.done)continue;x.done=1;ch=true;notify(`${x.sym} ${x.side==='S'?'숏':'롱'} 제한 시간이 지났어요`,x.why?`근거가 아직 유효한가요? ${x.why}`:'내 방향으로 안 갔으면 나올지 정해요',{side:'dn',href:'./plan.html',from:'진입 전 점검'})}}if(ch)localStorage.setItem('od-plan-tm',JSON.stringify(L))}catch(e){}}
+setInterval(checkPlanTm,5000);setTimeout(checkPlanTm,1500);
 setTimeout(()=>{try{const t=+localStorage.getItem('od-siglog-t')||0;if(Date.now()-t>3600e3){localStorage.setItem('od-siglog-t',Date.now());sigLogFill().catch(()=>{}).then(()=>sigSync()).catch(()=>{})}}catch(e){}},9000);
 /* ---- 지금과 같은 청산 추정 모델 ---- */
 const LEV=[[10,.25],[20,.25],[25,.2],[50,.2],[100,.1]],MMR=.005;

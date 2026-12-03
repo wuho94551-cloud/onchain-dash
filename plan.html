@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>진입 전 점검 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[disabled]{opacity:.5;cursor:wait}
+button.sm{min-height:30px;padding:0 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fm label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.fm input,.fm select{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);min-height:40px;padding:0 10px}
+.fm .wide{grid-column:1/-1}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:12px 0}
+.kp div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 13px}
+.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:19px}.kp i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.tbl{overflow:auto;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-family:var(--mono)}
+th{font-size:12px;color:var(--mute);font-weight:600;font-family:var(--sans);background:var(--bg)}
+th.l,td.l{text-align:left;font-family:var(--sans)}
+tr.pick td{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+h2.s{margin:26px 0 6px;font-size:18px}
+.note{border:1px solid var(--line);padding:10px 14px;margin:12px 0;font-size:14px}
+.note.warn{border-color:var(--dn)}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.tm{border-bottom:1px solid var(--line);padding:9px 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+.tm b{font-family:var(--mono);font-weight:400}.tm.due b{color:var(--dn)}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:22px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+<link rel="stylesheet" href="./theme.css?v=30">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:0">
+  <h1>진입 전 점검</h1>
+  <p class="sub" style="max-width:820px">단타에 들어가기 전에 손절 폭, 물량, 필요한 승률을 숫자로 먼저 봐요. 방향을 맞혀 주는 화면이 아니에요. 틀렸을 때 얼마를 잃고, 얼마나 자주 맞아야 남는지를 보여줘요.</p>
+</header>
+<section class="band" style="padding-top:0">
+  <form class="fm" id="fm" autocomplete="off">
+    <label>코인<input name="sym" required placeholder="SOL" style="text-transform:uppercase"></label>
+    <label>방향<select name="side"><option value="L">롱</option><option value="S">숏</option></select></label>
+    <label>이번 매매에서 잃어도 되는 금액 (USDT)<input name="risk" type="number" step="any" min="0" placeholder="10"></label>
+    <label>익절 목표 (%)<input name="tp" type="number" step="any" min="0" placeholder="2"></label>
+    <label>진입 방식<select name="ent"><option value="m">지정가 (메이커)</option><option value="t">시장가 (테이커)</option></select></label>
+    <label>메이커 수수료 (%)<input name="fm" type="number" step="any" min="0"></label>
+    <label>테이커 수수료 (%)<input name="ft" type="number" step="any" min="0"></label>
+    <label>제한 시간 (분)<input name="tl" type="number" step="1" min="1" placeholder="15"></label>
+    <label class="wide">진입 근거 한 줄 (이게 깨지면 가격과 상관없이 나오는 기준)<input name="why" maxlength="120" placeholder="예: 매도벽을 뚫고 올라간다"></label>
+    <div class="wide act" style="margin:0"><button type="submit" id="go">점검</button><span class="sub" id="stat" style="margin:0"></span></div>
+  </form>
+  <div id="out"></div>
+  <h2 class="s">진행 중인 제한 시간</h2>
+  <p class="sub">시간이 다 되면 이 사이트의 어느 페이지를 열어 두었든 알림이 떠요. 그때까지 내 방향으로 안 갔으면 근거를 다시 보고 나올지 정해요. 사이트를 닫아 두면 알림이 오지 않아요.</p>
+  <div id="tms"></div>
+  <details><summary>이 숫자들은 어디서 나왔나</summary>
+    <p>바이낸스 USDT 무기한 무작위 70종목의 2026년 6~12월 5분봉으로 계산했어요. 아무 때나 들어갔다고 가정하고, 직전 1시간 5분봉 평균 폭의 몇 배에 손절을 두면 방향과 상관없이 얼마나 자주 닿는지 센 값이에요.</p>
+    <ul>
+      <li>2배: 15분 안에 9~10%, 1시간 안에 33~38%</li>
+      <li>3배: 15분 안에 3~4%, 1시간 안에 17~21%</li>
+      <li>4배: 15분 안에 1~2%, 1시간 안에 9~12%</li>
+      <li>급등 상태 기준: 24시간 변동 ±5% 이상이면서 24시간 거래대금이 그 전 7일 하루 평균의 3배 이상. 이 상태에서는 1시간 흔들림이 평소의 약 3.4배였어요.</li>
+      <li>필요 승률 = (손절 폭 + 왕복 수수료) ÷ (익절 폭 + 손절 폭). 손절은 시장가로 나간다고 가정해요.</li>
+    </ul>
+    <p>적정 제한 시간은 검증한 값이 없어요. 일지에 보유 시간이 쌓이면 내 매매에서 찾아야 해요. 과거 통계라 앞으로도 같다는 보장은 없어요.</p>
+  </details>
+</section>
+<script src="./common.js?v=46"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const F=$('#fm'),FAPI='https://fapi.binance.com';
+/* 5분봉 평균 폭의 배수별, 흔들림만으로 손절에 닿는 비율 (무작위 70종목, 2026-06~12) */
+const NOISE={2:['9~10%','33~38%'],3:['3~4%','17~21%'],4:['1~2%','9~12%']};
+const P=Object.assign({side:'L',risk:'',tp:'',ent:'m',fm:0.02,ft:0.05,tl:''},LS.get('od-plan',{}));
+for(const k of ['side','risk','tp','ent','fm','ft','tl'])F[k].value=P[k];
+const num=k=>{const v=F[k].value.trim();return v===''||!isFinite(+v)?null:+v};
+const px=v=>{if(v==null||!isFinite(v))return'–';const a=Math.abs(v);return a>=1000?v.toFixed(1):a>=1?v.toFixed(3):v.toPrecision(4)};
+const pct=(v,d=2)=>v==null||!isFinite(v)?'–':v.toFixed(d)+'%';
+let D=null;
+async function load(base){const BS=await OD.binSet(),sym=OD.binSym(base+'USDT');
+  if(BS&&!BS.has(sym))throw new Error(base+'은(는) 바이낸스 USDT 선물에 없어요');
+  const [t,k5,kd]=await Promise.all([OD.fjson(`${FAPI}/fapi/v1/ticker/24hr?symbol=${sym}`),OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=13`),OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=9`)]);
+  const B=k5.slice(0,-1).slice(-12);/* 끝난 봉 12개 = 직전 1시간 */
+  const rng=B.reduce((a,k)=>a+(+k[2]-+k[3])/+k[4],0)/B.length*100;
+  const prev=kd.slice(0,-1).slice(-8,-1).map(k=>+k[7]).filter(v=>v>0);/* 오늘 봉과 어제 봉을 뺀 7일 */
+  const avg7=prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null,v24=+t.quoteVolume,r24=+t.priceChangePercent;
+  const vr=avg7?v24/avg7:null;
+  return{base,sym,price:+t.lastPrice,r24,v24,vr,rng,surge:Math.abs(r24)>=5&&vr!=null&&vr>=3,at:Date.now()}}
+function calc(d){const side=F.side.value,dir=side==='S'?-1:1,risk=num('risk'),tp=num('tp'),fm=num('fm')??0.02,ft=num('ft')??0.05;
+  const fin=F.ent.value==='m'?fm:ft,feeSL=fin+ft,feeTPm=fin+fm,feeTPt=fin+ft;
+  const rows=[2,3,4].map(k=>{const sl=d.rng*k;return{k,sl,stop:d.price*(1-dir*sl/100),size:risk?risk/((sl+feeSL)/100):null,
+    need:tp?(sl+feeSL)/(tp+sl)*100:null,needM:tp?(sl+feeSL)/((tp-feeTPm)+(sl+feeSL))*100:null}});
+  return{side,dir,risk,tp,fin,ft,fm,feeSL,feeTPm,feeTPt,rows,tpPx:tp?d.price*(1+dir*tp/100):null}}
+function draw(){if(!D)return;const d=D,c=calc(d),usd=v=>v==null?'–':'$'+v.toLocaleString('en-US',{maximumFractionDigits:v>=100?0:1});
+  const kp=[['현재가',px(d.price),d.sym],['24시간 변동',`<span class="${d.r24>0?'up':d.r24<0?'dn':''}">${d.r24>0?'+':''}${d.r24.toFixed(2)}%</span>`,''],
+    ['거래대금 배수',d.vr==null?'–':d.vr.toFixed(1)+'배','24시간 ÷ 그 전 7일 하루 평균'],['5분봉 평균 폭',pct(d.rng),'직전 1시간, 고가−저가'],
+    ['상태',d.surge?'<span class="dn">급등 상태</span>':'평소',d.surge?'흔들림이 평소의 약 3.4배':'±5%와 거래대금 3배 기준 미달'],
+    ['왕복 수수료',pct(c.feeSL),(F.ent.value==='m'?'지정가 진입':'시장가 진입')+' + 시장가 청산']];
+  let h=`<div class="kp">${kp.map(([a,b,x])=>`<div><small>${a}</small><b>${b}</b><i>${x}</i></div>`).join('')}</div>`;
+  if(d.surge)h+=`<div class="note warn"><b>급등 상태예요.</b> 과거 기록에서 이 상태의 코인은 15분·1시간 방향에 쏠림이 없었고, 1% 손절은 방향이 맞아도 1시간 안에 절반 넘게 걸렸어요. 손절을 넓게 두고 그만큼 물량을 줄이는 쪽이 계산에 맞아요.</div>`;
+  if(d.rng*2<c.feeSL*3)h+=`<div class="note">지금 이 코인은 5분봉 폭(${pct(d.rng)})이 수수료(${pct(c.feeSL)})에 비해 작아요. 짧게 먹고 나오는 매매는 수수료가 대부분을 가져가요.</div>`;
+  h+=`<h2 class="s">손절 폭별 물량과 필요 승률</h2><p class="sub">${c.risk?`손절에 닿았을 때 수수료까지 합쳐 ${usd(c.risk)}를 잃도록 맞춘 물량이에요.`:'잃어도 되는 금액을 넣으면 물량이 나와요.'} ${c.tp?`익절 목표 ${pct(c.tp)} (${px(c.tpPx)}) 기준 필요 승률이에요.`:'익절 목표를 넣으면 필요 승률이 나와요.'}</p>
+  <div class="tbl"><table><thead><tr><th class="l">손절 위치</th><th>손절 폭</th><th>손절가</th><th>물량 (USDT)</th><th>흔들림에 걸림 15분</th><th>흔들림에 걸림 1시간</th><th>필요 승률</th><th>손익비</th></tr></thead><tbody>${c.rows.map(r=>`<tr class="${r.k===3?'pick':''}"><td class="l">평균 폭의 ${r.k}배${r.k===3?' (기본)':''}</td><td>${pct(r.sl)}</td><td>${px(r.stop)}</td><td>${usd(r.size)}</td><td>${NOISE[r.k][0]}</td><td>${NOISE[r.k][1]}</td><td>${r.need==null?'–':`<span class="${r.need>=60?'dn':''}">${r.need.toFixed(0)}%</span>`}</td><td>${c.tp?(c.tp/r.sl).toFixed(2):'–'}</td></tr>`).join('')}</tbody></table></div>
+  <p class="sub">'흔들림에 걸림'은 방향이 맞든 틀리든 가격 흔들림만으로 손절에 닿은 과거 비율이에요. 필요 승률이 60%를 넘으면 빨갛게 표시해요. 가격 손절은 사고 방지용이고, 실제로는 근거가 깨지거나 제한 시간이 지나면 먼저 나오는 걸 기본으로 해요.</p>`;
+  const r3=c.rows[1],why=F.why.value.trim(),tl=num('tl');
+  const q=new URLSearchParams({new:d.base,p:px(d.price),side:c.side,stop:px(r3.stop),setup:'단타'});if(r3.size)q.set('size',Math.round(r3.size));
+  const memo=[why&&'근거: '+why,tl&&'제한 시간: '+tl+'분',c.tp&&'익절 목표: '+c.tp+'%'].filter(Boolean).join(' / ');if(memo)q.set('note',memo);
+  h+=`<div class="act"><a href="./journal.html#${q}"><button type="button">일지에 적기 (3배 손절 기준)</button></a><button type="button" class="ghost" id="tmgo"${tl?'':' disabled title="제한 시간을 넣어 주세요"'}>제한 시간 ${tl?tl+'분 ':''}시작</button><span class="sub" style="margin:0">가격은 점검한 순간의 값이에요. 실제 진입가로 일지에서 고쳐 주세요.</span></div>`;
+  $('#out').innerHTML=h;
+  const b=$('#tmgo');if(b)b.onclick=()=>{const L=LS.get('od-plan-tm',[]);L.unshift({id:Date.now().toString(36),sym:d.base,side:c.side,why,p:d.price,t:Date.now(),due:Date.now()+tl*60e3});LS.set('od-plan-tm',L.slice(0,20));drawTm();OD.toast(`${d.base} 제한 시간 ${tl}분 시작`,why)}}
+function save(){for(const k of ['side','risk','tp','ent','fm','ft','tl'])P[k]=F[k].value;LS.set('od-plan',P)}
+async function run(){const base=F.sym.value.trim().toUpperCase().replace(/USDT$/,'');if(!base)return;$('#go').disabled=true;$('#stat').textContent='시세 받는 중…';
+  try{D=await load(base);save();draw();$('#stat').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' 기준';history.replaceState(null,'','#'+base)}
+  catch(e){$('#stat').textContent='실패: '+e.message}finally{$('#go').disabled=false}}
+F.addEventListener('submit',e=>{e.preventDefault();run()});
+F.addEventListener('input',e=>{if(e.target.name!=='sym'&&D){save();draw()}});
+/* 제한 시간 목록 */
+function drawTm(){const L=LS.get('od-plan-tm',[]),now=Date.now();
+  $('#tms').innerHTML=L.map(x=>{const left=x.due-now,m=Math.floor(Math.abs(left)/60e3),s=Math.floor(Math.abs(left)/1e3)%60;
+    return`<div class="tm ${left<=0?'due':''}"><span>${esc(x.sym)} ${x.side==='S'?'숏':'롱'}</span><b>${left>0?`${m}:${String(s).padStart(2,'0')} 남음`:`시간 지남 (+${m}분)`}</b><span class="mu">${esc(x.why||'근거 안 적음')}</span><button type="button" class="ghost sm" data-x="${esc(x.id)}">끝내기</button></div>`}).join('')||'<p class="mu" style="font-size:14px">진행 중인 제한 시간이 없어요.</p>'}
+$('#tms').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;LS.set('od-plan-tm',LS.get('od-plan-tm',[]).filter(x=>x.id!==b.dataset.x));drawTm()};
+drawTm();setInterval(drawTm,1000);window.addEventListener('storage',e=>{if(e.key==='od-plan-tm')drawTm()});
+{const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(/^[A-Z0-9]{1,20}$/.test(h)){F.sym.value=h;run()}}
+}
+</script>
+</body>
+</html>

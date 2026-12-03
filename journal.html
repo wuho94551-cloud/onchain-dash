@@ -124,7 +124,7 @@ button.sm{min-height:30px;padding:0 10px;font-size:13px}
   <div id="mlist"></div>
 </div>
 </section>
-<script src="./common.js?v=45"></script>
+<script src="./common.js?v=46"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -192,7 +192,7 @@ F.addEventListener('submit',e=>{e.preventDefault();const g=k=>F[k].value.trim(),
   DB.trades=DB.trades.filter(x=>x.id!==t.id).concat(t);saveLocal();$('#fmsg').textContent=`${t.sym} ${EDIT?'수정':'저장'}했어요`+(KEY?'':' (이 기기에만)');fill(null);renderAll()});
 $('#clr').onclick=()=>{fill(null);$('#fmsg').textContent=''};
 /* 다른 페이지에서 넘어온 값: journal.html#new=SOL&p=73.1&h=3 */
-function fromHash(){const h=new URLSearchParams(location.hash.slice(1));if(!h.get('new'))return;fill(null);F.sym.value=h.get('new').toUpperCase();if(h.get('p'))F.entry.value=h.get('p');if(h.get('h'))F.hits.value=h.get('h');if(h.get('h'))F.setup.value='급등 준비';for(const k of ['stop','size','lev','side'])if(h.get(k))F[k].value=h.get(k);tab('add');history.replaceState(null,'',location.pathname)}
+function fromHash(){const h=new URLSearchParams(location.hash.slice(1));if(!h.get('new'))return;fill(null);F.sym.value=h.get('new').toUpperCase();if(h.get('p'))F.entry.value=h.get('p');if(h.get('h'))F.hits.value=h.get('h');if(h.get('h'))F.setup.value='급등 준비';for(const k of ['stop','size','lev','side','setup','note'])if(h.get(k))F[k].value=h.get(k);tab('add');history.replaceState(null,'',location.pathname)}
 /* ---- 탭 ---- */
 function tab(t){$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));$$('[data-p]').forEach(p=>p.hidden=p.dataset.p!==t);localStorage.setItem('jr-tab',t)}
 $('.tabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
@@ -246,7 +246,7 @@ function renderMemo(){$('#mlist').innerHTML=live(DB.memos).sort((a,b)=>b.at-a.at
 $('#madd').onclick=()=>{const t=$('#mtx').value.trim();if(!t)return;DB.memos.push({id:uid(),u:Date.now(),at:Date.now(),text:t,sym:$('#msym').value.trim().toUpperCase()});$('#mtx').value='';$('#msym').value='';saveLocal();renderMemo()};
 $('#mlist').onclick=e=>{const b=e.target.closest('[data-md]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 삭제';return}Object.assign(DB.memos.find(x=>x.id===b.dataset.md),{del:true,u:Date.now()});saveLocal();renderMemo()};
 /* 셋업 자동완성 */
-function renderAll(){$('#setups').innerHTML=[...new Set(['급등 준비','돌파','눌림목','역추세','청산 사냥','뉴스',...live(DB.trades).map(t=>t.setup).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join('');renderList();renderAna();renderMemo()}
+function renderAll(){$('#setups').innerHTML=[...new Set(['급등 준비','단타','돌파','눌림목','역추세','청산 사냥','뉴스',...live(DB.trades).map(t=>t.setup).filter(Boolean)])].map(s=>`<option value="${esc(s)}">`).join('');renderList();renderAna();renderMemo()}
 fill(null);renderAll();tab(localStorage.getItem('jr-tab')||'add');fromHash();window.addEventListener('hashchange',fromHash);
 }
 </script>
