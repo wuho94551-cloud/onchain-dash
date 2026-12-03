@@ -88,7 +88,7 @@ function toggleFav(b){let f=favs();f=f.includes(b)?f.filter(x=>x!==b):[b,...f];L
 /* ---- 같은 코인 바로가기 ---- */
 function coinLinks(host,base,here){shellStyle();navCoin(base);const b=encodeURIComponent(base);
   const L=[['view','한눈에',`./view.html#${b}`],['coin','코인 분석',`./coin.html#${b}`],['watch','호가 감시',`./watch.html#${b}`],['cvd','CVD',`./cvd.html#${b}`],['plan','진입 전 점검',`./plan.html#${b}`],['wd','거래소 출금 점검',`./coin.html#${b}!wd`]].filter(x=>x[0]!==here);
-  host.innerHTML=`<button type="button" data-fav aria-pressed="${isFav(base)}" title="관심 코인">${isFav(base)?'★':'☆'} 관심</button><span>이 코인으로</span>`+L.map(x=>`<a href="${x[2]}"${x[0]==='wd'?'':' class="od-dup"'}>${x[1]} →</a>`).join('')+(here!=='chart'?`<a href="#" data-chart>차트 창 →</a>`:'');
+  host.innerHTML=`<button type="button" data-fav aria-pressed="${isFav(base)}" title="관심 코인">${isFav(base)?'★':'☆'} 관심</button><span class="od-dup">이 코인으로</span>`+L.map(x=>`<a href="${x[2]}"${x[0]==='wd'?'':' class="od-dup"'}>${x[1]} →</a>`).join('')+(here!=='chart'?`<a href="#" data-chart>차트 창 →</a>`:'');
   host.querySelector('[data-fav]').onclick=e=>{const on=toggleFav(base);e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=(on?'★':'☆')+' 관심'};
   const ch=host.querySelector('[data-chart]');if(ch)ch.onclick=e=>{e.preventDefault();openChart(base)};
   host.classList.add('odl')}

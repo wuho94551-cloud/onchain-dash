@@ -211,3 +211,5 @@ nav.top .od-dm a.od-ref{color:var(--mute)}
 /* 상승·하락 색 고르기: 국내 거래소처럼 상승 빨강, 하락 파랑 */
 :root[data-ud=kr]{--up:light-dark(#c0392b,#ff6b6b);--dn:light-dark(#1f5fbf,#6ea8ff)}
 .od-set{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;font-size:14px;color:var(--mute)}
+/* 폰: 코인 화면 이동은 위쪽 메뉴 줄이 같은 코인을 들고 가므로, 겹치는 링크는 숨김 */
+@media(max-width:700px){#clinks .od-dup{display:none}}
