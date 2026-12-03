@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>분석 노트 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -37,17 +37,17 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .prog{height:2px;background:var(--line);margin-bottom:10px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
 .lead{max-width:780px}
 .note{margin-top:22px;border:1px solid var(--line);padding:16px 18px}
-.note h2{font-size:19px;margin:0 0 4px}.note .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.note h2{font-size:20px;margin:0 0 4px}.note .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .note .tg{font-size:12px;border:1px solid var(--line);padding:1px 7px;color:var(--mute)}
 .note h3{font-size:15px;margin:16px 0 6px}.note ul{margin:4px 0 0;padding-left:20px}.note li{margin:3px 0;line-height:1.55}
 .note .tw{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:10px}
-.note table{width:100%;font-size:13.5px}.note .th{font-size:13px;color:var(--mute);margin-bottom:4px}
+.note table{width:100%;font-size:14px}.note .th{font-size:13px;color:var(--mute);margin-bottom:4px}
 .note .src{font-size:12px;color:var(--mute);margin-top:12px}
 .after{font-size:14px;border-left:3px solid var(--acc);padding:4px 0 4px 10px;margin:10px 0 0}
 .flt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -57,7 +57,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="flt" id="flt"></div>
 </header>
 <section class="band" style="padding-top:0"><div id="list"><div class="empty">불러오는 중…</div></div></section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

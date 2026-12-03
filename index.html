@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>홈 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -38,20 +38,20 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .lead{max-width:640px}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
 .tile{display:block;border:1px solid var(--line);padding:12px 14px;text-decoration:none;color:var(--ink);border-left-width:4px}
-.tile small{display:block;font-size:12.5px;color:var(--mute)}.tile b{font-family:var(--mono);font-weight:500;font-size:26px;letter-spacing:-.03em}.tile i{display:block;font-style:normal;font-size:12.5px;color:var(--mute);white-space:normal}
+.tile small{display:block;font-size:13px;color:var(--mute)}.tile b{font-family:var(--mono);font-weight:500;font-size:26px;letter-spacing:-.03em}.tile i{display:block;font-style:normal;font-size:13px;color:var(--mute);white-space:normal}
 .tile.up{border-left-color:var(--up)}.tile.dn{border-left-color:var(--dn)}.tile.ac{border-left-color:var(--acc)}
 .sect{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:28px 0 8px}.sect h2{font-size:24px}.sect a,.sect span{font-size:13px;color:var(--mute)}
 .reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
-.rc{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 14px;font-size:13.5px}
-.rc h3{margin:0 0 6px;display:flex;gap:10px;align-items:baseline;font-family:var(--sans)!important;font-weight:700!important;font-size:17px!important}.rc h3 a{color:inherit;text-decoration:none}.rc h3 span{font-family:var(--mono);font-weight:400;font-size:13px}
+.rc{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 14px;font-size:14px}
+.rc h3{margin:0 0 6px;display:flex;gap:10px;align-items:baseline;font-family:var(--sans)!important;font-weight:700!important;font-size:18px!important}.rc h3 a{color:inherit;text-decoration:none}.rc h3 span{font-family:var(--mono);font-weight:400;font-size:13px}
 .rc .od-rl{grid-template-columns:86px 1fr;font-size:13px}.rc .q{color:var(--mute)}
-.tg{font-size:11.5px;border:1px solid var(--line);padding:0 6px;color:var(--mute);margin-left:6px;border-radius:4px}.tg.up{color:var(--up);border-color:var(--up)}.tg.dn{color:var(--dn);border-color:var(--dn)}
-.go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.go a{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14.5px}.go a small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
+.tg{font-size:12px;border:1px solid var(--line);padding:0 6px;color:var(--mute);margin-left:6px;border-radius:4px}.tg.up{color:var(--up);border-color:var(--up)}.tg.dn{color:var(--dn);border-color:var(--dn)}
+.go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.go a{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.go a small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .sm{font-size:12px;color:var(--mute)}
 @media(max-width:820px){.tiles{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -64,6 +64,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 <section class="band" style="padding-top:0">
   <div class="sect" style="margin-top:8px"><h2>오늘의 후보</h2><span id="cst">불러오는 중…</span><a href="./cand.html">전체 보기 →</a></div>
   <div class="tiles" id="tiles"></div>
+  <p class="sub" id="todo" style="margin-top:8px"></p>
   <div class="tbl" style="margin-top:10px"><table><thead><tr><th class="l">코인</th><th class="l">조합</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th>펀딩</th></tr></thead><tbody id="top"><tr><td colspan="6" class="l">–</td></tr></tbody></table></div>
   <div class="sect"><h2>관심 코인 판독</h2><span id="rst"></span><a href="./fav.html">관심 코인 고치기 →</a></div>
   <div class="reads" id="reads"></div>
@@ -73,11 +74,13 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <a href="./cvd.html">금액별 CVD<small>주문 크기별 매수·매도</small></a>
     <a href="./study.html">작업 신호 연구<small>조합의 과거 성적 다시 돌리기</small></a>
     <a href="./notes.html">분석 노트<small>남겨 둔 사례와 그 뒤 결과</small></a>
-    <a href="./ready.html">급등 준비<small>예전 첫 화면 (참고용)</small></a>
+    <a href="./plan.html">진입 전 점검<small>손절 폭, 물량, 필요한 승률</small></a>
     <a href="./liq.html">실시간 청산<small>지금 터지는 청산</small></a>
   </div>
+  <div class="sect"><h2>화면 설정</h2></div>
+  <div class="od-set"><span>상승·하락 색</span><span class="seg" id="ud"><button type="button" data-v="">상승 초록 · 하락 빨강</button><button type="button" data-v="kr">상승 빨강 · 하락 파랑</button></span><span>차트 봉 색은 차트 설정에서 따로 바꿔요.</span></div>
 </section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -87,7 +90,7 @@ function drawCand(C,stale){const R=C.R,n=k=>R.filter(r=>r.M.k===k).length,S=OD.S
   const tile=(c,h,v,x)=>`<a class="tile ${c}" href="./cand.html"><small>${h}</small><b>${v}</b><i>${x}</i></a>`;
   $('#tiles').innerHTML=tile('up','반등 후보',n('bounce')+'개','급락 + 거래량 + 현물 매도. 가장 성적 좋은 조합')+tile('up','반등 후보 (약함)',n('bounceW')+'개','현물 조건 없이 급락 + 거래량')+tile('dn','과열 주의',(n('hot')+n('hotS'))+'개','오르며 거래량 폭발. 따라 사기 주의')+tile('ac','거래량만 터짐',n('vol')+'개','방향 근거 없음, 크게 흔들릴 수 있음');
   const ord={bounce:0,bounceW:1,hotS:2,hot:3},L=R.filter(r=>S[r.M.k]).sort((a,b)=>ord[a.M.k]-ord[b.M.k]||b.M.vr-a.M.vr).slice(0,10);
-  $('#top').innerHTML=L.length?L.map(r=>{const M=r.M,s=S[M.k];return`<tr onclick="location.href='./view.html#${encodeURIComponent(r.base)}'" style="cursor:pointer"><td class="l"><b>${esc(r.base)}</b>${OD.leadTag(M)}${r.oiHi?'<span class="tg">OI 큼</span>':''}</td><td class="l ${s.tone}">${esc(s.n)}</td><td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">지금 조합에 걸린 코인이 없어요.</td></tr>';
+  $('#top').innerHTML=L.length?L.map(r=>{const M=r.M,s=S[M.k];return`<tr onclick="location.href='./view.html#${encodeURIComponent(r.base)}'" style="cursor:pointer"><td class="l"><b>${esc(r.base)}</b><span class="tgs">${OD.leadTag(M)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}</span></td><td class="l ${s.tone}">${esc(s.n)}</td><td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">지금 조합에 걸린 코인이 없어요.</td></tr>';
   $('#cst').textContent=`${new Date(C.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검${stale?' · 새로 점검하는 중…':''} · ${OD.setupAt()}`}
 async function cand(){const L=OD.candLast();if(L)drawCand(L,Date.now()-L.t>15*60e3);if(L&&Date.now()-L.t<=15*60e3)return;
   try{const C=await OD.candScan((d,n)=>{if(!L)$('#cst').textContent=`점검 중… ${d}/${n}`});drawCand(C,false)}catch(e){$('#cst').textContent=(L?$('#cst').textContent.replace(' · 새로 점검하는 중…','')+' · ':'')+'새로 받지 못했어요: '+e.message}}
@@ -98,7 +101,12 @@ async function reads(){let F=[];try{F=(OD.favs()||[]).slice(0,6)}catch(e){}if(!F
       if(R.none){el.innerHTML=`<h3><a href="./view.html#${encodeURIComponent(b)}">${esc(b)}</a></h3><span class="q">${esc(R.none)}</span>`;continue}
       const key=R.lines.filter(l=>l.tone),M=R.M;
       el.innerHTML=`<h3><a href="./view.html#${encodeURIComponent(b)}">${esc(b)} →</a><span class="${cls(M.r24)}">${pc(M.r24)}</span><span class="q">거래량 ${M.vr==null?'–':(M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1))+'배'}</span></h3>`+(key.length?key.map(l=>`<div class="od-rl ${l.tone}"><span>${esc(l.h)}</span><span>${esc(l.x)}</span></div>`).join(''):'<span class="q">지금은 눈에 띄는 쏠림이 없어요.</span>')}catch(e){}}}
-cand();reads();setInterval(()=>{if(!document.hidden)cand()},15*60e3);
+{const paint=()=>{const u=document.documentElement.dataset.ud||'';document.querySelectorAll('#ud button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===u))};paint();
+document.getElementById('ud').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){document.documentElement.dataset.ud=b.dataset.v;localStorage.setItem('od-ud',b.dataset.v)}else{delete document.documentElement.dataset.ud;localStorage.removeItem('od-ud')}paint()}}
+function todo(){try{const L=OD.candLog(),w=L.filter(x=>x.o3==null).length,d=L.length-w;let g=null;try{g=JSON.parse(localStorage.getItem('od-regime')||'null')}catch(e){}
+  const nm={u:'상승 추세',d:'하락 추세',f:'횡보'}[g&&g.g],r=g&&g.r!=null?`(30일 ${(g.r>=0?'+':'−')+Math.abs(g.r*100).toFixed(0)}%)`:'';
+  $('#todo').innerHTML=(nm?`BTC <b>${nm}</b> ${r} · `:'')+`<a href="./cand.html">실전 기록</a> 결과 나온 것 <b>${d}</b>건 · 기다리는 중 <b>${w}</b>건`}catch(e){}}
+cand().then(todo);todo();reads();setInterval(()=>{if(!document.hidden)cand()},15*60e3);
 }
 </script>
 </body>

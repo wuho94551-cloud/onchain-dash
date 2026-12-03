@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>세력 의심 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -62,14 +62,14 @@ dialog#pv::backdrop{background:rgb(0 0 0/.45)}
 @media(max-width:700px){.hide-sm{display:none}.pvc{}.pvk{grid-template-columns:repeat(2,1fr)}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
 <header class="band" style="padding-bottom:4px">
   <h1>세력 의심</h1>
   <p style="margin:8px 0 0;font-size:15px">거래대금 급증, 변동성 압축, 레버리지 쏠림, 조용한 매집 같은 '작업' 흔적을 코인별로 점검하고, 신호 검증에서 뒤 기간까지 확인된 조합에 맞는 코인을 위로 올려요.</p>
-  <div class="box" id="src"></div>
+  <details style="margin-top:10px;padding:6px 14px"><summary>확률을 어디서 가져왔나</summary><div class="box" id="src" style="border:0;padding:6px 0;margin:0"></div></details>
   <div class="ctl">
     <span><span class="lab">대상</span><span class="seg" id="topn"></span></span>
     <button type="button" id="go">다시 점검</button>
@@ -83,7 +83,7 @@ dialog#pv::backdrop{background:rgb(0 0 0/.45)}
     <p class="sub">'세력'을 직접 볼 수는 없어요. 여기 나오는 건 작업이 있을 때 자주 같이 보이는 흔적일 뿐이고, 같은 흔적이 급락 전에도 나와요. 승률·기대값은 신호 검증에서 계산한 과거 값이라 앞으로도 같다는 보장이 없어요. 익절·손절은 신호가 뜬 시점 가격 기준이에요. 7일 안에 둘 다 안 닿으면 7일 뒤 종가로 정리한 결과예요. 롱·숏 평단은 Gate 선물에서 최근 7일 미결제약정이 늘어난 시간마다 시장가 매수 비중만큼 롱, 나머지는 숏이 새로 열렸다고 보고 가격을 가중평균한 추정치예요. 실제 세력의 평단을 아는 방법은 없어요. 현재가가 롱 평단보다 아래면 롱이 손실 중(아래로 털릴 연료), 숏 평단보다 위면 숏이 손실 중(위로 털릴 연료)이라는 뜻으로 보세요.</p></details>
   <dialog id="pv" aria-labelledby="pv-t"><div class="pvh"><span id="pv-i"></span><h2 id="pv-t"></h2><span id="pv-p" style="font-family:var(--mono)"></span><button type="button" class="x" id="pv-x">닫기</button></div><div class="pvb" id="pv-b"></div></dialog>
 </section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

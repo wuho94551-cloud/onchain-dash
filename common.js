@@ -26,7 +26,7 @@ const tcss=`.od-toasts{position:fixed;top:64px;right:14px;z-index:60;display:fle
 .od-toast.in{opacity:1;transform:none}
 .od-toast b{display:block;font-size:14px;font-weight:600;margin-bottom:2px}
 .od-toast.B{border-left-color:var(--up)}.od-toast.S{border-left-color:var(--dn)}
-.od-toast small{color:var(--mute);font-size:11px;float:right;font-family:var(--mono)}
+.od-toast small{color:var(--mute);font-size:12px;float:right;font-family:var(--mono)}
 @media(prefers-reduced-motion:reduce){.od-toast{transition:none}}`;
 let tbox=null;
 function toast(title,body='',o={}){
@@ -62,7 +62,7 @@ const shcss=`.od-sync{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.4
 .od-hist a{display:block;padding:9px 12px;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;border-left:3px solid var(--line)}
 .od-hist a.B{border-left-color:var(--up)}.od-hist a.S{border-left-color:var(--dn)}.od-hist a.new{background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .od-hist a:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
-.od-hist small{float:right;color:var(--mute);font-family:var(--mono);font-size:11px}.od-hist p{margin:2px 0 0;color:var(--mute)}
+.od-hist small{float:right;color:var(--mute);font-family:var(--mono);font-size:12px}.od-hist p{margin:2px 0 0;color:var(--mute)}
 .od-hist .empty{padding:18px 12px;color:var(--mute)}
 .odl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:6px 0 0;font-family:var(--sans);align-items:center}
 .odl span{color:var(--mute)}.odl a{color:var(--ink);text-underline-offset:3px}
@@ -86,8 +86,8 @@ const favs=()=>LS.get('od-fav',[]);
 const isFav=b=>favs().includes(b);
 function toggleFav(b){let f=favs();f=f.includes(b)?f.filter(x=>x!==b):[b,...f];LS.set('od-fav',f.slice(0,40));window.dispatchEvent(new Event('od-fav'));return f.includes(b)}
 /* ---- 같은 코인 바로가기 ---- */
-function coinLinks(host,base,here){shellStyle();const b=encodeURIComponent(base);
-  const L=[['coin','코인 분석',`./coin.html#${b}`],['wd','거래소 출금 점검',`./coin.html#${b}!wd`],['watch','호가 감시',`./watch.html#${b}`],['cvd','CVD',`./cvd.html#${b}`]].filter(x=>x[0]!==here);
+function coinLinks(host,base,here){shellStyle();navCoin(base);const b=encodeURIComponent(base);
+  const L=[['view','한눈에',`./view.html#${b}`],['coin','코인 분석',`./coin.html#${b}`],['watch','호가 감시',`./watch.html#${b}`],['cvd','CVD',`./cvd.html#${b}`],['plan','진입 전 점검',`./plan.html#${b}`],['wd','거래소 출금 점검',`./coin.html#${b}!wd`]].filter(x=>x[0]!==here);
   host.innerHTML=`<button type="button" data-fav aria-pressed="${isFav(base)}" title="관심 코인">${isFav(base)?'★':'☆'} 관심</button><span>이 코인으로</span>`+L.map(x=>`<a href="${x[2]}">${x[1]} →</a>`).join('')+(here!=='chart'?`<a href="#" data-chart>차트 창 →</a>`:'');
   host.querySelector('[data-fav]').onclick=e=>{const on=toggleFav(base);e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=(on?'★':'☆')+' 관심'};
   const ch=host.querySelector('[data-chart]');if(ch)ch.onclick=e=>{e.preventDefault();openChart(base)};
@@ -111,7 +111,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-snap:)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-coin$|od-last:|od-snap:)/;
 function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
@@ -129,11 +129,11 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();co
     catch(e){q('[data-msg]').textContent='코드가 올바르지 않아요. OD1:로 시작하는 코드 전체를 붙여넣어 주세요.'}};
   function confirmApply(n){const b=q('[data-apply]');if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=`덮어쓰기 확인 (${n}항목) · 한 번 더 누르세요`;q('[data-msg]').textContent='이 기기의 관심 코인·지갑·설정이 붙여넣은 내용으로 바뀌어요.';return false}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
-const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./ready.html','급등 준비'],['./scan.html','스캐너'],['./pump.html','세력 의심'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./study.html','작업 신호 연구']]],
-  ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./monitor.html','모니터']]],
+const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./study.html','작업 신호 연구'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./ready.html','급등 준비',1],['./scan.html','스캐너',1],['./pump.html','세력 의심',1]]],
+  ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./plan.html','진입 전 점검'],['./monitor.html','모니터']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
-  ['기록',[['./plan.html','진입 전 점검'],['./journal.html','매매 일지'],['./notes.html','분석 노트'],['./changes.html','업데이트 내역']]]];
+  ['기록',[['./journal.html','매매 일지'],['./notes.html','분석 노트'],['./changes.html','업데이트 내역']]]];
 /* ---- 페이지마다 데이터 출처: 맨 아래 접이식 상자 ---- */
 const SRC_L={
   bybit:['Bybit 공개 시장 API','https://bybit-exchange.github.io/docs/v5/intro'],
@@ -202,7 +202,7 @@ function setupSt(k){const S=SETUP[k],ss=studySum(),x=ss&&ss.sets[k];if(!x||!x.n)
   const weak=x.n<30||x.ok<.55?' · ⚠ 최근 연구에서는 성적이 약해요':'';
   /* 지금 BTC 장세(candScan이 저장)에서의 성적을 뒤에 붙임 */
   let rg='';try{const R=JSON.parse(localStorage.getItem('od-regime')||'null'),y=R&&Date.now()-R.t<12*36e5&&x.reg&&x.reg[R.g];if(y){const nm={u:'상승기',f:'횡보기',d:'하락기'}[R.g],r30=(R.r>=0?'+':'−')+Math.abs(R.r*100).toFixed(0)+'%';
-    rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${p(y.a15)}${y.ok<.55?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}}catch(e){}
+    rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${p(y.a15)}${y.ok<.55&&!weak?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}}catch(e){}
   return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${p(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${p(x.med)} · 숏은 손절 15%면 ${p(x.a15)}, 30%면 ${p(x.a30)} (일부가 몇 배로 튀는 꼬리 위험)`)+weak+rg+(k==='hotS'?' · 진입 시험(2026-12-03, 1년 747건, 펀딩비 포함): 신호 뒤 고점에서 10% 꺾인 종가에 숏, 손절 15%, 2일 보유면 거래당 +0.9% · 승률 58%. BTC 상승기에는 우위 없음':'')}
 /* 지금 BTC 장세: 직전에 닫힌 일봉 기준 30일 수익률 (연구 페이지와 같은 기준) */
 async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
@@ -299,13 +299,18 @@ async function pageUpd(here){if(here==='./'||here==='./changes.html'||document.g
     const f=document.createElement('footer');f.id='od-pupd';f.className='od-src';
     f.innerHTML=`<details><summary>이 페이지 업데이트 내역 (${L.length})</summary><ul>${L.map(x=>`<li><span style="font-family:var(--mono)">${esc(x.d.slice(5).replace('-','.'))}</span> <b>${esc(x.k)}</b> ${esc(x.x)}</li>`).join('')}</ul><p><a href="./changes.html">사이트 전체 업데이트 내역 →</a></p></details>`;
     const at=document.getElementById('od-src')||document.querySelector('.od-bb');if(at)document.body.insertBefore(f,at);else document.body.appendChild(f)}catch(e){}}
+const COINPG=/\/(view|coin|watch|cvd|plan)\.html$/;
+/* 코인 화면끼리 같은 코인을 들고 다니기: 마지막으로 본 코인을 메뉴 링크에 붙임 */
+function navCoin(base){if(!/^[A-Za-z0-9]{1,20}$/.test(base||''))return;base=base.toUpperCase();try{localStorage.setItem('od-coin',base)}catch(e){}
+  document.querySelectorAll('nav.top .od-sub a,nav.top .od-dm a').forEach(a=>{const h=a.getAttribute('href').split('#')[0];if(COINPG.test(h)&&!a.hasAttribute('aria-current')&&!a.dataset.on)a.setAttribute('href',h+'#'+encodeURIComponent(base))})}
 function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dataset.built)return;nav.dataset.built=1;
   const f=(location.pathname.split('/').pop()||'index.html').toLowerCase(),here=f==='index.html'?'./':'./'+f;
-  const gi=NAV.findIndex(g=>g[1].some(p=>p[0]===here));
+  const gi=NAV.findIndex(g=>g[1].some(p=>p[0]===here));let lc='';try{lc=localStorage.getItem('od-coin')||''}catch(e){}
+  const nh=h=>lc&&COINPG.test(h)&&h!==here?h+'#'+encodeURIComponent(lc):h;
   nav.innerHTML=`<div class="band"><a class="brand" href="./" aria-label="홈으로"><em>Onchain</em>Desk</a>`+
-    NAV.map((g,i)=>`<span class="od-dd"><a class="g" href="${g[1][0][0]}"${i===gi?' aria-current="true"':''} aria-haspopup="true">${g[0]}</a><span class="od-dm">${g[1].map(p=>`<a href="${p[0]}"${p[0]===here?' data-on="1"':''}>${p[1]}</a>`).join('')}</span></span>`).join('')+
+    NAV.map((g,i)=>`<span class="od-dd"><a class="g" href="${g[1][0][0]}"${i===gi?' aria-current="true"':''} aria-haspopup="true">${g[0]}</a><span class="od-dm">${g[1].map(p=>`<a href="${nh(p[0])}"${p[0]===here?' data-on="1"':''}${p[2]?' class="od-ref"':''}>${p[1]}</a>`).join('')}</span></span>`).join('')+
     `<a class="g od-ph" href="./alert.html"${here==='./alert.html'?' aria-current="page"':''} title="사이트를 꺼도 텔레그램으로 알림">📱 폰 알림</a><span class="od-tools" id="od-tools"></span></div>`+
-    (gi>=0?`<div class="od-sub">${NAV[gi][1].map(p=>`<a href="${p[0]}"${p[0]===here?' aria-current="page"':''}>${p[1]}</a>`).join('')}</div>`:'')+
+    (gi>=0?`<div class="od-sub">${NAV[gi][1].map((p,i,A)=>(p[2]&&!(A[i-1]||[])[2]?'<span class="od-refl">참고</span>':'')+`<a href="${nh(p[0])}"${p[0]===here?' aria-current="page"':''}${p[2]?' class="od-ref"':''}>${p[1]}</a>`).join('')}</div>`:'')+
     `<div class="od-mood" id="od-mood" aria-live="polite"></div>`;
   const bb=document.createElement('div');bb.className='od-bb';
   bb.innerHTML=NAV.map((g,i)=>`<a href="${g[1][0][0]}"${i===gi?' aria-current="true"':''}>${g[0]}</a>`).join('')+'<a href="#" data-srch>검색</a>';
@@ -429,7 +434,7 @@ const pcss=`.odp-wrap{position:relative;display:inline-block}
 .odp li.srch{grid-template-columns:1fr;color:var(--mute)}
 .odp li{grid-template-columns:22px 1fr auto auto auto}.odp li.srch{grid-template-columns:1fr}
 .odp li .st{background:transparent;border:0;color:var(--mute);font-size:16px;cursor:pointer;padding:0;min-height:0;line-height:1}.odp li .st.on{color:#c99400}
-.odp li.sep{display:block;cursor:default;font-size:11px;color:var(--mute);padding:6px 6px 2px;border-top:0}.odp li.sep:hover{background:none}`;
+.odp li.sep{display:block;cursor:default;font-size:12px;color:var(--mute);padding:6px 6px 2px;border-top:0}.odp li.sep:hover{background:none}`;
 let PKD=null,PKT=0;
 async function pickData(){if(PKD&&Date.now()-PKT<60e3)return PKD;try{await loadTypes()}catch(e){}
   const r=await j('https://api.bybit.com/v5/market/tickers?category=linear');
@@ -892,5 +897,10 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
       for(const x of d){const p=+x.p/sc,v=+x.p*+x.q;if(!p||!v)continue;acc.tot+=v;acc.n++;const buy=!x.m,b=v>=big?(buy?acc.bB:acc.bS):v<small?(buy?acc.sB:acc.sS):null;if(b){b[0]+=v;b[1]+=v/p;b[2]++}}}}));
     const f=a=>a[2]?{p:a[0]/a[1],v:a[0],n:a[2]}:null;out[k]=acc.ok?{bB:f(acc.bB),bS:f(acc.bS),sB:f(acc.sB),sS:f(acc.sS),tot:acc.tot,n:acc.n,ok:acc.ok,win,span}:null}
   return out}
-window.OD={studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+/* 폰처럼 마우스가 없는 화면: title 설명을 눌러서 보기 */
+(()=>{let box=null,tm=0;const hide=()=>{if(box){box.remove();box=null}clearTimeout(tm)};
+document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
+  e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
+addEventListener('scroll',hide,{passive:true})})();
+window.OD={navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

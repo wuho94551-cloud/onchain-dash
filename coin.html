@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>내 온체인 데스크</title>
@@ -94,12 +94,12 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .keyrow label{width:9em;font-size:14px}
 .keyrow input{flex:1 1 220px}
 .addr{font-family:ui-monospace,Consolas,monospace;font-size:14px}
-@media(max-width:600px){table{font-size:13px}.fig{min-height:240px}.kpi .v{font-size:22px}.keyrow label{width:100%}}
+@media(max-width:600px){table{font-size:14px}.fig{min-height:240px}.kpi .v{font-size:22px}.keyrow label{width:100%}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 tr.mu td{color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -196,7 +196,7 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

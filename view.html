@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>한눈에 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -47,13 +47,13 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .btnl{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:14px 0}
 .kp div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 13px}
-.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:19px}
+.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:20px}
 .kp i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
 .sig{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;font-size:13px}
 .sig span{border:1px solid var(--line);padding:2px 8px}.sig span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
 @media(max-width:800px){.grid2{grid-template-columns:1fr}}
-.pn h2{font-size:17px;margin:0 0 2px}.pn p{margin:0 0 6px;font-size:13px;color:var(--mute)}
+.pn h2{font-size:18px;margin:0 0 2px}.pn p{margin:0 0 6px;font-size:13px;color:var(--mute)}
 .mini{height:200px;border:1px solid var(--line)}
 .lq{border:1px solid var(--line);font-family:var(--mono);font-size:12px}
 .lq div{display:grid;grid-template-columns:78px 1fr 70px;gap:8px;align-items:center;padding:1px 8px}
@@ -63,12 +63,13 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
 <header class="band" style="padding-bottom:0">
   <h1><button type="button" class="odp-btn" id="pick" title="눌러서 코인 바꾸기"><span id="sym" style="display:inline-flex;align-items:center;gap:10px">BTC</span><span class="car" aria-hidden="true">▾</span></button></h1>
+  <div id="clinks"></div>
   <p class="sub" id="stat">불러오는 중…</p>
   <div class="kp" id="kp"></div>
   <div class="sig" id="sig"></div>
@@ -113,7 +114,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Binance USDⓈ-M 무기한 선물(fapi.binance.com). Binance에 없는 코인만 Bybit(api.bybit.com) 값을 쓰고, 그때는 칸마다 Bybit라고 적어요. '급등 준비' 점수만은 신호 검증과 같은 기준이어야 해서 예전처럼 Bybit 펀딩비·미결제약정과 Binance 체결을 함께 써요. CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
 </section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -144,7 +145,7 @@ function clusterBins(st,cs,price){const n=cs.length,smn=new Float64Array(n+1).fi
       if(!(mn<=lp)&&lp>=lo&&lp<price){const v=d*ls*w;dn+=v;bins[Math.min(NB-1,Math.floor((lp-lo)/st8))]+=v}
       if(!(mx>=sp)&&sp<=price*1.08&&sp>price){const v=d*(1-ls)*w;up+=v;bins[Math.min(NB-1,Math.floor((sp-lo)/st8))]+=v}}}
   return{up,dn,bins,lo,st8,NB}}
-async function load(){const b=BASE;$('#stat').textContent='불러오는 중…';
+async function load(){const b=BASE;try{OD.coinLinks($('#clinks'),b,'view')}catch(e){}$('#stat').textContent='불러오는 중…';
   $('#read').innerHTML='';OD.autoRead(b).then(r=>{if(b===BASE)$('#read').innerHTML=OD.readHTML(r)}).catch(()=>{});
   const R0=await resolve(b),B=await binRes(b,R0).catch(()=>null);if(!R0&&!B){$('#stat').textContent=`Binance·Bybit 무기한 선물에 ${b}가 없어요.`;return}
   const BD=B?await binData(B.s).catch(()=>null):null;if(!R0&&!BD){$('#stat').textContent='Binance에서 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';return}

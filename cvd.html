@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CVD · 온체인 데스크</title>
@@ -77,7 +77,7 @@ td.l,th.l{text-align:left}td{font-family:var(--mono)}td.l{font-family:var(--sans
 /* explain-on-hover */
 [data-tip]{cursor:help}
 .hint{text-decoration:underline dotted rgba(255,255,255,.35);text-underline-offset:3px}
-.qm{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid currentColor;font-size:11px;opacity:.55;margin-left:5px;vertical-align:1px;font-family:var(--sans)}
+.qm{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid currentColor;font-size:12px;opacity:.55;margin-left:5px;vertical-align:1px;font-family:var(--sans)}
 #bub{position:fixed;z-index:70;max-width:min(300px,calc(100vw - 24px));background:#0b0b0c;color:#eee;border:1px solid #555;border-radius:4px;padding:9px 11px;font-size:13px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .12s;font-family:var(--sans)}
 #bub.on{opacity:1}
 #bub b{display:block;margin-bottom:2px;font-size:13px}
@@ -86,7 +86,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details li{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -160,7 +160,7 @@ details li{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 <div id="bub" role="tooltip"></div>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

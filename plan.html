@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>진입 전 점검 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -25,7 +25,7 @@ button.sm{min-height:30px;padding:0 10px;font-size:13px}
 .fm .wide{grid-column:1/-1}
 .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:12px 0}
 .kp div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 13px}
-.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:19px}.kp i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:20px}.kp i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
 .tbl{overflow:auto;border:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-family:var(--mono)}
@@ -44,7 +44,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -81,7 +81,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <p>적정 제한 시간은 검증한 값이 없어요. 일지에 보유 시간이 쌓이면 내 매매에서 찾아야 해요. 과거 통계라 앞으로도 같다는 보장은 없어요.</p>
   </details>
 </section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -139,7 +139,7 @@ function drawTm(){const L=LS.get('od-plan-tm',[]),now=Date.now();
     return`<div class="tm ${left<=0?'due':''}"><span>${esc(x.sym)} ${x.side==='S'?'숏':'롱'}</span><b>${left>0?`${m}:${String(s).padStart(2,'0')} 남음`:`시간 지남 (+${m}분)`}</b><span class="mu">${esc(x.why||'근거 안 적음')}</span><button type="button" class="ghost sm" data-x="${esc(x.id)}">끝내기</button></div>`}).join('')||'<p class="mu" style="font-size:14px">진행 중인 제한 시간이 없어요.</p>'}
 $('#tms').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;LS.set('od-plan-tm',LS.get('od-plan-tm',[]).filter(x=>x.id!==b.dataset.x));drawTm()};
 drawTm();setInterval(drawTm,1000);window.addEventListener('storage',e=>{if(e.key==='od-plan-tm')drawTm()});
-{const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(/^[A-Z0-9]{1,20}$/.test(h)){F.sym.value=h;run()}}
+{const [h,sd]=decodeURIComponent(location.hash.slice(1)).toUpperCase().split('!');if(/^[A-Z0-9]{1,20}$/.test(h)){F.sym.value=h;if((sd==='S'||sd==='L')&&F.side&&[...F.side.options].some(o=>o.value===sd))F.side.value=sd;try{OD.navCoin(h)}catch(e){}run()}}
 }
 </script>
 </body>

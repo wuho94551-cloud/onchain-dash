@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>관심 코인 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -37,9 +37,9 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .prog{height:2px;background:var(--line);margin-bottom:10px}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
 .wl td.l b{font-size:16px}
 .wl td.l a{color:var(--ink)}
-.wl .ws i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;font-size:11px;color:#fff;border-radius:2px;font-family:var(--sans)}
+.wl .ws i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;font-size:12px;color:#fff;border-radius:2px;font-family:var(--sans)}
 .wl .ws i.ok{background:#2e9b5f}.wl .ws i.no{background:#d23b3b}.wl .ws i.na{background:transparent;color:var(--mute);border:1px dashed var(--line)}
-.wl .ws span{margin-left:6px;font-size:11px;color:var(--mute);font-family:var(--sans)}.wl .ws span:first-child{margin-left:0}
+.wl .ws span{margin-left:6px;font-size:12px;color:var(--mute);font-family:var(--sans)}.wl .ws span:first-child{margin-left:0}
 .wl .rm{background:transparent;border:0;color:var(--mute);min-height:32px;padding:0 6px;font-size:16px}
 .wl .go a{font-family:var(--sans);font-size:13px;margin-left:8px;color:var(--ink)}
 .cvdc{display:inline-block;width:52px;height:8px;background:var(--line);position:relative;vertical-align:middle;margin-left:6px}
@@ -50,14 +50,14 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .wl,.wl tbody{display:block}
 .wl tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;border:1px solid var(--line);padding:10px 12px;margin-bottom:10px}
 .wl td{border:0;padding:3px 0;text-align:left;white-space:normal;display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:1px 5px}
-.wl td[data-l]::before{content:attr(data-l);font-family:var(--sans);font-size:11px;color:var(--mute);width:100%}
+.wl td[data-l]::before{content:attr(data-l);font-family:var(--sans);font-size:12px;color:var(--mute);width:100%}
 .wl td.l:first-child{grid-column:1/-1;flex-direction:row;align-items:center;padding-bottom:4px;border-bottom:1px solid var(--line);margin-bottom:4px}
 .wl td.go{grid-column:1/-1;flex-direction:row;align-items:center;gap:4px}
 .wl td.ws{flex-direction:row;flex-wrap:wrap;align-items:center}.wl td.ws::before{width:100%}
 }
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -93,7 +93,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>입출금: 빗썸·게이트 공개 API. 업비트는 키가 필요해서 김프 페이지에서 따로 봐요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>급등 준비 스크리너 · 온체인 데스크</title>
@@ -60,7 +60,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 @media(max-width:700px){table{font-size:13px}.hide-sm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -121,7 +121,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>if(location.hash.length>1)location.replace("./coin.html"+location.hash);</script>
 <script>
 {
@@ -175,18 +175,18 @@ async function run(){
         if(cs.status==='fulfilled'&&cs.value.length){const pg=d.p/d.sc,k=clusters(s,cs.value,pg);d.up=k.up;d.dn=k.dn;
           const H=Math.max(...cs.value.map(x=>+x.h)),L=Math.min(...cs.value.map(x=>+x.l));d.pos=H>L?(pg-L)/(H-L):null}}
       const g2=OD.sigCond(d,SP);d.C=g2.C;d.hits=g2.hits;
-    },(n,m)=>{$('#bar').style.width=(n/m*100)+'%'});
+    },(n,m)=>{$('#bar').style.width=(n/m*100)+'%';$('#stat').textContent=OLDN+`점검 중… ${n}/${m}`});
     // 직전 점검 대비 새로 3개 이상 충족한 종목
     const nowHits=new Map(DATA.filter(d=>d.C).map(d=>[d.base,d.hits]));
     if(PREV){for(const d of DATA){if(d.hits>=3&&PREV.has(d.base)&&PREV.get(d.base)<3){d.fresh=true;
         if($('#newal').checked)OD.notify(`${d.base} 급등 준비 ${d.hits}/${SMAX}`,`새로 3개 이상 충족 · 24시간 ${d.c24>=0?'+':''}${d.c24.toFixed(1)}% · OI ${d.doi!=null?(d.doi>=0?'+':'')+d.doi.toFixed(1)+'%':'–'}`,{side:'B',href:'./'})}}}
     for(const d of DATA)if(d.C&&d.hits>=3)OD.sigLog.add({kind:'급등 준비',base:d.base,sym:d.sym,p:d.p,why:`${d.hits}/${SMAX} 충족`});/* 실전 기록 */
-    PREV=nowHits;LASTRUN=Date.now();
-    render();tickStat();
+    PREV=nowHits;LASTRUN=Date.now();OLDN='';
+    render();tickStat();try{store.set('od-last:ready',JSON.stringify({t:LASTRUN,top:TOPN,D:DATA}))}catch(e){}
   }catch(e){$('#stat').textContent='점검 실패: '+e.message}
   finally{busy=false;$('#go').disabled=false;tickStat()}
 }
-let PREV=null,LASTRUN=0;const p2=n=>String(n).padStart(2,'0');
+let PREV=null,LASTRUN=0,OLDN='';const p2=n=>String(n).padStart(2,'0');
 function tickStat(){if(!LASTRUN||busy)return;const d=new Date(LASTRUN),left=Math.max(0,Math.ceil((LASTRUN+300e3-Date.now())/60e3));$('#stat').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())} 점검 · ${DATA.length}개 종목 · ${left}분 뒤 자동 점검`+(DATA.some(x=>x.fresh)?' · NEW = 직전 점검 뒤 새로 3개 이상':'')}
 setInterval(tickStat,30e3);
 function cell(v){return v===true?'<span class="on">충족</span>':v===false?'<span class="off">–</span>':'<span class="na">데이터 없음</span>'}
@@ -209,6 +209,7 @@ window.addEventListener('od-mood',rgw);rgw();
 $('#go').addEventListener('click',run);
 setInterval(()=>{if(!document.hidden)run()},300e3);
 $('#newal').checked=store.get('su-newal')!=='0';$('#newal').addEventListener('change',()=>store.set('su-newal',$('#newal').checked?'1':'0'));
+try{const L=JSON.parse(store.get('od-last:ready')||'null');if(L&&L.top===TOPN&&Array.isArray(L.D)&&Date.now()-L.t<6*36e5){DATA=L.D.map(d=>({...d,fresh:false}));render();OLDN=`지난 결과(${new Date(L.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})})를 먼저 보여주는 중 · `}}catch(e){}
 run();
 }
 </script>

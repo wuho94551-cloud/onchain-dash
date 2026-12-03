@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>지갑 포트폴리오 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -69,7 +69,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 td .ic{width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-right:8px;background:var(--line);object-fit:cover}
 td .ic.ph{display:inline-grid;place-items:center;font-size:10px;color:var(--mute);font-family:var(--sans)}
 td .nm{font-size:12px;color:var(--mute);margin-left:4px}
-.tag{display:inline-block;font-family:var(--sans);font-size:11px;border:1px solid var(--line);padding:0 5px;margin-left:5px;color:var(--mute)}
+.tag{display:inline-block;font-family:var(--sans);font-size:12px;border:1px solid var(--line);padding:0 5px;margin-left:5px;color:var(--mute)}
 .tag.cex{border-color:#d23b3b;color:#d23b3b;font-weight:600}
 tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
 .addr{font-family:var(--mono);font-size:12px;color:var(--ink)}
@@ -79,7 +79,7 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
 @media(max-width:700px){#pf table th:nth-child(2),#pf table td:nth-child(2),#pf table th:nth-child(3),#pf table td:nth-child(3),#pf table th:nth-child(6),#pf table td:nth-child(6){display:none}#hist table th:nth-child(2),#hist table td:nth-child(2){display:none}.nw{text-align:left}.prof{align-items:flex-start}td .nm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -136,7 +136,7 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
     <li>'내 지갑 연결'은 확장프로그램에서 주소만 받아와요. 서명이나 거래 요청은 하지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -213,7 +213,7 @@ function render(){if(!DATA)return;const {rows,done,err}=DATA;
 }
 function renderHist(){const H=DATA?.hist;if(!H){$('#tx').innerHTML='<tr><td colspan="6" class="empty">불러오는 중…</td></tr>';return}
   const T=H.filter(x=>!SEL||x.c===SEL).sort((a,b)=>Date.parse(b.ts)-Date.parse(a.ts)).slice(0,80);
-  $('#tx').innerHTML=T.length?T.map(x=>`<tr class="${x.out&&x.cex?'cexout':''}"><td class="l"><a href="${EXPL(x.c)}/tx/${x.tx}" target="_blank" rel="noopener" style="color:inherit">${tm(x.ts)}</a></td><td class="l"><i class="dot" style="background:${CN[x.c][2]};margin-right:6px"></i>${CN[x.c][1]}</td><td class="l"><span class="${x.out?'dn':'up'}">${x.out?'↗ 보냄':'↙ 받음'}</span></td><td>${num(x.q)} ${esc(x.s)}</td><td>${x.v!=null?usd(x.v):'–'}</td><td class="l"><a class="addr" href="${EXPL(x.c)}/address/${x.o.hash}" target="_blank" rel="noopener">${esc(short(x.o.hash))}</a>${label(x.o)?`<span class="tag">${esc(label(x.o))}</span>`:''}${x.cex?'<span class="tag cex">거래소</span>':''}${x.o.is_contract?'<span class="tag">컨트랙트</span>':''} <button type="button" class="ghost" data-follow="${x.o.hash}" style="min-height:26px;font-size:11px;padding:0 6px">따라가기</button></td></tr>`).join('')
+  $('#tx').innerHTML=T.length?T.map(x=>`<tr class="${x.out&&x.cex?'cexout':''}"><td class="l"><a href="${EXPL(x.c)}/tx/${x.tx}" target="_blank" rel="noopener" style="color:inherit">${tm(x.ts)}</a></td><td class="l"><i class="dot" style="background:${CN[x.c][2]};margin-right:6px"></i>${CN[x.c][1]}</td><td class="l"><span class="${x.out?'dn':'up'}">${x.out?'↗ 보냄':'↙ 받음'}</span></td><td>${num(x.q)} ${esc(x.s)}</td><td>${x.v!=null?usd(x.v):'–'}</td><td class="l"><a class="addr" href="${EXPL(x.c)}/address/${x.o.hash}" target="_blank" rel="noopener">${esc(short(x.o.hash))}</a>${label(x.o)?`<span class="tag">${esc(label(x.o))}</span>`:''}${x.cex?'<span class="tag cex">거래소</span>':''}${x.o.is_contract?'<span class="tag">컨트랙트</span>':''} <button type="button" class="ghost" data-follow="${x.o.hash}" style="min-height:26px;font-size:12px;padding:0 6px">따라가기</button></td></tr>`).join('')
     :'<tr><td colspan="6" class="empty">이동 내역이 없어요</td></tr>'}
 
 async function view(addr,lab){

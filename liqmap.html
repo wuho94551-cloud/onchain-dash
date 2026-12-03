@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>청산 압력 맵 · 온체인 데스크</title>
@@ -48,7 +48,7 @@ button[disabled]{opacity:.5;cursor:wait}
 .ch .p{font-family:var(--mono);font-size:15px;white-space:nowrap}
 .strip{position:relative;height:64px;margin:8px 0 2px}
 .strip svg{position:absolute;inset:0;width:100%;height:100%}
-.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--mute)}
+.ticks{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--mute)}
 .zones{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;gap:8px}
 .zones span{white-space:nowrap}
 .m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-top:10px;font-size:13px}
@@ -62,7 +62,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -109,7 +109,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -197,7 +197,7 @@ async function run(){
       .map(x=>({sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:+x.lastPrice,sc:OD.symScale(x.symbol),c24:+x.price24hPcnt*100,vol:+x.turnover24h,fr:+x.fundingRate*100}))
       .slice(0,TOPN);
     await OD.loadTypes();for(const d of top)d.kind=OD.kindOf(d.sym);
-    DATA=top;
+    DATA=top;$('#stat').textContent=`${top.length}개 종목 계산 중…`;
     await pool(top,6,async d=>{const c=d.base+'_USDT';
       /* 청산 구간: 바이낸스 선물 1시간 봉 + Bybit 미결제약정·계정 비율 (바이낸스에 없으면 Gate.io). 실제 청산 금액(점화 경보)은 OKX 개별 청산 기록(최근 약 24시간) */
       const [fs,lq0]=await Promise.allSettled([OD.flowStats({sym:d.sym,base:d.base,scale:d.sc,hours:47}),OD.okxLiq(d.base,24,6)]);

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>김치 프리미엄 · 온체인 데스크</title>
@@ -64,9 +64,9 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .arow label{width:11em;font-size:14px}
 .arow input,.arow select{flex:1 1 200px;max-width:320px}
 td.ws{white-space:nowrap}
-.wx{display:inline-flex;align-items:center;gap:2px;margin-left:8px;font-size:11px;color:var(--mute);font-family:var(--sans)}
+.wx{display:inline-flex;align-items:center;gap:2px;margin-left:8px;font-size:12px;color:var(--mute);font-family:var(--sans)}
 .wx:first-child{margin-left:0}
-.wx i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;font-size:11px;color:#fff;border-radius:2px}
+.wx i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;font-size:12px;color:#fff;border-radius:2px}
 .wx i.ok{background:#2e9b5f}.wx i.no{background:#d23b3b}.wx i.na{background:transparent;color:var(--mute);border:1px dashed var(--line)}
 tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 .wleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0 0;align-items:center}
@@ -74,7 +74,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px}.arow label{width:100%}.hide-sm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -147,7 +147,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

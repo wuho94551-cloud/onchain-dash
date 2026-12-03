@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>호가 감시 · 온체인 데스크</title>
@@ -31,10 +31,10 @@ button{min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap
 input{min-height:44px;padding:0 12px;border:1px solid var(--line);color:var(--ink)}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 form.q{display:flex;gap:8px;max-width:420px;margin-top:14px}form.q input{flex:1}
-.verdict{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:14px}
+.verdict{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:14px}
 .verdict>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 14px}
 .verdict .l{font-size:13px;color:var(--mute)}
-.verdict .v{font-family:var(--sans);font-weight:700;font-size:18px;line-height:1.3}
+.verdict .v{font-family:"JetBrains Mono",var(--sans);font-weight:500;font-size:18px;line-height:1.3;letter-spacing:-.02em}
 .verdict .r{font-size:13px;color:var(--mute)}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
@@ -62,7 +62,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
 .chk input{min-height:auto;width:18px;height:18px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -123,7 +123,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
   </div>
 </section>
 
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

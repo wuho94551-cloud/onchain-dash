@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>언락 달력 · 온체인 데스크</title>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -39,12 +39,12 @@ tr.day td{background:var(--card,transparent);font-family:var(--sans);font-weight
 tr.day td small{font-family:var(--sans);font-size:12px;color:var(--mute);margin-left:8px}
 td.l small{display:block;color:var(--mute);font-size:12px;white-space:normal;max-width:320px}
 .big{font-weight:600}
-.pill{display:inline-block;font-family:var(--sans);font-size:11px;border:1px solid var(--line);padding:0 5px;margin-left:6px;color:var(--mute)}
+.pill{display:inline-block;font-family:var(--sans);font-size:12px;border:1px solid var(--line);padding:0 5px;margin-left:6px;color:var(--mute)}
 .pill.f{border-color:var(--ink);color:var(--ink)}
 .bar{display:inline-block;height:8px;background:#d23b3b;vertical-align:middle;margin-left:6px;opacity:.8}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -83,7 +83,7 @@ td.l small{display:block;color:var(--mute);font-size:12px;white-space:normal;max
     <li>데이터는 6시간 동안 브라우저에 저장해서 다시 열 때 빨라요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

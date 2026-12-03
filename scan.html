@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>코인 스캐너 · 온체인 데스크</title>
@@ -68,7 +68,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 @media(max-width:700px){.hide-sm{display:none}table{font-size:13px}dl.leg{grid-template-columns:1fr}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=30">
+<link rel="stylesheet" href="./theme.css?v=31">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -117,7 +117,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
   </details>
 </section>
 
-<script src="./common.js?v=46"></script>
+<script src="./common.js?v=47"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -193,7 +193,7 @@ async function scan(){
     ].map(([l,v,r])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="r">${r}</div></div>`).join('');
     const rows=top.map(x=>{const base=x.symbol.replace(/USDT$/,'');return{sym:x.symbol,base:base.replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:Number(x.lastPrice),c24:Number(x.price24hPcnt)*100,fr:Number(x.fundingRate)*100,oiv:Number(x.openInterestValue),hi:Number(x.highPrice24h),lo:Number(x.lowPrice24h)}});
     await OD.loadTypes();for(const r of rows)r.kind=OD.kindOf(r.sym);
-    $('#stat').textContent=`${rows.length}개 종목 세부 분석 중…`;
+    $('#stat').textContent=OLDN+`${rows.length}개 종목 세부 분석 중…`;
     await pool(rows,6,async r=>{
       const [k,g,oi]=await Promise.allSettled([
         j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${r.sym}&interval=60&limit=25`),
@@ -231,15 +231,16 @@ async function scan(){
       if(r.cvd!=null&&r.oiv)s+=Math.max(-10,Math.min(10,r.cvd/r.oiv*200));
       r.score=Math.round(Math.max(0,Math.min(100,s)));
     }
-    DATA=rows;render();
+    DATA=rows;render();OLDN='';try{store.set('od-last:scan',JSON.stringify({t:Date.now(),top:TOPN,D:rows}))}catch(e){}
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',hour12:false})} 스캔 완료 · ${rows.length}개 종목 · 거래대금 상위`;
   }catch(e){$('#stat').textContent='스캔 실패: '+e.message}
   finally{busy=false;$('#go').disabled=false;nextAt=Date.now()+180e3}
 }
-const gateMult={};
+const gateMult={};var OLDN='';
 let nextAt=0;
 $('#go').addEventListener('click',scan);
 setInterval(()=>{if(!nextAt)return;const s=Math.max(0,Math.round((nextAt-Date.now())/1000));$('#next').textContent=busy?'':`다음 자동 스캔 ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(s===0&&!busy&&!document.hidden)scan()},1000);
+try{const L=JSON.parse(store.get('od-last:scan')||'null');if(L&&L.top===TOPN&&Array.isArray(L.D)&&Date.now()-L.t<6*36e5){DATA=L.D;render();OLDN=`지난 결과(${new Date(L.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})})를 먼저 보여주는 중 · `;$('#stat').textContent=OLDN+'새로 스캔하는 중…'}}catch(e){}
 scan();
 }
 </script>
