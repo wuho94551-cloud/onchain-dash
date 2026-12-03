@@ -188,7 +188,7 @@ input,select{border-radius:6px;background:var(--card)}
 /* ---- 2026-12-03 폰 사용성: 누르는 곳 키우기, 표시 줄바꿈, 눌러서 보는 설명 ---- */
 .tgs{display:inline}
 .od-tip{position:fixed;left:12px;right:12px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:8px;font-size:14px;line-height:1.5;box-shadow:0 6px 24px rgb(0 0 0/.25);max-width:560px;margin:0 auto}
-@media(hover:none){th[title],.tg[title],span[title]:not(.od-ic),b[title]{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--mute)}}
+@media(hover:none){th[title]{text-decoration:underline dotted;text-underline-offset:3px;text-decoration-color:var(--mute)}}
 @media(max-width:700px){
   /* 글 속 링크: 줄 높이는 그대로 두고 누르는 영역만 위아래로 넓힘 */
   :is(p,td,li,h2,h3,span,small,#clinks,.sect,.od-uh)>a:not(.wdl,nav.top a,.tile){padding-block:9px}
@@ -197,8 +197,9 @@ input,select{border-radius:6px;background:var(--card)}
   summary{min-height:40px;display:flex;align-items:center}
   summary::before{content:"▸";margin-right:8px;color:var(--mute)}details[open]>summary::before{content:"▾"}
   .seg button{min-height:40px}
-  .tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.tgs:empty{display:none}.tgs .tg{margin-left:0;font-size:12px;padding:1px 6px}
-  .tbl td.l:first-child:has(.tgs){white-space:normal;min-width:104px}
+  .tgs{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}.tgs:empty{display:none}.tgs .tg{margin-left:0;font-size:12px;padding:1px 6px}
+  .tbl td.l:first-child:has(.tgs){white-space:normal;min-width:140px}
+  .evd summary::before{content:none}
 }
 
 /* 메뉴: 검증 안 된 참고 화면은 흐리게, 앞에 '참고' 표시 */
