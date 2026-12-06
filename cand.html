@@ -73,7 +73,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=48"></script>
+<script src="./common.js?v=49"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -115,16 +115,17 @@ function draw(R,info){const G=[['bounce','up'],['bounceW','up'],['hotS','dn'],['
   h+=`<div class="grp nu"><h2>거래량만 터진 코인 <small>${V.length}개</small></h2><p class="ev">24시간 ±4% 넘게 움직이고 거래량이 평소 3배 넘게 터졌지만 위 조합에는 안 들어가요. 연구에서 이 상태만으로는 방향 근거가 없었어요 (크게 움직일 가능성만 높음). 참고용이에요.</p>${V.length?`<div class="tbl"><table>${head}<tbody>${V.map(row).join('')}</tbody></table></div>`:'<p class="none">없어요.</p>'}</div>`;
   h+=`<p class="sm" style="margin-top:10px">${esc(OD.setupAt())} · 전체 ${info.all}종목 중 24시간 ±4% 넘게 움직인 ${info.chk}종목을 자세히 봤어요.</p>`;
   $('#out').innerHTML=h}
-async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Date.now();
+async function run(ev){if(busy)return;const force=!!(ev&&ev.type==='click');busy=true;$('#go').disabled=true;const t0=Date.now();
   try{$('#stat').textContent='시세 받는 중…';
-    const C=await OD.candScan((d,n)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=`자세히 보는 중… ${d}/${n}`});
+    const C=await OD.candScan((d,n)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=`자세히 보는 중… ${d}/${n}`},force);
     draw(C.R,{all:C.all,chk:C.chk});LOG=OD.candLog();$('#bar').style.width='100%';const CM=C.circ;
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${Math.round((Date.now()-t0)/1000)}초 · 15분마다 다시 봐요`;
     await fill();drawLog();drawLive();
     if(!CM)OD.circMap().then(m=>{if(m)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
-  }catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}
+  }catch(e){const L=OD.candLast();$('#stat').textContent='새로 받지 못했어요: '+e.message+(L?` · 아래는 ${when(L.t)} 결과예요`:'')}finally{busy=false;$('#go').disabled=false}}
+const when=t=>new Date(t).toLocaleString('ko-KR',new Date(t).toDateString()===new Date().toDateString()?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 $('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);delete b.dataset.sure;b.textContent='기록 지우기';drawLog()};
-drawLog();drawLive();{const L=OD.candLast();if(L){draw(L.R,{all:L.all,chk:L.chk});$('#stat').textContent='지난 결과를 먼저 보여주는 중…'}}run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
+drawLog();drawLive();{const L=OD.candLast();if(L){draw(L.R,{all:L.all,chk:L.chk});$('#stat').textContent=`지난 결과(${when(L.t)})를 먼저 보여주는 중…`}}run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
 }
 </script>
 </body>

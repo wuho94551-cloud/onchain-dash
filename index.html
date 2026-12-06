@@ -80,7 +80,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="sect"><h2>화면 설정</h2></div>
   <div class="od-set"><span>상승·하락 색</span><span class="seg" id="ud"><button type="button" data-v="">상승 초록 · 하락 빨강</button><button type="button" data-v="kr">상승 빨강 · 하락 파랑</button></span><span>차트 봉 색은 차트 설정에서 따로 바꿔요.</span></div>
 </section>
-<script src="./common.js?v=48"></script>
+<script src="./common.js?v=49"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -91,7 +91,7 @@ function drawCand(C,stale){const R=C.R,n=k=>R.filter(r=>r.M.k===k).length,S=OD.S
   $('#tiles').innerHTML=tile('up','반등 후보',n('bounce')+'개','급락 + 거래량 + 현물 매도. 가장 성적 좋은 조합')+tile('up','반등 후보 (약함)',n('bounceW')+'개','현물 조건 없이 급락 + 거래량')+tile('dn','과열 주의',(n('hot')+n('hotS'))+'개','오르며 거래량 폭발. 따라 사기 주의')+tile('ac','거래량만 터짐',n('vol')+'개','방향 근거 없음, 크게 흔들릴 수 있음');
   const ord={bounce:0,bounceW:1,hotS:2,hot:3},L=R.filter(r=>S[r.M.k]).sort((a,b)=>ord[a.M.k]-ord[b.M.k]||b.M.vr-a.M.vr).slice(0,10);
   $('#top').innerHTML=L.length?L.map(r=>{const M=r.M,s=S[M.k];return`<tr onclick="location.href='./view.html#${encodeURIComponent(r.base)}'" style="cursor:pointer"><td class="l"><b>${esc(r.base)}</b><span class="tgs">${OD.leadTag(M)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}</span></td><td class="l ${s.tone}">${esc(s.n)}</td><td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">지금 조합에 걸린 코인이 없어요.</td></tr>';
-  $('#cst').textContent=`${new Date(C.t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검${stale?' · 새로 점검하는 중…':''} · ${OD.setupAt()}`}
+  $('#cst').textContent=`${new Date(C.t).toLocaleString('ko-KR',new Date(C.t).toDateString()===new Date().toDateString()?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 점검${stale?' · 새로 점검하는 중…':''} · ${OD.setupAt()}`}
 async function cand(){const L=OD.candLast();if(L)drawCand(L,Date.now()-L.t>15*60e3);if(L&&Date.now()-L.t<=15*60e3)return;
   try{const C=await OD.candScan((d,n)=>{if(!L)$('#cst').textContent=`점검 중… ${d}/${n}`});drawCand(C,false)}catch(e){$('#cst').textContent=(L?$('#cst').textContent.replace(' · 새로 점검하는 중…','')+' · ':'')+'새로 받지 못했어요: '+e.message}}
 /* 관심 코인 판독: 색이 붙은(눈여겨볼) 문장만 추려서 카드로. 최대 6개 */

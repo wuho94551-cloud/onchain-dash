@@ -2,6 +2,26 @@
 (function(){
 const LWC='https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---- 바이낸스 요청 차단 대비: 거절(429)이나 차단(418)을 받으면 이 기기의 모든 탭이 일정 시간 바이낸스 요청을 멈춤.
+   계속 보내면 차단이 길어지기 때문. 상태는 localStorage('od-bin-block')에 두어 탭끼리 공유 ---- */
+const BINRE=/^https:\/\/(f?api\d*|dapi)\.binance\.com\//;
+function binBlock(){try{const b=JSON.parse(localStorage.getItem('od-bin-block')||'null');return b&&b.until>Date.now()?b:null}catch(e){return null}}
+function binBlockMsg(b){return `바이낸스가 요청을 잠시 막았어요. ${new Date(b.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}쯤 다시 시도해요`}
+function binBanner(){const b=binBlock();let el=document.getElementById('od-blk');if(!b){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='od-blk';el.setAttribute('role','status');el.style.cssText='position:sticky;top:0;z-index:45;background:#e0a33a;color:#161614;font-size:14px;padding:8px 14px;text-align:center';(document.body||document.documentElement).prepend(el);setTimeout(binBanner,Math.max(1000,b.until-Date.now()+500))}
+  el.textContent=binBlockMsg(b)+'. 그동안 바이낸스 숫자와 차트는 안 떠요. 계정이나 거래와는 상관없어요.'}
+(()=>{const of=window.fetch;if(!of||of.__od)return;
+  const f=function(u,o){const U=String(u&&u.url||u);if(!BINRE.test(U))return of.apply(this,arguments);
+    const b=binBlock();if(b){const e=new Error(binBlockMsg(b));e.binBlock=true;e.status=b.code;return Promise.reject(e)}
+    return of.apply(this,arguments).then(r=>{if(r.status===429||r.status===418){let ra=0;try{ra=+r.headers.get('retry-after')||0}catch(e){}
+        let prev=null;try{prev=JSON.parse(localStorage.getItem('od-bin-block')||'null')}catch(e){}
+        const again=prev&&Date.now()-prev.until<30*60e3?(prev.n||1)+1:1;/* 풀린 지 30분 안에 또 막히면 기다리는 시간을 두 배로 */
+        const base=r.status===418?15*60e3:2*60e3,wait=Math.min(4*36e5,Math.max(ra*1000,base*2**(again-1)));
+        try{localStorage.setItem('od-bin-block',JSON.stringify({until:Date.now()+wait,code:r.status,n:again}))}catch(e){}binBanner()}
+      return r})};
+  f.__od=1;window.fetch=f;
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',binBanner);else binBanner();
+  addEventListener('storage',e=>{if(e.key==='od-bin-block')binBanner()})})();
 async function j(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
 /* ---- 종류 ---- */
@@ -111,7 +131,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-coin$|od-last:|od-snap:)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-snap:)/;
 function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
@@ -209,18 +229,21 @@ async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regim
   try{const r=await fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=33');const D=r.filter(k=>k[6]<Date.now());if(D.length<31)return null;const x=+D.at(-1)[4]/+D.at(-31)[4]-1,o={t:Date.now(),g:x>=.1?'u':x<=-.1?'d':'f',r:x};localStorage.setItem('od-regime',JSON.stringify(o));return o}catch(e){return null}}
 const setupAt=()=>{const ss=studySum();return ss?`연구 ${new Date(ss.at).toLocaleDateString('ko-KR')} 기준 (${ss.n}종목, ${ss.days}일, 수수료 0.15% 반영)`:SETUP_AT};
 /* ---- 후보 점검(오늘의 후보·홈 공용): 바이낸스 USDT 무기한 코인 전체 → 24시간 ±4% 넘게 움직인 것만 봉을 받아 조합 계산 ---- */
-async function candScan(onProg){const F='https://fapi.binance.com',H=3600e3;
+async function candScan(onProg,force){const F='https://fapi.binance.com',H=3600e3;
+  if(!force){const L=candLast();if(L&&Date.now()-L.t<3*60e3)return L}
+  {const b=binBlock();if(b){const e=new Error(binBlockMsg(b));e.binBlock=true;throw e}}
   const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
   const [TK,PR,SP,COIN]=await Promise.all([fjson(`${F}/fapi/v1/ticker/24hr`),fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()),
     /* 주식·원자재·지수 무기한은 빼고 코인만 (exchangeInfo의 underlyingType) */
     memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null)]);
   const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
   const all=TK.filter(x=>/USDT$/.test(x.symbol)&&(!COIN||COIN.has(x.symbol))&&!/_/.test(x.symbol)&&!isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
-  const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4),R=[];let dn=0;
+  const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4),R=[];let dn=0,bad=0;
   await pool(pick,8,async x=>{try{const sym=x.symbol,base=symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
       const [K,S]=await Promise.all([fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(()=>null):null]);
-      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){}
+      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){bad++}
     dn++;onProg&&onProg(dn,pick.length)});
+  if(bad>Math.max(3,pick.length*.1)){const b=binBlock();throw new Error(b?binBlockMsg(b):`${pick.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
   const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
   const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
   await regimeNow();await candPull();candRecord(R);return out}
@@ -641,7 +664,7 @@ async function mountChart(host,base,opt={}){
   const onTheme=()=>{ink=cvar('--ink');mute=cvar('--mute');line=cvar('--line');const m=mute,l=line;chart.applyOptions({layout:{textColor:m},grid:{vertLines:{color:alpha(l,.05)},horzLines:{color:alpha(l,.07)}},rightPriceScale:{borderColor:l},timeScale:{borderColor:l}});onCol();sched()};window.addEventListener('od-theme',onTheme);
   /* 캔들은 Binance 무기한 선물이 먼저, 없는 코인만 Bybit */
   let src='bybit';const BTF={'5':'5m','15':'15m','60':'1h','240':'4h','D':'1d'};
-  async function resolve(){try{const BS=await binSet();if(BS&&BS.size>100)for(const s of [BIN_ALIAS[base+'USDT'],base+'USDT','1000'+base+'USDT','1000000'+base+'USDT'])if(s&&BS.has(s)){src='binance';return s}}catch(e){}
+  async function resolve(){try{if(binBlock())throw 0;const BS=await binSet();if(BS&&BS.size>100)for(const s of [BIN_ALIAS[base+'USDT'],base+'USDT','1000'+base+'USDT','1000000'+base+'USDT'])if(s&&BS.has(s)){src='binance';return s}}catch(e){}
     for(const s of [base+'USDT','1000'+base+'USDT','10000'+base+'USDT','1000000'+base+'USDT',base+'1000USDT']){try{const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}&interval=60&limit=1`);if(r.result?.list?.length)return s}catch(e){}}return null}
   async function load(){
     $('info').textContent='불러오는 중…';
@@ -791,7 +814,8 @@ const binSym=s=>{if(BIN_ALIAS[s])return BIN_ALIAS[s];const k=symScale(s);return 
 /* 시간별 체결·미결제약정 묶음: 바이낸스 선물 1시간 봉(시장가 매수·매도) + 바이비트 미결제약정·롱숏 계정 비율.
    바이낸스 선물에 없는 코인만 Gate.io로 대체. 행 모양은 Gate contract_stats와 같게 맞춤(time=구간 시작 초, 크기는 코인 개수, 가격은 코인 1개 기준) */
 let BYQ2=0;const byPace=async()=>{const t=Math.max(Date.now(),BYQ2);BYQ2=t+160;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
-async function fjson(u){for(let n=0;;n++){let r;try{if(u.includes('api.bybit.com'))await byPace();r=await fetch(u)}catch(e){if(n<3){await new Promise(x=>setTimeout(x,1500*2**n));continue}throw new Error('요청 제한')}
+async function fjson(u){for(let n=0;;n++){let r;try{if(u.includes('api.bybit.com'))await byPace();r=await fetch(u)}catch(e){if(e&&e.binBlock)throw e;if(n<3){await new Promise(x=>setTimeout(x,1500*2**n));continue}throw new Error('요청 제한')}
+  if(BINRE.test(u)&&(r.status===429||r.status===418)){const b=binBlock(),e=new Error(b?binBlockMsg(b):'HTTP '+r.status);e.binBlock=true;e.status=r.status;throw e}
   if((r.status===429||r.status>=500)&&n<3){await new Promise(x=>setTimeout(x,1500*(n+1)));continue}if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}}
 const GQM={};let GQP=null;const gateMult=async g=>{if(!GQP)GQP=fjson('https://api.gateio.ws/api/v4/futures/usdt/contracts').then(cs=>{for(const c of cs)GQM[c.name]=+c.quanto_multiplier||1}).catch(()=>{GQP=null});await GQP;return GQM[g]};
 /* 같은 탭 안 페이지끼리 공유하는 캐시(sessionStorage) + 이 페이지 메모리. 지난 봉은 안 바뀌니 새 시간분만 더 받음 */
@@ -902,5 +926,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
