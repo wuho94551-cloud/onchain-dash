@@ -15,6 +15,7 @@ function binBanner(){const b=binBlock();let el=document.getElementById('od-blk')
     const b=binBlock();if(b){const e=new Error(binBlockMsg(b));e.binBlock=true;e.status=b.code;return Promise.reject(e)}
     return of.apply(this,arguments).then(r=>{if(r.status===429||r.status===418){let ra=0;try{ra=+r.headers.get('retry-after')||0}catch(e){}
         let prev=null;try{prev=JSON.parse(localStorage.getItem('od-bin-block')||'null')}catch(e){}
+        if(prev&&prev.until>Date.now())return r;/* 같은 순간에 온 거절 여러 개는 한 번으로 셈 */
         const again=prev&&Date.now()-prev.until<30*60e3?(prev.n||1)+1:1;/* 풀린 지 30분 안에 또 막히면 기다리는 시간을 두 배로 */
         const base=r.status===418?15*60e3:2*60e3,wait=Math.min(4*36e5,Math.max(ra*1000,base*2**(again-1)));
         try{localStorage.setItem('od-bin-block',JSON.stringify({until:Date.now()+wait,code:r.status,n:again}))}catch(e){}binBanner()}
