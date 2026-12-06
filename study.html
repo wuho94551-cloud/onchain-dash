@@ -73,6 +73,14 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <h2 style="margin-top:28px;font-size:20px">진입 규칙 붙여 보기</h2>
   <p class="sub">위에서 방향이 갈린 조합에 실제 진입 방법을 붙였어요. 숏은 신호 뒤 24시간 안에 직전 3시간 저점이 깨지면 들어가고, 그 사이 최고가에 손절해요. 롱은 반대로 3시간 고점을 뚫으면 들어가고 최저가에 손절해요. 비교용으로 신호 봉 종가에 바로 들어가는 방법(손절 없음, 15%, 30%)도 넣었어요. 청산은 3일 보유 또는 손절폭의 2배(2R) 익절이에요. 수수료·미끄러짐 0.15%를 뺀 값이고, 같은 봉에서 손절과 익절이 둘 다 닿으면 손절로 쳤어요. 손익비(PF)는 번 돈 합 ÷ 잃은 돈 합이라 1.2 넘으면 초록이에요.</p>
   <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">방향</th><th class="l">진입 방법</th><th>거래</th><th title="신호 중 24시간 안에 진입 조건이 맞은 비율">체결률</th><th>승률</th><th>거래당 평균</th><th>중앙값</th><th title="번 돈 합 ÷ 잃은 돈 합">손익비(PF)</th><th title="손절폭 대비 평균 결과">평균 R</th><th>앞 / 뒤 기간<br><span class="sm">평균</span></th></tr></thead><tbody id="trade"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
+  <h2 style="margin-top:28px;font-size:20px">타점 백테스트: 차트로 확인</h2>
+  <p class="sub">신호가 뜬 뒤 실제로 어디서 들어가고 어디서 나왔는지를 거래마다 차트에 찍어 봐요. 위에서 받은 1년치 1시간 봉으로 계산하고, 수수료와 미끄러짐 0.15%를 뺐어요. 펀딩비는 여기서는 빼지 않았어요. 손절과 익절은 정확히 그 가격에 체결됐다고 가정해서 실제보다 조금 좋게 나와요.</p>
+  <div class="ctl" style="margin:8px 0"><span class="seg" id="btr"></span></div>
+  <div class="ctl" style="margin:4px 0"><span class="seg" id="btf"><button type="button" data-f="all" aria-pressed="true">전체</button><button type="button" data-f="win">이익 난 거래</button><button type="button" data-f="loss">손실 난 거래</button><button type="button" data-f="stop">손절된 거래</button></span><span class="seg" id="bts"><button type="button" data-s="t" aria-pressed="true">최근순</button><button type="button" data-s="v">손익 큰 순</button><button type="button" data-s="w">손실 큰 순</button></span></div>
+  <p class="sub" id="btrule" style="margin:4px 0"></p>
+  <div class="kv" id="btsum" style="display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;margin:8px 0"><span class="sm">위에서 '연구 돌리기'를 누르면 여기에 거래 목록이 나와요.</span></div>
+  <div id="btbox" style="display:none;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;margin:8px 0"><div id="btinfo" style="font-size:14px;margin-bottom:6px"></div><canvas id="btcv" style="width:100%;height:340px;display:block"></canvas><div class="sm" style="margin-top:6px">세로 점선 = 신호가 뜬 봉 · ▲▼ = 진입 · 빨간 점선 = 손절가 · 초록 점선 = 익절가 · ● = 청산. 1시간 봉이에요.</div></div>
+  <div class="tbl" style="margin-top:8px;max-height:460px;overflow:auto"><table class="res"><thead><tr><th class="l">코인</th><th class="l">신호</th><th class="l">진입</th><th>진입가</th><th class="l">청산</th><th>청산가</th><th class="l">끝난 이유</th><th>손익</th></tr></thead><tbody id="btl"><tr><td colspan="8" class="l sm">아직 계산 전이에요.</td></tr></tbody></table></div>
   <h2 style="margin-top:28px;font-size:20px">장세별로 나눠 보기</h2>
   <p class="sub">같은 조합이라도 BTC가 오르던 때와 내리던 때에 결과가 같은지 봐요. 장세는 신호가 뜬 시각 기준 BTC 30일 수익률로 나눠요(+10% 이상 상승기, −10% 이하 하락기, 그 사이 횡보기). 오르는 장에서는 아무 코인이나 올라서, 같은 장세의 '평소'와 비교해야 신호 덕인지 장세 덕인지 구분돼요. 거래당 값은 신호 종가에 바로 들어가 3일 보유, 수수료 0.15%를 뺀 거예요. <span id="regn"></span></p>
   <div class="tbl" style="margin-top:8px"><table class="res"><thead><tr><th class="l">조합 · 장세</th><th>건수</th><th>맞은 비율</th><th>3일 뒤<br><span class="sm">중앙값</span></th><th title="같은 장세에서 아무 코인 아무 날 0시를 똑같이 잰 값">같은 장세 평소<br><span class="sm">3일 중앙값</span></th><th>거래당<br><span class="sm">손절 15%</span></th><th>거래당<br><span class="sm">손절 30%</span></th><th class="l"></th></tr></thead><tbody id="regt"><tr><td colspan="8" class="l">–</td></tr></tbody></table></div>
@@ -203,11 +211,23 @@ function events(c,base,from,circ,scale){const K=c.K.filter(x=>x[0]>=from-9*24*H)
     const flat=Math.abs(r24)<=.03,hit={oi15:flat&&oi24!=null&&oi24>=.15,oi30:flat&&oi24!=null&&oi24>=.3,dv3:r24<=-.03&&cv!=null&&cv>=.03,dv6:r24<=-.03&&cv!=null&&cv>=.06,vx3:vr!=null&&vr>=3,vx5:vr!=null&&vr>=5};
     hit.two=[hit.oi15,hit.dv3,hit.vx3].filter(Boolean).length>=2;
     for(const [k] of SIG){if(!hit[k])continue;if(last[k]!=null&&T[i]-last[k]<72*H)continue;last[k]=T[i];
-      ev.push({k,t:T[i]+H,base,p:cl[i],f,now:now||null,x:{r24,oi24,cv,vr,scv,oiMc,tch,gch},tag,tr:k==='vx3'||k==='vx5'?{s:sim(i,-1),l:sim(i,1)}:null})}}
+      ev.push({k,t:T[i]+H,base,p:cl[i],f,now:now||null,x:{r24,oi24,cv,vr,scv,oiMc,tch,gch},tag,tr:k==='vx3'||k==='vx5'?{s:sim(i,-1),l:sim(i,1)}:null,bt:k==='vx3'||k==='vx5'?btr(i,k,tag,cv):null})}}
   return{ev,bl};
   /* 진입 규칙: 신호 뒤 24시간 안에 직전 3시간(신호 봉 포함) 저점이 깨지면 숏(고점 뚫리면 롱).
      손절 = 진입까지의 반대쪽 끝(숏이면 그 사이 최고가). 청산: 손절 / 2R 익절(따로 셈) / 진입 뒤 72시간 종가.
      같은 봉에서 손절과 익절이 둘 다 닿으면 손절로 침(보수적). 비용 0.15%(수수료 왕복 0.1% + 미끄러짐) */
+  /* 타점 백테스트용 거래: 진입 봉 j의 종가 e에 들어가 손절 sl, 익절 tp(없으면 0), hold시간 뒤 종가 청산. 같은 봉에서 둘 다 닿으면 손절로 침 */
+  function btr(i,k,tag,cv){const C=.0015,out={};
+    const go=(j,e,d,sl,tp,hold)=>{if(j+hold>=n)return null;const st=e*(1-d*sl),tpx=tp?e*(1+d*tp):null,B={d,ti:T[i],tj:T[j],e,st,tp:tpx};
+      for(let m=j+1;m<=j+hold;m++){if(d<0?hi[m]>=st:lo[m]<=st){const x=d<0?Math.max(op[m],st):Math.min(op[m],st);return{...B,tm:T[m],x,v:d*(x/e-1)-C,why:'손절'}}
+        if(tpx&&(d<0?lo[m]<=tpx:hi[m]>=tpx)){const x=d<0?Math.min(op[m],tpx):Math.max(op[m],tpx);return{...B,tm:T[m],x,v:d*(x/e-1)-C,why:'익절'}}}
+      const m=j+hold;return{...B,tm:T[m],x:cl[m],v:d*(cl[m]/e-1)-C,why:'기간 끝'}};
+    if(k==='vx5'&&tag.up){out.s0=go(i,cl[i],-1,.15,0,72);
+      let hm=hi[i],th=T[i],j=-1;for(let m=i+1;m<=i+48&&m<n;m++){if(hi[m]>hm){hm=hi[m];th=T[m]}if(cl[m]<=hm*.9){j=m;break}}
+      if(j>0){const r=go(j,cl[j],-1,.15,0,48);if(r){r.hm=hm;r.th=th;out.s10=r}}
+      if(!tag.spotBuy&&cv!=null&&cv>=.02&&i+24<n&&cl[i+24]>=cl[i])out.fh=go(i+24,cl[i+24],1,.1,.2,48)}
+    if(k==='vx3'&&tag.dn)out.l0=go(i,cl[i],1,.15,0,72);
+    return out}
   function sim(i,d){if(i+24+72>=n||i<2)return null;const L3=Math.min(lo[i],lo[i-1],lo[i-2]),H3=Math.max(hi[i],hi[i-1],hi[i-2]),C=.0015;
     let j=-1;for(let m=i+1;m<=i+24;m++){if(d<0?lo[m]<L3:hi[m]>H3){j=m;break}}if(j<0)return{fill:false};
     const e=d<0?Math.min(op[j],L3):Math.max(op[j],H3);let st=d<0?-Infinity:Infinity;for(let m=i-2;m<=j;m++)st=d<0?Math.max(st,hi[m]):Math.min(st,lo[m]);
@@ -287,15 +307,56 @@ async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Da
     const CIRC=await OD.memo('cg-circ',12*36e5,async()=>{const m={};for(let pg=1;pg<=6;pg++){const r=await OD.fjson(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}`).catch(()=>[]);for(const x of r||[]){const k=String(x.symbol).toUpperCase();if(!(k in m)&&x.circulating_supply>0)m[k]=x.circulating_supply}await new Promise(r=>setTimeout(r,2500))}if(Object.keys(m).length<300)throw new Error('유통량 부족');return m}).catch(()=>({}));const to=Math.floor(Date.now()/H)*H,from=to-DAYS*24*H;
     await loadBtc(from,to);let done=0,ok=0,bn=0,sp=0,cc=0;const EV=[],BL=[];
     const work=async sym=>{const base=OD.symBase(sym),bs=BS&&BS.has(OD.binSym(sym))?OD.binSym(sym):null,ss=SP.has(base+'USDT')?base+'USDT':null,circ=CIRC[base]||null;
-      try{const c=await series(sym,bs,ss,from-9*24*H,to);const r=events(c,base,from,circ,OD.symScale(sym)||1);for(const e of r.ev)e.rg=regime(e.t);for(const b of r.bl)b.rg=regime(b.t+H);if(r.bl.length){ok++;if(bs)bn++;if(ss)sp++;if(circ)cc++}EV.push(...r.ev);BL.push(...r.bl)}catch(e){}
+      try{const c=await series(sym,bs,ss,from-9*24*H,to);const r=events(c,base,from,circ,OD.symScale(sym)||1);for(const e of r.ev){e.rg=regime(e.t);e.sym=sym}for(const b of r.bl)b.rg=regime(b.t+H);if(r.bl.length){ok++;if(bs)bn++;if(ss)sp++;if(circ)cc++}EV.push(...r.ev);BL.push(...r.bl)}catch(e){}
       done++;$('#bar').style.width=(done/all.length*100)+'%';$('#stat').textContent=`받는 중… ${done}/${all.length} · ${Math.round((Date.now()-t0)/1000)}초`};
     let qi=0;await Promise.all([0,1,2,3].map(async()=>{while(qi<all.length)await work(all[qi++])}));
     const mid=from+(to-from)/2,S={};for(const [k] of SIG)S[k]=stat(EV.filter(e=>e.k===k),mid);const base=stat(BL.map(x=>({t:x.t,f:x})),mid);
     if(!base)throw new Error('데이터가 모자라요');
     renderSplit(EV,base,mid);renderReg(EV,BL,from,to);saveSum(EV,ok,DAYS);render(S,base,{ok,all:all.length,bn,sp,cc,span:`${new Date(from).toLocaleDateString('ko-KR')} ~ ${new Date(to).toLocaleDateString('ko-KR')}`,ev:EV.filter(e=>e.f).length});
-    renderRecent(EV.filter(e=>e.now));window.__ST={S,base,EV,BL};
+    renderRecent(EV.filter(e=>e.now));window.__ST={S,base,EV,BL};btInit(EV);
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 계산 · ${Math.round((Date.now()-t0)/1000)}초`}
   catch(e){$('#stat').textContent='실패: '+e.message}finally{busy=false;$('#go').disabled=false}}
+/* ---- 타점 백테스트: 규칙별 거래 목록과 거래별 차트 ---- */
+const BTRULES=[['s10h','현물 주도 과열 뒤 숏',e=>e.k==='vx5'&&e.tag.up&&e.tag.spotBuy,'s10','과열(거래량 5배 + 24시간 +5%↑)이 현물 주도일 때. 신호 뒤 48시간 안에 그 사이 고점보다 10% 낮게 1시간 봉이 마감하면 그 종가에 숏. 손절 +15%, 2일 뒤 종가 청산'],
+  ['s10','과열 전체 뒤 숏',e=>e.k==='vx5'&&e.tag.up,'s10','과열 전체. 진입과 청산은 위와 같음'],
+  ['s0h','현물 주도 과열에 바로 숏',e=>e.k==='vx5'&&e.tag.up&&e.tag.spotBuy,'s0','신호가 뜬 봉 종가에 바로 숏. 손절 +15%, 3일 뒤 종가 청산. 늦게 들어가는 것과 비교용'],
+  ['fh','선물 주도 + 하루 버팀 롱',e=>e.k==='vx5'&&e.tag.up,'fh','과열이 선물 주도(현물 주도 아님, 선물 순매수 +2%↑)이고 하루 뒤 종가가 신호가 위면 그 종가에 롱. 손절 −10%, 익절 +20%, 2일 뒤 종가 청산'],
+  ['l0','반등 후보 바로 롱',e=>e.k==='vx3'&&e.tag.dn&&e.tag.spotSell,'l0','24시간 −5%↓ + 거래량 3배 + 현물 매도 우위. 신호 봉 종가에 롱. 손절 −15%, 3일 뒤 종가 청산']];
+let BTEV=[],BTK=BTRULES[0][0],BTF='all',BTS='t',BTL=[];
+const bpx=v=>{const a=Math.abs(v);return a>=1000?v.toFixed(1):a>=1?v.toPrecision(5):v.toPrecision(4)},bdt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',hour12:false});
+function btInit(EV){BTEV=EV;$('#btr').innerHTML=BTRULES.map(r=>`<button type="button" data-k="${r[0]}" aria-pressed="${r[0]===BTK}">${esc(r[1])}</button>`).join('');btDraw()}
+function btDraw(){const R=BTRULES.find(r=>r[0]===BTK);$('#btrule').textContent=R[4];
+  const A=BTEV.filter(e=>e.bt&&e.bt[R[3]]&&R[2](e)).map(e=>({...e.bt[R[3]],base:e.base,sym:e.sym,rg:e.rg}));
+  const sig=BTEV.filter(e=>e.bt&&R[2](e)).length;
+  if(!A.length){$('#btsum').innerHTML='<span class="sm">이 규칙에 맞는 거래가 없어요.</span>';$('#btl').innerHTML='<tr><td colspan="8" class="l sm">없어요.</td></tr>';$('#btbox').style.display='none';return}
+  const w=A.filter(x=>x.v>0),sw=w.reduce((s,x)=>s+x.v,0),sl=-A.filter(x=>x.v<=0).reduce((s,x)=>s+x.v,0),mo={};for(const x of A){const k=new Date(x.tj).toISOString().slice(0,7);(mo[k]=mo[k]||[]).push(x.v)}
+  const mk=Object.keys(mo).sort(),mw=mk.filter(k=>avg(mo[k])>0).length,worst=Math.min(...A.map(x=>x.v)),stp=A.filter(x=>x.why==='손절').length;
+  $('#btsum').innerHTML=`<span>거래 <b>${A.length}</b>건 <span class="sm">(신호 ${sig}건 중)</span></span><span>승률 <b>${pp(w.length/A.length)}</b></span><span>거래당 평균 <b class="${avg(A.map(x=>x.v))>0?'g':'r'}" style="color:var(--${avg(A.map(x=>x.v))>0?'up':'dn'})">${pc(avg(A.map(x=>x.v)),2)}</b></span><span>중앙값 <b>${pc(med(A.map(x=>x.v)),2)}</b></span><span>손익비(PF) <b>${sl>0?(sw/sl).toFixed(2):'–'}</b></span><span>손절 <b>${pp(stp/A.length)}</b></span><span>가장 큰 손실 <b>${pc(worst)}</b></span><span>이익 난 달 <b>${mw}</b>/${mk.length}</span>`;
+  let L=A.filter(x=>BTF==='all'||(BTF==='win'?x.v>0:BTF==='loss'?x.v<=0:x.why==='손절'));L.sort(BTS==='t'?(a,b)=>b.tj-a.tj:BTS==='v'?(a,b)=>b.v-a.v:(a,b)=>a.v-b.v);BTL=L.slice(0,400);
+  $('#btl').innerHTML=BTL.map((x,i)=>`<tr data-i="${i}" style="cursor:pointer"><td class="l"><b>${esc(x.base)}</b></td><td class="l">${bdt(x.ti+H)}</td><td class="l">${bdt(x.tj+H)} ${x.d<0?'숏':'롱'}</td><td>${bpx(x.e)}</td><td class="l">${bdt(x.tm+H)}</td><td>${bpx(x.x)}</td><td class="l">${x.why}</td><td class="${x.v>0?'g':'r'}">${pc(x.v)}</td></tr>`).join('')+(L.length>400?`<tr><td colspan="8" class="l sm">${L.length}건 중 400건만 보여줘요. 정렬이나 거르기를 바꿔 보세요.</td></tr>`:'');
+  if(BTL.length)btShow(0)}
+async function btShow(i){const x=BTL[i];if(!x)return;document.querySelectorAll('#btl tr').forEach(r=>r.style.background=r.dataset.i==i?'var(--soft)':'');
+  $('#btbox').style.display='';$('#btinfo').innerHTML=`<b>${esc(x.base)}</b> ${x.d<0?'숏':'롱'} · 진입 ${bdt(x.tj+H)} ${bpx(x.e)} · 청산 ${bdt(x.tm+H)} ${bpx(x.x)} (${x.why}) · <b style="color:var(--${x.v>0?'up':'dn'})">${pc(x.v)}</b> · <a href="./view.html#${encodeURIComponent(x.base)}">지금 차트 →</a>`;
+  const c=await cget(x.sym);if(!c||!c.K){$('#btinfo').innerHTML+=' <span class="sm">저장된 봉을 찾지 못했어요.</span>';return}
+  const a=x.ti-36*H,b=x.tm+18*H,K=c.K.filter(k=>k[0]>=a&&k[0]<=b);btChart(x,K)}
+function btChart(x,K){const cv=$('#btcv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,Hh=cv.clientHeight;cv.width=W*dpr;cv.height=Hh*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,Hh);if(!K.length)return;
+  const css=k=>{const e=document.createElement('span');e.style.color=`var(${k})`;document.body.appendChild(e);const v=getComputedStyle(e).color;e.remove();return v},UP=css('--up'),DN=css('--dn'),INK=css('--ink'),MU=css('--mute'),LN=css('--line');
+  const PR=64,PB=22,PT=14,n=K.length,bw=(W-PR)/n;let lo=Math.min(...K.map(k=>k[3]),x.e,x.x),hi=Math.max(...K.map(k=>k[2]),x.e,x.x);if(x.st>lo*.7&&x.st<hi*1.3){lo=Math.min(lo,x.st);hi=Math.max(hi,x.st)}if(x.tp&&x.tp<hi*1.3&&x.tp>lo*.7){lo=Math.min(lo,x.tp);hi=Math.max(hi,x.tp)}
+  const pad=(hi-lo)*.06;lo-=pad;hi+=pad;const Y=p=>PT+(hi-p)/(hi-lo)*(Hh-PT-PB),X=t=>{const i=(t-K[0][0])/H;return i*bw+bw/2};
+  g.font='11px JetBrains Mono, monospace';g.textBaseline='middle';
+  for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4,y=Y(p);g.strokeStyle=LN;g.lineWidth=1;g.setLineDash([]);g.beginPath();g.moveTo(0,y);g.lineTo(W-PR,y);g.stroke();g.fillStyle=MU;g.textAlign='left';g.fillText(bpx(p),W-PR+6,y)}
+  g.textAlign='center';for(let i=0;i<n;i++){const d=new Date(K[i][0]);if(d.getHours()===0){g.fillStyle=MU;g.fillText(`${d.getMonth()+1}/${d.getDate()}`,X(K[i][0]),Hh-PB/2)}}
+  for(const k of K){const up=k[4]>=k[1],xx=X(k[0]);g.strokeStyle=g.fillStyle=up?UP:DN;g.beginPath();g.moveTo(xx,Y(k[2]));g.lineTo(xx,Y(k[3]));g.stroke();const y1=Y(Math.max(k[1],k[4])),y2=Y(Math.min(k[1],k[4]));g.fillRect(xx-Math.max(1,bw*.35),y1,Math.max(2,bw*.7),Math.max(1,y2-y1))}
+  const hl=(p,t1,t2,col,dash,lab)=>{g.strokeStyle=col;g.setLineDash(dash);g.lineWidth=1.5;g.beginPath();g.moveTo(X(t1),Y(p));g.lineTo(X(t2),Y(p));g.stroke();g.setLineDash([]);g.fillStyle=col;g.textAlign='left';g.fillText(lab,Math.min(X(t2)+4,W-PR-40),Y(p))};
+  g.strokeStyle=INK;g.setLineDash([3,3]);g.lineWidth=1;g.beginPath();g.moveTo(X(x.ti),PT);g.lineTo(X(x.ti),Hh-PB);g.stroke();g.setLineDash([]);g.fillStyle=INK;g.textAlign='center';g.fillText('신호',X(x.ti),8);
+  if(x.hm){g.fillStyle=MU;g.fillText('고점',X(x.th),Y(x.hm)-9)}
+  hl(x.st,x.tj,x.tm,DN,[5,4],'손절');if(x.tp)hl(x.tp,x.tj,x.tm,UP,[5,4],'익절');hl(x.e,x.tj,x.tm,INK,[],'');
+  {const xx=X(x.tj),y=Y(x.e),s=7;g.fillStyle=INK;g.beginPath();if(x.d<0){g.moveTo(xx,y);g.lineTo(xx-s,y-s*1.5);g.lineTo(xx+s,y-s*1.5)}else{g.moveTo(xx,y);g.lineTo(xx-s,y+s*1.5);g.lineTo(xx+s,y+s*1.5)}g.fill();g.textAlign='center';g.fillText('진입',xx,x.d<0?y-s*1.5-9:y+s*1.5+9)}
+  {const xx=X(x.tm),y=Y(x.x);g.fillStyle=x.v>0?UP:DN;g.beginPath();g.arc(xx,y,5,0,7);g.fill();g.textAlign='center';g.fillText('청산 '+pc(x.v),Math.min(xx,W-PR-36),y+(x.d<0?16:-14))}}
+$('#btr').onclick=e=>{const b=e.target.closest('button');if(!b)return;BTK=b.dataset.k;document.querySelectorAll('#btr button').forEach(x=>x.setAttribute('aria-pressed',x===b));btDraw()};
+$('#btf').onclick=e=>{const b=e.target.closest('button');if(!b)return;BTF=b.dataset.f;document.querySelectorAll('#btf button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(BTEV.length)btDraw()};
+$('#bts').onclick=e=>{const b=e.target.closest('button');if(!b)return;BTS=b.dataset.s;document.querySelectorAll('#bts button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(BTEV.length)btDraw()};
+$('#btl').onclick=e=>{const r=e.target.closest('tr[data-i]');if(r)btShow(+r.dataset.i)};
 $('#go').onclick=run;
 }
 </script>
