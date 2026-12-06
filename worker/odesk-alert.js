@@ -172,51 +172,46 @@ async function checkSignals(env, cfg, out, errs) {
 /* ---- 가격 알림선: 사이트에서 /lines 로 올린 가격에 닿으면 한 번 알리고 지움 ---- */
 /* 반등 후보: 연구에서 90일 연구에서는 우위가 있었지만 1년으로 늘리자 약해진 조합 (24시간 −5%↓ + 거래량 평소 3배↑ + 바이낸스 현물 매도 우위).
    15분에 한 번, 많이 빠진 코인 중 거래대금 큰 8개만 확인(요청 수 아끼기). 같은 코인은 3일에 한 번. CONFIG에 cand:false면 끔 */
-async function checkCand(env, cfg, out) {
-  if (cfg.cand === false) return; if (!env.FORCE_CAND && new Date().getUTCMinutes() % 15 !== 0) return;
-  const F = 'https://fapi.binance.com', sum = a => a.reduce((x, y) => x + y, 0);
+/* ---- 시장 훑기 (2026-12-07): 워커가 유일한 감시자. 사이트 '오늘의 후보'와 같은 계산(setupCalc)으로 조합을 찾아 KV candlog에 적고,
+   사이트는 /scan 으로 읽기만 함. 그래서 사이트를 안 열어도 기록이 쌓이고, 폰과 PC가 같은 기록을 보고, 브라우저가 시장 전체를 훑지 않아도 됨.
+   무료 플랜은 한 번에 요청 50개까지라, 24시간 ±4% 넘게 움직인 코인을 매분 scanN개(기본 6)씩 돌아가며 봄. 같은 코인·같은 방향은 3일에 한 번만 적음.
+   반등 후보는 텔레그램 알림도 보냄(cand:false면 끔). 거래량 급증(±5%, 3배↑)은 예전처럼 siglog에 적음(surge:false면 끔). scan:false면 전체 끔 ---- */
+function setupCalc(K, S) { const n = K ? K.length : 0; if (n < 49) return null; const q = k => +k[7], tb = k => +k[10], c = k => +k[4], sum = a => a.reduce((x, y) => x + y, 0);
+  const L = K.slice(-24), P = K.slice(-192, -24), v24 = sum(L.map(q)), vb = P.length >= 72 ? sum(P.map(q)) / (P.length / 24) : null, vr = vb > 0 ? v24 / vb : null;
+  const p = c(K[n - 1]), r24 = p / c(K[n - 25]) - 1, fNet = sum(L.map(k => 2 * tb(k) - q(k))), fcv = v24 > 0 ? fNet / v24 : null;
+  let sv = null, sNet = null, scv = null; if (S && S.length >= 20) { const SL = S.slice(-24); sv = sum(SL.map(q)); sNet = sum(SL.map(k => 2 * tb(k) - q(k))); scv = sv > 0 ? sNet / sv : null; }
+  const spotSell = scv != null && scv <= -.02, spotBuy = scv != null && scv >= .02 && sNet > Math.max(0, fNet);
+  let k = null; if (vr != null) { if (r24 <= -.05 && vr >= 3) k = spotSell ? 'bounce' : 'bounceW'; else if (r24 >= .05 && vr >= 5) k = spotBuy ? 'hotS' : 'hot'; }
+  return { p, r24, vr, v24, fNet, fcv, sv, sNet, scv, spotSell, spotBuy, k, v1: q(K[n - 1]) }; }
+async function checkScan(env, cfg, out) {
+  if (cfg.scan === false) return null;
+  const F = 'https://fapi.binance.com', now = Date.now(), min = Math.floor(now / 60e3);
   const TK = await j(F + '/fapi/v1/ticker/24hr');
-  const pick = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && +x.priceChangePercent <= -5 && +x.quoteVolume >= 3e6 && !isStable(x.symbol)).sort((a, b) => b.quoteVolume - a.quoteVolume).slice(0, 8);
-  for (const x of pick) { try {
-    const sym = x.symbol, b = sym.replace(/USDT$/, '').replace(/^(1000000|10000|1000)/, '');
+  const pick = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && Math.abs(+x.priceChangePercent) >= 4 && +x.quoteVolume >= 5e5 && now - x.closeTime < 6 * 36e5 && !STABLE_RE.test(x.symbol.replace(/USDT$/, ''))).sort((a, b) => a.symbol < b.symbol ? -1 : 1);
+  const N = Math.max(1, Math.min(12, +cfg.scanN || 6)), chunks = Math.max(1, Math.ceil(pick.length / N)), ci = env.SCAN_ALL ? 0 : min % chunks, part = env.SCAN_ALL ? pick : pick.slice(ci * N, ci * N + N);
+  const found = [], news = [], live = !env.DRY && !!env.STATE;
+  for (const x of part) { try {
+    const sym = x.symbol, b = symBase(sym), up = +x.priceChangePercent > 0, fam = up ? 'H' : 'L', sk = 'sc:' + b + ':' + fam, gk = 'sg2:' + b + (up ? ':u' : ':d');
+    if (live) { const [a, c] = await Promise.all([env.STATE.get('c:' + sk), env.STATE.get('c:' + gk)]); if (a && now - +a < 72 * 36e5 && c && now - +c < 24 * 36e5) continue; } /* 이미 적은 코인은 봉을 다시 받지 않음 */
     const K = await j(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`); if (!Array.isArray(K) || K.length < 100) continue;
-    const L = K.slice(-24), P = K.slice(-192, -24), v24 = sum(L.map(k => +k[7])), vr = v24 / (sum(P.map(k => +k[7])) / (P.length / 24)), r24 = +K.at(-1)[4] / +K.at(-25)[4] - 1;
-    if (!(r24 <= -.05 && vr >= 3)) continue;
-    let S; try { S = await j(`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=1h&limit=24`); } catch (e) { continue; } /* 현물 없는 코인(주식 무기한 포함)은 건너뜀 */
-    const sv = sum(S.map(k => +k[7])), scv = sv > 0 ? sum(S.map(k => 2 * +k[10] - +k[7])) / sv : null; if (scv == null || scv > -.02) continue;
-    if (await once(env, 'cd:' + b, 72 * 60)) { /* 사이트를 안 열어도 기록이 쌓이게 KV에 남김. 사이트가 /candlog 로 가져가 3일 뒤 결과를 채움 */
-      if (env.STATE && !env.DRY) { try { const G = JSON.parse(await env.STATE.get('candlog') || '[]'); G.unshift({ b, s: sym, k: 'bounce', t: Date.now(), p: +K.at(-1)[4] }); await env.STATE.put('candlog', JSON.stringify(G.slice(0, 300))); } catch (e) {} }
-      logEv({ k: 'bounce', b, s: sym, p: +K.at(-1)[4], r24: r2(r24 * 100), vr: r2(vr), scv: r2(scv * 100) });
-      out.push(`🟢 반등 후보 ${b}: 24시간 ${(r24 * 100).toFixed(1)}% · 거래량 평소의 ${vr.toFixed(1)}배 · 현물 순매수 ${(scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 1년 265건 중 3일 뒤 오른 비율 55%, 거래당 +0.6%. BTC 하락기(30일 −10%↓)만 보면 71건 중 59%, +1.8%. 2026년 9~11월에만 잘 맞았으니 참고용이에요 (연구 2026-12-03). 매수 권유가 아니에요.`); }
+    let S = null; try { S = await j(`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=1h&limit=30`); } catch (e) {} /* 현물 없는 코인 */
+    const M = setupCalc(K, S); if (!M || M.vr == null) continue;
+    if (Math.abs(M.r24) >= .05 && M.vr >= 3 && live && cfg.log !== false && cfg.surge !== false && await once(env, gk, 24 * 60))
+      logEv({ k: up ? 'surge-up' : 'surge-dn', b, s: sym, p: M.p, r24: r2(M.r24 * 100), vr: r2(M.vr), cvd: r2(M.fcv == null ? null : M.fcv * 100), v24: Math.round(M.v24), v1r: r2(M.v24 > 0 ? M.v1 / (M.v24 / 24) : null) });
+    if (!M.k) continue;
+    const ld = fam === 'H' ? (M.spotBuy ? 'spot' : M.fcv != null && M.fcv >= .02 ? 'fut' : M.fcv != null && M.fcv < 0 ? 'futNeg' : 'mix') : undefined;
+    const rec = { b, s: sym, k: M.k, t: now, p: M.p, ld, r24: r2(M.r24 * 100), vr: r2(M.vr), scv: r2(M.scv == null ? null : M.scv * 100), fcv: r2(M.fcv == null ? null : M.fcv * 100) };
+    found.push(rec); if (!live || !(await once(env, sk, 72 * 60))) continue;
+    news.push(rec);
+    if (M.k === 'bounce' && cfg.cand !== false) { logEv({ k: 'bounce', b, s: sym, p: M.p, r24: rec.r24, vr: rec.vr, scv: rec.scv });
+      out.push(`🟢 반등 후보 ${b}: 24시간 ${(M.r24 * 100).toFixed(1)}% · 거래량 평소의 ${M.vr.toFixed(1)}배 · 현물 순매수 ${(M.scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 1년 265건 중 3일 뒤 오른 비율 55%, 거래당 +0.6%. 2026년 9~11월에만 잘 맞았고 타점 백테스트로는 거래당 −0.4%였어요 (연구 2026-12-07). 참고용이고 매수 권유가 아니에요.`); }
+    if (M.k === 'hotS' && cfg.hot === true) out.push(`🔴 과열 (현물 주도) ${b}: 24시간 +${(M.r24 * 100).toFixed(1)}% · 거래량 평소의 ${M.vr.toFixed(1)}배\n과거 1년: 그 뒤 고점에서 10% 내려와 1시간 봉이 마감하면 숏, 손절 15%, 2일 보유로 735건 중 60%, 거래당 +1.3% (펀딩비 전). 지금 바로 숏은 +0.5%였어요. 권유가 아니에요.`);
   } catch (e) {} }
-}
-/* ---- 거래량 급증 기록: 알림은 보내지 않고 기록만 함. 5분에 한 번, 24시간 ±5% 넘게 움직인 코인 중 거래대금 큰 5개의
-   거래량 배수(최근 24시간 ÷ 그 앞 7일 하루 평균)를 재서 3배 이상이면 적음. 같은 코인·같은 방향은 24시간에 한 번.
-   k: 'surge-up' / 'surge-dn'. 단타 구간(신호 뒤 몇 분~몇 시간) 검증에 쓰려는 이력. CONFIG에 log:false나 surge:false면 끔 ---- */
-async function checkSurge(env, cfg) {
-  if (cfg.log === false || cfg.surge === false || !env.STATE) return; if (env.DRY && !env.FORCE_SURGE) return;
-  if (!env.FORCE_SURGE && new Date().getUTCMinutes() % 5 !== 2) return; /* 반등 후보(15분 정각)와 겹치지 않게 */
-  const F = 'https://fapi.binance.com', sum = a => a.reduce((x, y) => x + y, 0);
-  const TK = await j(F + '/fapi/v1/ticker/24hr');
-  const pick = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && Math.abs(+x.priceChangePercent) >= 5 && +x.quoteVolume >= 3e6 && !isStable(x.symbol)).sort((a, b) => b.quoteVolume - a.quoteVolume);
-  let n = 0;
-  for (const x of pick) { if (n >= 5) break; try {
-    const sym = x.symbol, b = sym.replace(/USDT$/, '').replace(/^(1000000|10000|1000)/, ''), up = +x.priceChangePercent > 0, key = 'sg2:' + b + (up ? ':u' : ':d');
-    const seen = await env.STATE.get('c:' + key); if (seen && Date.now() - +seen < 24 * 36e5) continue; /* 이미 적은 코인은 봉을 다시 받지 않음 */
-    n++; const K = await j(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`); if (!Array.isArray(K) || K.length < 100) continue;
-    const L = K.slice(-24), P = K.slice(-192, -24), v24 = sum(L.map(k => +k[7])), vr = v24 / (sum(P.map(k => +k[7])) / (P.length / 24)), r24 = +K.at(-1)[4] / +K.at(-25)[4] - 1;
-    if (!(Math.abs(r24) >= .05 && vr >= 3)) continue;
-    const tb = sum(L.map(k => +k[10])), cvd = v24 > 0 ? (2 * tb - v24) / v24 : null, v1 = +K.at(-1)[7], vh = v24 / 24;
-    if (!env.DRY) await once(env, key, 24 * 60);
-    /* 과열(오르며 거래량 5배↑)이면 누가 끌었는지 분류해 candlog에도 남김: 사이트 '오늘의 후보'의 연구 대 실전 비교에 쓰임. 같은 코인은 3일에 한 번 */
-    if (up && vr >= 5 && !env.DRY) { try {
-      const fNet = 2 * tb - v24; let scv = null, sNet = 0;
-      try { const S = await j(`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=1h&limit=24`); const sv = sum(S.map(k => +k[7])); sNet = sum(S.map(k => 2 * +k[10] - +k[7])); scv = sv > 0 ? sNet / sv : null; } catch (e) {}
-      const spotBuy = scv != null && scv >= .02 && sNet > Math.max(0, fNet), ld = spotBuy ? 'spot' : cvd != null && cvd >= .02 ? 'fut' : cvd != null && cvd < 0 ? 'futNeg' : 'mix';
-      if (await once(env, 'ht:' + b, 72 * 60)) { const G = JSON.parse(await env.STATE.get('candlog') || '[]'); G.unshift({ b, s: sym, k: spotBuy ? 'hotS' : 'hot', t: Date.now(), p: +K.at(-1)[4], ld }); await env.STATE.put('candlog', JSON.stringify(G.slice(0, 300))); }
-    } catch (e) {} }
-    logEv({ k: up ? 'surge-up' : 'surge-dn', b, s: sym, p: +x.lastPrice, r24: r2(r24 * 100), vr: r2(vr), cvd: r2(cvd == null ? null : cvd * 100), v24: Math.round(v24), v1r: r2(vh > 0 ? v1 / vh : null) });
+  if (live) { try {
+    if (news.length) { const G = JSON.parse(await env.STATE.get('candlog') || '[]'); G.unshift(...news); await env.STATE.put('candlog', JSON.stringify(G.slice(0, 400))); }
+    if (min % 15 === 0 || news.length) await env.STATE.put('scanhb', JSON.stringify({ t: now, n: pick.length, N, chunks })); /* 살아 있다는 표시: 사이트가 이게 오래되면 직접 훑음 */
   } catch (e) {} }
+  return { n: pick.length, N, chunks, ci, found, news: news.length };
 }
 async function checkLines(env, cfg, out) {
   if (!env.STATE) return; const L = JSON.parse(await env.STATE.get('lines') || '[]'); if (!L.length) return;
@@ -249,10 +244,12 @@ async function checkWeekly(env, cfg, out) {
 async function run(env) {
   const cfg = typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); const out = [], errs = []; SRCS = {};
   EVQ = [];
-  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkCand, checkLines, checkWeekly, checkSurge]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  let scan = null;
+  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkLines, checkWeekly]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  try { scan = await checkScan(env, cfg, out); } catch (e) { errs.push('scan ' + e.message); }
   const ev = EVQ.slice(); let logged = 0; try { logged = await flushLog(env, cfg); } catch (e) { errs.push('siglog ' + e.message); }
   if (out.length && !env.DRY) await tg(env, cfg, out.join('\n'));
-  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev };
+  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev, scan };
 }
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-key' };
@@ -276,6 +273,12 @@ export default {
       if (u.pathname === '/candlog') { /* 읽기 전용: 워커가 남긴 반등 후보 기록 */
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
         return jsn(env.STATE ? JSON.parse(await env.STATE.get('candlog') || '[]') : []);
+      }
+      if (u.pathname === '/scan') { /* 읽기 전용: 시장 훑기 상태(hb)와 조합 기록. 사이트 '오늘의 후보'가 이걸 읽음 */
+        if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
+        if (!env.STATE) return jsn({ error: 'KV(STATE)가 연결되지 않았어요' }, 500);
+        const [hb, lg] = await Promise.all([env.STATE.get('scanhb'), env.STATE.get('candlog')]);
+        return jsn({ v: 2, hb: hb ? JSON.parse(hb) : null, log: JSON.parse(lg || '[]') });
       }
       if (u.pathname === '/siglog') { /* 읽기 전용: 워커가 남긴 신호 기록. ?since=밀리초 를 붙이면 그 뒤 것만. 새 것부터 최대 3,000건 */
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);

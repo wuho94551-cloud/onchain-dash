@@ -266,6 +266,7 @@ const setupAt=()=>{const ss=studySum();return ss?`연구 ${new Date(ss.at).toLoc
 async function candScan(onProg,force){const F='https://fapi.binance.com',H=3600e3;
   if(!force){const L=candLast();if(L&&Date.now()-L.t<3*60e3)return L}
   {const b=binBlock();if(b){const e=new Error(binBlockMsg(b));e.binBlock=true;throw e}}
+  {const W=await candFromWorker(onProg);if(W)return W}
   const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
   const [TK,PR,SP,COIN]=await Promise.all([fjson(`${F}/fapi/v1/ticker/24hr`),fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()),
     /* 주식·원자재·지수 무기한은 빼고 코인만 (exchangeInfo의 underlyingType) */
@@ -292,9 +293,23 @@ const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')|
 /* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
 const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
 /* 워커가 쌓아 둔 반등 후보 기록(/candlog)을 이 기기 기록에 합침. 같은 코인·같은 방향이 72시간 안에 있으면 건너뜀 */
-async function candPull(){const w=workerCfg();if(!w)return 0;try{const r=await fetch(w.url.replace(/\/$/,'')+'/candlog',{headers:{'x-key':w.key}});if(!r.ok)return 0;const W=await r.json();if(!Array.isArray(W))return 0;let L=candLog(),n=0;
+function candMerge(W){try{if(!Array.isArray(W))return 0;let L=candLog(),n=0;
     for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0))continue;const fam=SETUP[x.k].fam;if(L.some(y=>y.b===x.b&&SETUP[y.k]?.fam===fam&&Math.abs(y.t-x.t)<72*3600e3))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1,ld:x.ld||undefined});n++}
     if(n){L.sort((a,b)=>b.t-a.t);localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}return n}catch(e){return 0}}
+async function candPull(){const w=workerCfg();if(!w)return 0;try{const r=await fetch(w.url.replace(/\/+$/,'')+'/candlog',{headers:{'x-key':w.key}});if(!r.ok)return 0;return candMerge(await r.json())}catch(e){return 0}}
+/* 워커가 시장을 훑고 있으면(/scan 의 hb가 40분 안) 브라우저는 시장 전체를 훑지 않고, 워커가 최근 24시간에 적은 코인만 지금 값으로 다시 계산 */
+async function candFromWorker(onProg){const w=workerCfg();if(!w)return null;let D;try{const r=await fetch(w.url.replace(/\/+$/,'')+'/scan',{headers:{'x-key':w.key}});if(!r.ok)return null;D=await r.json()}catch(e){return null}
+  if(!D||!D.hb||!Array.isArray(D.log)||Date.now()-D.hb.t>40*60e3)return null;const F='https://fapi.binance.com',now=Date.now();
+  const COIN=await memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null);
+  const LOGS=D.log.filter(x=>x&&x.s&&(!COIN||COIN.has(x.s))&&!isStable(x.s));candMerge(LOGS);
+  const syms=[...new Set(LOGS.filter(x=>now-x.t<24*36e5).map(x=>x.s))],R=[];let dn=0,bad=0;
+  const [PR,SP]=await Promise.all([fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),syms.length?fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()):new Set()]);const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
+  let qi=0;await Promise.all(Array.from({length:6},async()=>{while(qi<syms.length){const sym=syms[qi++];try{const base=symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
+      const [K,S]=await Promise.all([fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(()=>null):null]);
+      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){bad++}dn++;onProg&&onProg(dn,syms.length)}}));
+  if(bad>Math.max(2,syms.length*.2)){const b=binBlock();throw new Error(b?binBlockMsg(b):`${syms.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
+  const CM=await circMap(true);if(CM)await Promise.all(R.filter(r=>r.M.k!=='vol').map(async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}}));
+  const out={t:Date.now(),all:D.hb.n,chk:syms.length,R,circ:!!CM,src:'worker',hb:D.hb.t};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}await regimeNow();return out}
 function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
     if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p,ld:leadOf(r.M)||undefined});ch=true}
   if(ch)try{localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}catch(e){}}
