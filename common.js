@@ -114,10 +114,43 @@ function coinLinks(host,base,here){shellStyle();navCoin(base);const b=encodeURIC
   const ch=host.querySelector('[data-chart]');if(ch)ch.onclick=e=>{e.preventDefault();openChart(base)};
   host.classList.add('odl')}
 /* ---- 메뉴 도구 (🔔, 테마) ---- */
+/* ---- 연결 상태 확인: 사이트를 열 때(10분에 한 번) 거래소마다 가장 가벼운 요청 하나로 확인. 결과는 이 기기 탭끼리 공유 ---- */
+const NETS=[['binF','바이낸스 선물','https://fapi.binance.com/fapi/v1/time','오늘의 후보, 한눈에, 차트. 안 되면 차트는 Bybit로 바꾸고 후보는 지난 결과를 둬요'],
+  ['binS','바이낸스 현물','https://api.binance.com/api/v3/time','현물 순매수, CVD, 김프 기준 가격'],
+  ['bybit','Bybit','https://api.bybit.com/v5/market/time','급등 준비, 스캐너, 세력 의심, 연구, 대신 쓰는 차트'],
+  ['okx','OKX','https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT','청산, 김프 비교'],
+  ['gate','Gate','https://api.gateio.ws/api/v4/spot/tickers?currency_pair=BTC_USDT','바이낸스에 없는 코인, 김프 비교'],
+  ['upbit','업비트','https://api.upbit.com/v1/ticker?markets=KRW-BTC','김프'],
+  ['bithumb','빗썸','https://api.bithumb.com/public/assetsstatus/BTC','김프, 입출금 상태']];
+const netGet=()=>{try{return JSON.parse(localStorage.getItem('od-net')||'null')}catch(e){return null}};
+let NETBUSY=null;
+async function netCheck(force){const L=netGet();if(!force&&L&&Date.now()-L.t<10*60e3)return L;if(NETBUSY)return NETBUSY;
+  NETBUSY=(async()=>{const S={},one=async(k,u,h)=>{if(k.startsWith('bin')){const b=binBlock();if(b){S[k]={ok:false,blk:b.until,code:b.code};return}}
+      const t0=Date.now(),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+      try{const r=await fetch(u,{signal:ac.signal,cache:'no-store',headers:h});S[k]={ok:r.ok,code:r.status,ms:Date.now()-t0}}catch(e){const b=k.startsWith('bin')&&binBlock();S[k]=b?{ok:false,blk:b.until,code:b.code}:{ok:false,code:0,ms:Date.now()-t0,to:e&&e.name==='AbortError'}}finally{clearTimeout(tm)}};
+    const J=NETS.map(n=>one(n[0],n[2]));const w=workerCfg();if(w)J.push(one('worker',w.url.replace(/\/+$/,'')+'/candlog',{'x-key':w.key}));
+    await Promise.all(J);const out={t:Date.now(),S};try{localStorage.setItem('od-net',JSON.stringify(out))}catch(e){}return out})();
+  try{return await NETBUSY}finally{NETBUSY=null;netPaint()}}
+const netBad=L=>L?Object.entries(L.S).filter(([k,v])=>!v.ok).map(([k])=>k):[];
+const netName=k=>k==='worker'?'폰 알림 워커':(NETS.find(n=>n[0]===k)||[])[1]||k;
+function netPaint(){const b=document.getElementById('od-net');if(!b)return;const L=netGet(),bad=netBad(L),c=!L?'var(--mute)':!bad.length?'#1f9d63':bad.includes('binF')||bad.length>=3?'#d23b3b':'#e0a33a';
+  b.innerHTML=`<i style="display:block;width:10px;height:10px;border-radius:50%;background:${c};margin:0 auto"></i>`;const t=!L?'연결 상태 확인 중':!bad.length?'연결 상태: 모두 정상':'연결 안 됨: '+bad.map(netName).join(', ');b.title=t;b.setAttribute('aria-label',t);
+  const p=document.querySelector('.od-netp');if(p)netPanel(p)}
+function netPanel(p){const L=netGet(),tm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  const row=(k,nm,use)=>{const v=L&&L.S[k];const st=!v?['확인 중','var(--mute)']:v.ok?[v.ms>3000?`느림 ${(v.ms/1000).toFixed(1)}초`:`정상 ${v.ms}ms`,v.ms>3000?'#e0a33a':'#1f9d63']:v.blk?[`막힘 · ${tm(v.blk)}쯤 다시 시도`,'#d23b3b']:[v.to?'응답 없음 (8초)':v.code?`거절 (HTTP ${v.code})`:'연결 실패','#d23b3b'];
+    return`<div style="padding:9px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-weight:600">${esc(nm)}</b><span style="color:${st[1]};white-space:nowrap">● ${esc(st[0])}</span></div><div style="font-size:12px;color:var(--mute);margin-top:2px">${esc(use)}</div></div>`};
+  p.innerHTML=`<header><b>연결 상태</b><button type="button" data-re>지금 다시 확인</button></header>`+NETS.map(n=>row(n[0],n[1],n[3])).join('')+(workerCfg()?row('worker','폰 알림 워커','사이트를 꺼도 오는 텔레그램 알림과 신호 기록'):'')+
+    `<div style="padding:9px 12px;font-size:12px;color:var(--mute)">${L?tm(L.t)+' 확인 · ':''}사이트를 열 때 10분에 한 번 확인해요. 계정이나 로그인과는 상관없는 공개 시세 연결이에요.</div>`;
+  p.querySelector('[data-re]').onclick=async e=>{e.currentTarget.disabled=true;e.currentTarget.textContent='확인 중…';await netCheck(true)}}
+function openNet(){shellStyle();let p=document.querySelector('.od-netp');if(p){p.remove();return}document.querySelector('.od-hist:not(.od-netp)')?.remove();
+  p=document.createElement('div');p.className='od-hist od-netp';p.setAttribute('role','dialog');p.setAttribute('aria-label','연결 상태');document.body.appendChild(p);netPanel(p);
+  setTimeout(()=>{const off=e=>{if(!p.isConnected){document.removeEventListener('click',off);return}if(!p.contains(e.target)&&!e.target.closest('#od-net')){p.remove();document.removeEventListener('click',off)}};document.addEventListener('click',off)},0)}
+function netBoot(){const before=netBad(netGet()).join();netPaint();netCheck().then(L=>{const bad=netBad(L);if(bad.length&&bad.join()!==before){try{toast('연결 안 됨: '+bad.map(netName).join(', '),'위쪽 점을 누르면 자세히 나와요')}catch(e){}}});
+  addEventListener('storage',e=>{if(e.key==='od-net'||e.key==='od-bin-block')netPaint()})}
 function shell(){const t=document.getElementById('od-tools');if(!t||t.dataset.ok)return;t.dataset.ok=1;shellStyle();
   const cur=()=>document.documentElement.dataset.theme||'';
-  t.innerHTML=`<button type="button" id="od-sync" title="다른 기기로 설정 옮기기" aria-label="다른 기기로 설정 옮기기">⇄</button><button type="button" id="od-theme" title="화면 테마"></button><button type="button" id="od-bell" title="알림 기록" aria-label="알림 기록">🔔</button>`;
-  t.querySelector('#od-sync').onclick=openSync;
+  t.innerHTML=`<button type="button" id="od-net"></button><button type="button" id="od-sync" title="다른 기기로 설정 옮기기" aria-label="다른 기기로 설정 옮기기">⇄</button><button type="button" id="od-theme" title="화면 테마"></button><button type="button" id="od-bell" title="알림 기록" aria-label="알림 기록">🔔</button>`;
+  t.querySelector('#od-sync').onclick=openSync;t.querySelector('#od-net').onclick=openNet;netBoot();
   const tb=t.querySelector('#od-theme'),paint=()=>{const th=THEMES.find(x=>x[0]===cur())||THEMES[0];tb.textContent=th[1];tb.title='화면 테마: '+th[2]+' (누르면 바뀜)';tb.setAttribute('aria-label',tb.title)};paint();
   tb.onclick=()=>{const i=THEMES.findIndex(x=>x[0]===cur());setTheme(THEMES[(i+1)%THEMES.length][0]);paint()};
   t.querySelector('#od-bell').onclick=openHist;bellBadge();
@@ -132,7 +165,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-snap:)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-net$|od-snap:)/;
 function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
@@ -927,5 +960,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
