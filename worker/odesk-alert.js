@@ -183,11 +183,13 @@ function setupCalc(K, S) { const n = K ? K.length : 0; if (n < 49) return null; 
   const spotSell = scv != null && scv <= -.02, spotBuy = scv != null && scv >= .02 && sNet > Math.max(0, fNet);
   let k = null; if (vr != null) { if (r24 <= -.05 && vr >= 3) k = spotSell ? 'bounce' : 'bounceW'; else if (r24 >= .05 && vr >= 5) k = spotBuy ? 'hotS' : 'hot'; }
   return { p, r24, vr, v24, fNet, fcv, sv, sNet, scv, spotSell, spotBuy, k, v1: q(K[n - 1]) }; }
+/* 방금 봤는데 거래량이 평소 2배도 안 되던 코인은 30분 동안 건너뜀 (조합은 3배·5배부터라 그 사이 걸릴 가능성이 낮음). 워커가 메모리를 유지하는 동안만 통하는 임시 기억이라 KV를 쓰지 않음 */
+const COLD = new Map();
 async function checkScan(env, cfg, out) {
   if (cfg.scan === false) return null;
   const F = 'https://fapi.binance.com', now = Date.now(), min = Math.floor(now / 60e3);
   const TK = await j(F + '/fapi/v1/ticker/24hr');
-  const pick = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && Math.abs(+x.priceChangePercent) >= 4 && +x.quoteVolume >= 5e5 && now - x.closeTime < 6 * 36e5 && !STABLE_RE.test(x.symbol.replace(/USDT$/, ''))).sort((a, b) => a.symbol < b.symbol ? -1 : 1);
+  const pick = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && Math.abs(+x.priceChangePercent) >= 4 && +x.quoteVolume >= 5e5 && now - x.closeTime < 6 * 36e5 && !STABLE_RE.test(x.symbol.replace(/USDT$/, '')) && (env.SCAN_ALL || !(now - (COLD.get(x.symbol) || 0) < 30 * 60e3))).sort((a, b) => a.symbol < b.symbol ? -1 : 1);
   const N = Math.max(1, Math.min(12, +cfg.scanN || 6)), chunks = Math.max(1, Math.ceil(pick.length / N)), ci = env.SCAN_ALL ? 0 : min % chunks, part = env.SCAN_ALL ? pick : pick.slice(ci * N, ci * N + N);
   const found = [], news = [], live = !env.DRY && !!env.STATE;
   for (const x of part) { try {
@@ -195,7 +197,7 @@ async function checkScan(env, cfg, out) {
     if (live) { const [a, c] = await Promise.all([env.STATE.get('c:' + sk), env.STATE.get('c:' + gk)]); if (a && now - +a < 72 * 36e5 && c && now - +c < 24 * 36e5) continue; } /* 이미 적은 코인은 봉을 다시 받지 않음 */
     const K = await j(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`); if (!Array.isArray(K) || K.length < 100) continue;
     let S = null; try { S = await j(`https://api.binance.com/api/v3/klines?symbol=${b}USDT&interval=1h&limit=30`); } catch (e) {} /* 현물 없는 코인 */
-    const M = setupCalc(K, S); if (!M || M.vr == null) continue;
+    const M = setupCalc(K, S); if (!M || M.vr == null) continue; if (M.vr < 2) COLD.set(sym, now); else COLD.delete(sym);
     if (Math.abs(M.r24) >= .05 && M.vr >= 3 && live && cfg.log !== false && cfg.surge !== false && await once(env, gk, 24 * 60))
       logEv({ k: up ? 'surge-up' : 'surge-dn', b, s: sym, p: M.p, r24: r2(M.r24 * 100), vr: r2(M.vr), cvd: r2(M.fcv == null ? null : M.fcv * 100), v24: Math.round(M.v24), v1r: r2(M.v24 > 0 ? M.v1 / (M.v24 / 24) : null) });
     if (!M.k) continue;
