@@ -54,9 +54,9 @@ RS.xattach=async function(){const out={};
   for(const [name,L] of [['ev',RS.EV],['ev20',RS.EV20]]){const idx=new Map();for(const s in J[name])for(const row of J[name][s])idx.set(s+'|'+row[0],row);
     for(const e of L){const r=idx.get(e.sym+'|'+((e.t-B)/H));e.AG=null;if(!r)continue;const w24=W(r,21);if(!w24||!(w24.tot>0))continue;e.AG={w1:W(r,1),w6:W(r,11),w24,rf:W(r,32)};n++}}
   out.agg=n;
-  /* 1-4 바이낸스 현물·선물 첫 거래일 */
+  /* 1-4 바이낸스 선물 첫 거래일, 현물 첫·마지막 거래일 (이름이 달라도 값 대조로 같은 코인임을 확인한 것만). sp = 신호 때 현물에 상장돼 있었나 */
   J=await RS.xgz('x-listing');RS.XL=J;const dd=s=>s?Date.parse(s+'T00:00:00Z'):NaN;
-  for(const e of ALL()){const l=J[e.sym]||{};e.LS={dbf:(e.t-dd(l.bf))/D,dbs:(e.t-dd(l.bs))/D}}
+  for(const e of ALL()){const l=J[e.sym]||{};e.LS={dbf:(e.t-dd(l.bf))/D,dbs:(e.t-dd(l.bs))/D,sp:!!l.bs&&e.t>=dd(l.bs)&&e.t<dd(l.be)+2*D}}
   /* 1-5 일별 표(00:00 UTC)에 롱숏 비율·미결제약정 */
   J=await RS.xgz('x-pos-pan');const P=RS.P,c=P.c,D0=20393;['x_ga','x_tp','x_div','x_dga7','x_dtp7','x_boi1','x_boi7'].forEach(k=>{c[k]=new Float32Array(P.cap).fill(NaN)});n=0;
   for(let r=0;r<P.n;r++){const p=J.pan[RS.syms[c.coin[r]]];if(!p)continue;const i=c.day[r]-D0;if(i<0||i>=p.ga.length)continue;const g=(a,k)=>a[k]==null?NaN:a[k]/1e4;
@@ -132,7 +132,7 @@ const dv=e=>e.X?e.X.tp[0]-e.X.ga[0]:NaN,    /* 상위 트레이더 포지션 롱
   bs=e=>e.AG?e.AG.w24.bigSh:NaN,            /* 1만 달러↑ 주문이 24시간 거래액에서 차지한 비중 */
   dS=e=>e.AG&&e.AG.rf?e.AG.w24.bigSh-e.AG.rf.bigSh:NaN,   /* 그 비중이 전날보다 얼마나 늘었나 */
   sm=e=>e.AG?e.AG.w24.smImb:NaN,            /* 1천 달러↓ 주문의 (매수−매도)/(매수+매도) */
-  hs=e=>!!(RS.XL[e.sym]&&RS.XL[e.sym].bs)&&e.LS.dbs>=0,   /* 신호 때 바이낸스 현물에 상장돼 있었나 */
+  hs=e=>!!(e.LS&&e.LS.sp),                  /* 신호 때 바이낸스 현물에 상장돼 있었나 */
   onBt=e=>RS.KB.includes(RS.kbase(e.sym));
 RS.xf_={dv,ga,gb,pr,kvr,bs,dS,sm,hs,onBt};
 /* 꺼지는 쪽 표시 수 − 더 가는 쪽 표시 수 (값이 3가지 이상 있을 때만) */
