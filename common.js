@@ -280,8 +280,9 @@ async function candScan(onProg,force){const F='https://fapi.binance.com',H=3600e
     dn++;onProg&&onProg(dn,pick.length)});
   if(bad>Math.max(3,pick.length*.1)){const b=binBlock();throw new Error(b?binBlockMsg(b):`${pick.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
   const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
+  await candExtra(R);
   const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
-  await regimeNow();await candPull();candRecord(R);return out}
+  await regimeNow();await candPull();candRecord(R);xRecord(R);return out}
 /* 과열 코인을 '누가 끌었나'로 나눔 (연구 2026-12-03): 현물 주도는 꺾이는 쪽, 선물 주도는 더 가는 쪽, 선물 순매도는 근거 없음 */
 const LEAD={spot:{n:'현물 주도',tone:'dn',tip:'현물이 끌고 간 급등: 과거에는 꺾이는 쪽. 페이드 숏 신호 대기 (급등 뒤 7일 안 142건, 승률 62%, +0.12R). 돌파 롱은 138건 −0.10R이라 쉬기'},
   fut:{n:'선물 주도',tone:'up',tip:'선물이 끌고 간 급등: 과거에는 더 가는 쪽. 숏은 쉬기 (페이드 숏 80건 −0.02R). 하루 버티면 롱 (160건, 승률 43%, 손절 10%·익절 20%로 +1.85%) 또는 일봉 돌파 롱 (46건 +0.51R)'},
@@ -309,10 +310,39 @@ async function candFromWorker(onProg){const w=workerCfg();if(!w)return null;let 
       const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){bad++}dn++;onProg&&onProg(dn,syms.length)}}));
   if(bad>Math.max(2,syms.length*.2)){const b=binBlock();throw new Error(b?binBlockMsg(b):`${syms.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
   const CM=await circMap(true);if(CM)await Promise.all(R.filter(r=>r.M.k!=='vol').map(async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}}));
-  const out={t:Date.now(),all:D.hb.n,chk:syms.length,R,circ:!!CM,src:'worker',hb:D.hb.t};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}await regimeNow();return out}
+  await candExtra(R);
+  const out={t:Date.now(),all:D.hb.n,chk:syms.length,R,circ:!!CM,src:'worker',hb:D.hb.t};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}await regimeNow();xRecord(R);return out}
 function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
     if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p,ld:leadOf(r.M)||undefined});ch=true}
   if(ch)try{localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}catch(e){}}
+/* 사이트에 없던 데이터 (연구 2026-12-07, study.html#s1207x): 과열 코인에만 롱숏 비율·빗썸 프리미엄을 붙임.
+   dv = 바이낸스 상위 트레이더 포지션 롱 비중 − 전체 계정 롱 비중 (5분 값), ga = 전체 계정 롱 비중, gb = 바이비트 계정 롱 비중 (1시간 값),
+   pr = 빗썸 원화 값 ÷ 빗썸 테더 값 ÷ 바이낸스 선물 값 − 1 (±15% 넘게 벌어지면 다른 코인으로 보고 버림), bt = 빗썸 원화 마켓에 있나 */
+async function candExtra(R){const F='https://fapi.binance.com',HR=R.filter(r=>SETUP[r.M.k]?.fam==='H');if(!HR.length)return;
+  const BT=await memo('bt-krw-mk',6*36e5,async()=>(await fjson('https://api.bithumb.com/v1/market/all?isDetails=false')).map(x=>x.market).filter(m=>/^KRW-/.test(m))).then(a=>new Set(a)).catch(()=>null);
+  const KP=new Map();if(BT){const want=['KRW-USDT',...new Set(HR.map(r=>'KRW-'+r.base))].filter(m=>BT.has(m));try{for(const x of await fjson('https://api.bithumb.com/v1/ticker?markets='+want.join(',')))KP.set(x.market,+x.trade_price)}catch(e){}}
+  const ut=KP.get('KRW-USDT'),sh=v=>{v=+v;return v>0?v/(1+v):null};let i=0;
+  await Promise.all(Array.from({length:3},async()=>{while(i<HR.length){const r=HR[i++],X={};
+    try{const [a,b]=await Promise.all([fjson(`${F}/futures/data/topLongShortPositionRatio?symbol=${r.sym}&period=5m&limit=1`),fjson(`${F}/futures/data/globalLongShortAccountRatio?symbol=${r.sym}&period=5m&limit=1`)]);
+      const tp=sh(a?.[0]?.longShortRatio),ga=sh(b?.[0]?.longShortRatio);if(tp!=null&&ga!=null){X.dv=tp-ga;X.ga=ga}}catch(e){}
+    try{const y=await fjson(`https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=${r.sym}&period=1h&limit=1`),g=+y?.result?.list?.[0]?.buyRatio;if(g>0)X.gb=g}catch(e){}
+    if(BT){const m='KRW-'+r.base,kp=KP.get(m);if(!BT.has(m))X.bt=0;else if(kp>0&&ut>0){const pm=kp/ut*symScale(r.sym)/r.M.p-1;if(Math.abs(pm)<=.15){X.bt=1;X.pr=pm}}}
+    r.X=X}}))}
+/* 새 데이터 조건: 연구에서 앞·뒤 두 기간 같은 방향이었던 것만. ref = [거래 수, 승률 %, 거래당 %, 앞, 뒤] (비용 0.15%·실제 펀딩 포함, 과거 통계).
+   avoid = 피할 쪽(그 거래가 두 기간 모두 손실). 조건은 2026-12-07 고정: 실전 기록이 쌓이는 동안 바꾸지 않음 */
+const XTR={Sd:'꺾인 뒤 숏',Sn:'바로 숏',Ln:'추격 롱'},XTRD={Sd:'신호 뒤 48시간 안에 고점보다 10% 낮게 닫히면 숏 · 손절 15% · 2일 보유',Sn:'신호 때 값에 숏 · 손절 15% · 2일 보유',Ln:'신호 때 값에 롱 · 손절 10% · 익절 20% · 3일 보유'};
+const XRULE={
+  a6:{n:'큰 급등 + 현물 주도 + 큰손 덜 롱',d:'24시간 +20% 넘은 과열, 현물이 끌고, 상위 트레이더 롱 비중이 전체 계정보다 낮거나 같음',tr:'Sd',ref:[241,64,2.49,3.05,1.66],fit:r=>r.M.r24>=.2&&leadOf(r.M)==='spot'&&r.X?.dv!=null&&r.X.dv<=0},
+  a9:{n:'큰 급등 + 큰손 10%p 넘게 더 롱',d:'24시간 +20% 넘은 과열, 상위 트레이더 롱 비중이 전체 계정보다 10%p 넘게 높음. 남는 폭이 얇아요',tr:'Ln',ref:[371,38,1.10,1.09,1.12],fit:r=>r.M.r24>=.2&&r.X?.dv>.1},
+  b1:{n:'바이비트 계정 롱 60~70%',d:'과열인데 바이비트 계정의 60~70%가 롱',tr:'Sn',ref:[1236,60,.66,.91,.26],fit:r=>r.X?.gb>=.6&&r.X.gb<.7},
+  a5:{n:'큰 급등 + 큰손 더 롱',d:'24시간 +20% 넘은 과열, 상위 트레이더 롱 비중이 전체 계정보다 높음',tr:'Sd',avoid:1,ref:[773,47,-1.06,-.91,-1.34],fit:r=>r.M.r24>=.2&&r.X?.dv>0},
+  c2:{n:'빗썸 프리미엄 1% 이상',d:'빗썸 원화 값이 바이낸스보다 1% 넘게 비쌈',tr:'Ln',avoid:1,ref:[351,27,-1.19,-1.50,-.33],fit:r=>r.X?.pr>=.01}};
+const xRules=r=>r&&r.X&&SETUP[r.M.k]?.fam==='H'?Object.keys(XRULE).filter(k=>{try{return XRULE[k].fit(r)}catch(e){return false}}):[];
+/* 새 데이터 조건 기록: {b,s,r 조건,t,p,dv,gb,pr,r24}. 같은 코인·같은 조건은 72시간에 한 번. 결과(v)는 후보 화면이 98시간 뒤 1시간 봉으로 채움 */
+const xLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-xlog')||'[]')||[]}catch(e){return[]}};
+function xRecord(R){const now=Date.now();let L=xLog(),ch=false;for(const r of R)for(const k of xRules(r)){if(L.some(x=>x.b===r.base&&x.r===k&&now-x.t<72*3600e3))continue;
+    L.unshift({b:r.base,s:r.sym,r:k,t:now,p:r.M.p,dv:r.X.dv,gb:r.X.gb,pr:r.X.pr,r24:r.M.r24});ch=true}
+  if(ch)try{localStorage.setItem('od-cand-xlog',JSON.stringify(L.slice(0,600)))}catch(e){}}
 /* 유통량(CoinGecko 시총 상위 1500). 하루 한 번만 받아 이 기기에 저장. cachedOnly면 저장본만 */
 async function circMap(cachedOnly){let c=null;try{c=JSON.parse(localStorage.getItem('od-circ')||'null')}catch(e){}
   if(c&&Date.now()-c.t<24*36e5)return c.m;if(cachedOnly)return c?c.m:null;
@@ -975,5 +1005,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
