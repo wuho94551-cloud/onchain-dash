@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>과매도 반등 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[disabled]{opacity:.5;cursor:wait}
+button.sm{min-height:30px;padding:0 10px;font-size:13px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.fm{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.fm label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.fm input,.fm select{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);min-height:40px;padding:0 10px}
+.fm .wide{grid-column:1/-1}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:12px 0}
+.kp div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 13px}
+.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:20px}.kp i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.tbl{overflow:auto;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-family:var(--mono)}
+th{font-size:12px;color:var(--mute);font-weight:600;font-family:var(--sans);background:var(--bg)}
+th.l,td.l{text-align:left;font-family:var(--sans)}
+tr.pick td{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+h2.s{margin:26px 0 6px;font-size:18px}
+.note{border:1px solid var(--line);padding:10px 14px;margin:12px 0;font-size:14px}
+.note.warn{border-color:var(--dn)}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.tm{border-bottom:1px solid var(--line);padding:9px 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px}
+.tm b{font-family:var(--mono);font-weight:400}.tm.due b{color:var(--dn)}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:22px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:0">
+  <h1>과매도 반등</h1>
+  <p class="sub" style="max-width:860px">4시간봉 RSI가 25 이하로 떨어진 코인만 골라, 그 안에서 15분봉 반등 신호가 뜨는지 지켜봐요. 급락한 날의 짧은 반등(3~6시간)을 노리는 화면이에요. 급등 코인을 찾는 화면이 아니에요.</p>
+</header>
+<section class="band" style="padding-top:0">
+  <div class="fm">
+    <label>신호 봉<select id="tf"><option value="15m">15분봉 (검증에서 더 안정적)</option><option value="5m">5분봉</option></select></label>
+    <label>거래대금 상위 몇 종목을 볼까<select id="top"><option>60</option><option selected>120</option><option>200</option></select></label>
+    <label>자동 새로고침 (이 페이지를 열어 둔 동안)<select id="auto"><option value="5">5분마다</option><option value="0">끄기</option></select></label>
+  </div>
+  <div class="act"><button type="button" id="go">지금 점검</button><span class="sub" id="stat" style="margin:0"></span></div>
+  <div id="sig"></div>
+  <h2 class="s">4시간봉 과매도 코인</h2>
+  <p class="sub">마감된 4시간봉 RSI(14) 기준이에요. 25 이하면 '배경 켜짐', 25~30은 가까워진 코인이에요. 배경이 켜진 코인만 아래 신호 기준을 써요.</p>
+  <div id="list"></div>
+  <h2 class="s">신호 기록과 실제 결과</h2>
+  <p class="sub">이 페이지가 열려 있을 때 잡힌 신호만 쌓여요. 진입은 신호 다음 봉 시가, 결과는 12봉 뒤 종가와 'ATR 2배 손절·같은 폭 익절·24봉 제한' 두 가지로 채워요. 수수료 0.10%를 뺀 값이에요. 30건이 넘어야 판단할 만해요.</p>
+  <div id="log"></div>
+  <details><summary>신호 기준과 검증 결과</summary>
+    <ul>
+      <li><b>배경</b>: 마감된 4시간봉 RSI(14)가 25 이하.</li>
+      <li><b>이중 과매도 진입</b>: 배경이 켜진 상태에서 신호 봉 RSI가 20 이하로 처음 들어간 봉. 알림만 하고, 진입은 아래 반등 신호를 기다리는 쪽이 성적이 나았어요.</li>
+      <li><b>반등 확인</b>: 보라존 진입 뒤, RSI가 20 이하였던 봉에서 12봉 안에 처음 나온 '양봉이면서 종가가 직전 봉 고가 위'인 봉.</li>
+      <li><b>스토퍼</b>: RSI 20 이하였던 봉에서 12봉 안에 나온 거래량 급증(20봉 평균의 1.8배) + 상승 장악형이나 망치형, RSI 45 미만.</li>
+      <li><b>RSI 회복</b>: RSI 20 이하였던 봉에서 20봉 안에 RSI가 25 위로 복귀.</li>
+      <li>바이낸스 USDT 무기한 56종목 2년(2024-12~2026-12) 15분봉: 반등 확인 523회, 3시간 뒤 평균 +0.88% (65%가 플러스), ATR 2배 손절·같은 폭 익절은 평균 +0.87% (승률 61%). 반기 4개로 나눠도 모두 플러스. 같은 신호를 배경 밖에서 쓰면 0 근처.</li>
+      <li>5분봉은 588회, 1시간 뒤 평균 +0.81%였지만 최근 6개월은 +0.2%로 약해졌어요.</li>
+      <li>주의: 56종목을 합쳐도 한 달에 5~6일만 나오고 급락하는 날에 몰려요. 최악의 5%는 −3% 안팎 손실이었어요. 수치는 수수료 빼기 전이고, 상장폐지된 종목은 표본에 없어요. 과거 통계라 앞으로도 같다는 보장은 없어요.</li>
+      <li>숏 쪽 거울 신호(4시간 과매수 + 하락 확인)는 효과가 없었어요.</li>
+      <li>트레이딩뷰 지표 '몽타 올인원 v2'의 이중 과매도 신호와 같은 규칙이에요. RSI는 최근 봉 99개로 계산해서 트레이딩뷰 값과 0.1~0.5 정도 다를 수 있어요.</li>
+    </ul>
+  </details>
+</section>
+<script src="./common.js?v=53"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const FAPI='https://fapi.binance.com',H4=4*36e5,TFMS={'5m':3e5,'15m':9e5},FEE=0.10,CTX=25,NEAR=30;
+const KN={zone:'이중 과매도 진입',conf:'반등 확인',stop:'스토퍼',exit:'RSI 회복'};
+const P=Object.assign({tf:'15m',top:'120',auto:'5'},LS.get('od-os',{}));
+for(const k of ['tf','top','auto'])$('#'+k).value=P[k];
+const bs=sym=>OD.symBase(sym);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const px=v=>{if(v==null||!isFinite(v))return'–';const a=Math.abs(v);return a>=1000?v.toFixed(1):a>=1?v.toFixed(3):v.toPrecision(4)};
+const pc=(v,d=2)=>v==null||!isFinite(v)?'–':`<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':''}${v.toFixed(d)}%</span>`;
+const hm=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+/* 트레이딩뷰 ta.rsi / ta.atr 와 같은 방식(첫 값은 단순 평균, 이후 와일더 평활) */
+function rsi(c,n=14){const r=new Array(c.length).fill(NaN);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],G=d>0?d:0,L=d<0?-d:0;
+  if(i<=n){g+=G;l+=L;if(i<n)continue;g/=n;l/=n}else{g=(g*(n-1)+G)/n;l=(l*(n-1)+L)/n}r[i]=l===0?100:g===0?0:100-100/(1+g/l)}return r}
+function atr(h,l,c,n=14){const r=new Array(c.length).fill(NaN);let a=0;for(let i=0;i<c.length;i++){const tr=i?Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])):h[i]-l[i];
+  if(i<n){a+=tr;if(i===n-1){a/=n;r[i]=a}}else{a=(a*(n-1)+tr)/n;r[i]=a}}return r}
+const cols=K=>({t:K.map(k=>+k[0]),o:K.map(k=>+k[1]),h:K.map(k=>+k[2]),l:K.map(k=>+k[3]),c:K.map(k=>+k[4]),v:K.map(k=>+k[5]),ct:K.map(k=>+k[6])});
+const closed=K=>K.filter(k=>+k[6]<Date.now());
+let H4C=LS.get('od-os-h4',null),busy=false;
+/* 1) 거래대금 상위 종목의 4시간 RSI (4시간봉이 새로 마감됐을 때만 다시 받음) */
+async function scanH4(force){const top=+$('#top').value,bar=Math.floor(Date.now()/H4)*H4;
+  if(!force&&H4C&&H4C.bar===bar&&H4C.top===top)return H4C;
+  const coin=await OD.memo('bin-coin-set',6*36e5,async()=>(await OD.fjson(`${FAPI}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null);
+  const TK=(await OD.fjson(`${FAPI}/fapi/v1/ticker/24hr`)).filter(x=>x.symbol.endsWith('USDT')&&(!coin||coin.has(x.symbol))&&!OD.isStable(x)).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,top);
+  const R=[];let i=0,done=0;
+  await Promise.all([0,1,2].map(async()=>{while(i<TK.length){const x=TK[i++];try{const K=closed(await OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${x.symbol}&interval=4h&limit=99`));
+      const C=cols(K),r=rsi(C.c);R.push({sym:x.symbol,r4:r.at(-1),r4p:r.at(-2),h4:{ct:C.ct,r},px:+x.lastPrice,ch:+x.priceChangePercent,qv:+x.quoteVolume})}catch(e){if(e&&e.binBlock)throw e}
+      done++;$('#stat').textContent=`4시간봉 받는 중 ${done}/${TK.length}`;await sleep(150)}}));
+  H4C={bar,top,at:Date.now(),R:R.filter(x=>isFinite(x.r4)).sort((a,b)=>a.r4-b.r4)};
+  LS.set('od-os-h4',{...H4C,R:H4C.R.map(x=>x.r4<=NEAR?x:{...x,h4:null})});return H4C}
+/* 2) 배경이 켜졌거나 가까운 코인의 신호 봉에서 반등 신호 찾기 (트레이딩뷰 v2 지표와 같은 규칙) */
+function signals(K,h4){const C=cols(K),n=C.c.length,r=rsi(C.c),A=atr(C.h,C.l,C.c),E=[];let lastLE=null,need=false,p4=-1;
+  for(let i=1;i<n;i++){const t=C.ct[i];while(p4+1<h4.ct.length&&h4.ct[p4+1]<=t)p4++;const r4=p4>=0?h4.r[p4]:NaN,ctx=r4<=CTX;
+    const pz=r[i]<=20,zin=pz&&!(r[i-1]<=20);if(zin)need=true;
+    const ex=r[i]>25&&r[i-1]<=25&&lastLE!=null&&i-lastLE<=20;if(pz)lastLE=i;const near=lastLE!=null&&i-lastLE<=12;
+    const o=C.o[i],c=C.c[i],h=C.h[i],l=C.l[i],b=Math.abs(c-o),uw=h-Math.max(o,c),dw=Math.min(o,c)-l;
+    const cf=need&&near&&!zin&&c>o&&c>C.h[i-1];if(cf)need=false;
+    let vs=0;if(i>=20){for(let j=i-19;j<=i;j++)vs+=C.v[j];vs/=20}
+    const st=i>=20&&C.v[i]>vs*1.8&&((c>o&&C.c[i-1]<C.o[i-1]&&c>=C.o[i-1]&&o<=C.c[i-1])||(dw>b*2&&uw<b*0.6&&c>=o))&&r[i]<45;
+    if(!ctx)continue;
+    const add=k=>E.push({k,i,t:C.t[i],ct:t,c,atr:A[i],r:r[i],r4});
+    if(zin)add('zone');if(cf)add('conf');else if(st&&near)add('stop');else if(ex)add('exit')}
+  return{E,r:r.at(-1),inZone:r.at(-1)<=20,lastLE:lastLE==null?null:n-1-lastLE,need}}
+async function run(manual){if(busy)return;busy=true;$('#go').disabled=true;const tf=$('#tf').value,ms=TFMS[tf];
+  try{const h=await scanH4(manual&&(!H4C||Date.now()-H4C.at>36e5));const W=h.R.filter(x=>x.r4<=NEAR);
+    $('#stat').textContent=`${tf} 신호 확인 중…`;const seen=LS.get('od-os-seen',{}),now=Date.now(),L=LS.get('od-os-log',[]),rows=[];
+    for(const x of W){try{const K=closed(await OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${x.sym}&interval=${tf}&limit=99`));const S=signals(K,x.h4);x.s=S;x.tf=tf;
+        for(const e of S.E){const id=`${x.sym}|${tf}|${e.k}|${e.t}`;if(seen[id])continue;seen[id]=now;
+          if(now-e.ct<=2*ms){const base=bs(x.sym);
+            if(e.k!=='zone')L.unshift({id,sym:x.sym,base,tf,k:e.k,t:e.t,ct:e.ct,c:e.c,atr:e.atr,r4:e.r4});
+            OD.notify(`${base} ${KN[e.k]}`,`4시간 RSI ${e.r4.toFixed(1)} · ${tf} RSI ${e.r.toFixed(1)} · 종가 ${px(e.c)}`,{side:'L',href:`./plan.html#${base}`,from:'과매도 반등'})}}
+        await sleep(150)}catch(e){if(e&&e.binBlock)throw e}}
+    for(const k in seen)if(now-seen[k]>3*864e5)delete seen[k];LS.set('od-os-seen',seen);LS.set('od-os-log',L.slice(0,500));
+    await fill();draw(h,W);$('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${h.R.length}종목 중 배경 켜짐 ${h.R.filter(x=>x.r4<=CTX).length}개`}
+  catch(e){$('#stat').textContent='실패: '+(e&&e.message||e)}finally{busy=false;$('#go').disabled=false}}
+/* 3) 기록된 신호의 결과 채우기: 다음 봉 시가 진입, 12봉 뒤 종가, ATR 2배 손절·같은 폭 익절 24봉 */
+async function fill(){const L=LS.get('od-os-log',[]);let n=0;
+  for(const x of L){if(x.f12!=null||n>=10)continue;const ms=TFMS[x.tf];if(Date.now()<x.ct+25*ms)continue;n++;
+    try{const K=await OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${x.sym}&interval=${x.tf}&startTime=${x.t+ms}&limit=24`);if(K.length<24)continue;const C=cols(K),e=C.o[0];
+      x.e=e;x.f12=(C.c[11]/e-1)*100-FEE;const sp=e-2*x.atr,tp=e+2*x.atr;let out=C.c[23];
+      for(let j=0;j<24;j++){if(j>0){if(C.o[j]<=sp){out=C.o[j];break}if(C.o[j]>=tp){out=C.o[j];break}}if(C.l[j]<=sp){out=sp;break}if(C.h[j]>=tp){out=tp;break}}
+      x.br=(out/e-1)*100-FEE;await sleep(150)}catch(e){if(e&&e.binBlock)break}}
+  if(n)LS.set('od-os-log',L)}
+function draw(h,W){const live=W.filter(x=>x.s&&x.r4<=CTX&&x.s.E.length).flatMap(x=>x.s.E.filter(e=>e.k!=='zone'&&Date.now()-e.ct<=6*TFMS[x.tf]).map(e=>({x,e})));
+  $('#sig').innerHTML=live.length?`<div class="note"><b>최근 1~2시간 안의 반등 신호</b><br>${live.map(({x,e})=>{const b=bs(x.sym);return`<a href="./plan.html#${esc(b)}">${esc(b)}</a> ${KN[e.k]} · ${hm(e.ct)} 마감 · 종가 ${px(e.c)} · ATR 2배 손절 ${px(e.c-2*e.atr)}`}).join('<br>')}</div>`:'';
+  $('#list').innerHTML=W.length?`<div class="tbl"><table><thead><tr><th class="l">코인</th><th>4시간 RSI</th><th class="l">배경</th><th>${esc(W[0].tf||$('#tf').value)} RSI</th><th class="l">지금 상태</th><th>24시간</th><th></th></tr></thead><tbody>${W.map(x=>{const b=bs(x.sym),s=x.s;
+    const st=!s?'–':x.r4>CTX?'<span class="mu">배경 꺼짐</span>':s.inZone?'<span class="dn">보라존 안 (반등 확인 대기)</span>':s.need&&s.lastLE!=null&&s.lastLE<=12?'반등 확인 대기':s.E.length&&Date.now()-s.E.at(-1).ct<=6*TFMS[x.tf]?`<b>${KN[s.E.at(-1).k]}</b>`:'<span class="mu">신호 없음</span>';
+    return`<tr class="${x.r4<=CTX?'pick':''}"><td class="l">${esc(b)}</td><td>${x.r4.toFixed(1)}</td><td class="l">${x.r4<=CTX?'켜짐':'<span class="mu">가까움</span>'}</td><td>${s?s.r.toFixed(1):'–'}</td><td class="l">${st}</td><td>${pc(x.ch,1)}</td><td><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
+    :`<p class="mu" style="font-size:14px">지금은 4시간 RSI 30 이하인 코인이 없어요. 시장이 크게 빠진 날에만 생겨요.</p>`;
+  drawLog()}
+function drawLog(){const L=LS.get('od-os-log',[]),D=L.filter(x=>x.f12!=null),avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+  const sum=D.length?`<div class="kp"><div><small>결과가 나온 신호</small><b>${D.length}건</b><i>${D.length<30?'30건 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>12봉 뒤 평균 (수수료 후)</small><b>${pc(avg(D.map(x=>x.f12)))}</b><i>플러스 ${Math.round(D.filter(x=>x.f12>0).length/D.length*100)}%</i></div><div><small>ATR 2배 손절·익절 평균</small><b>${pc(avg(D.map(x=>x.br)))}</b><i>승률 ${Math.round(D.filter(x=>x.br>0).length/D.length*100)}%</i></div><div><small>검증 기대치 (수수료 전)</small><b>+0.88%</b><i>15분봉 반등 확인, 12봉 뒤</i></div></div>`:'';
+  $('#log').innerHTML=sum+(L.length?`<div class="tbl"><table><thead><tr><th class="l">마감 시각</th><th class="l">코인</th><th class="l">신호</th><th>봉</th><th>4시간 RSI</th><th>진입가</th><th>12봉 뒤</th><th>손절·익절</th></tr></thead><tbody>${L.slice(0,100).map(x=>`<tr><td class="l">${hm(x.ct)}</td><td class="l">${esc(x.base)}</td><td class="l">${KN[x.k]}</td><td>${x.tf}</td><td>${x.r4.toFixed(1)}</td><td>${px(x.e??x.c)}</td><td>${x.f12==null?'<span class="mu">대기</span>':pc(x.f12)}</td><td>${x.br==null?'<span class="mu">대기</span>':pc(x.br)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">아직 기록된 신호가 없어요.</p>')}
+for(const k of ['tf','top','auto'])$('#'+k).onchange=()=>{P[k]=$('#'+k).value;LS.set('od-os',P);if(k!=='auto')run(true)};
+$('#go').onclick=()=>run(true);
+if(H4C&&H4C.R)draw(H4C,H4C.R.filter(x=>x.r4<=NEAR));else drawLog();
+run(false);setInterval(()=>{if(+$('#auto').value)run(false)},5*60e3);
+}
+</script>
+</body>
+</html>
