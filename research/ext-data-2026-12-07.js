@@ -5,7 +5,7 @@
    1) 먼저 research/pump-study-2026-12-07.js 를 불러 RS.run() 을 끝냅니다 (급등 신호 3,625건, 큰 급등 1,809건, 일별 표, 거래 틀).
    2) 같은 화면 콘솔에서  (0,eval)(await (await fetch('./research/ext-data-2026-12-07.js')).text());  await RS.xrun();
       RS._XT 에 표의 숫자가 들어갑니다. 처음 돌리면 빗썸·바이비트에서 받는 데 20분쯤 걸립니다 (브라우저 저장소 od-ext-v1 에 보관).
-      2026-12-07에 받은 값으로는 JSON.stringify(RS._XT) 길이 10357, RS.xck 값 302031077 이 나왔습니다.
+      2026-12-07에 받은 값으로는 JSON.stringify(RS._XT) 길이 10355, RS.xck 값 918144464 가 나왔습니다.
       빗썸·바이비트 값은 저장소에 없어 실행할 때 다시 받습니다. 거래소가 과거 기록 제공 범위를 줄이면 같은 숫자가 안 나올 수 있습니다.
 
    데이터 (모두 무료, 가입 없음)
@@ -21,6 +21,8 @@
    - 빗썸은 신호 시각까지 끝난 1시간봉만, 테더 원화 값은 신호 전에 끝난 일봉(한국 시간 자정) 종가
    - 체결·호가 요약은 신호 직전 1시간, 6시간, 24시간 창. 시장 분위기 지표는 그날 0시(UTC)에 알 수 있는 값
    - 3등분 경계는 앞 기간(2026-08-01 전)에서만 정함
+   - 빗썸에 있던 코인인지는 오늘의 상장 목록이 아니라 신호 전 48시간에 빗썸 봉이 있었는지로 판단
+   - 바이낸스 현물 상장 여부는 신호 날짜가 현물 일봉 파일의 첫 날과 마지막 날 사이인지로 판단
 
    거래 계산은 앞 시험과 같습니다: 바이비트 1시간 봉, 왕복 비용 0.15%, 실제 펀딩비, 앞 = 2025-12 ~ 2026-07, 뒤 = 2026-08 ~ 2026-12.
 */
@@ -135,8 +137,9 @@ const dv=e=>e.X?e.X.tp[0]-e.X.ga[0]:NaN,    /* 상위 트레이더 포지션 롱
   dS=e=>e.AG&&e.AG.rf?e.AG.w24.bigSh-e.AG.rf.bigSh:NaN,   /* 그 비중이 전날보다 얼마나 늘었나 */
   sm=e=>e.AG?e.AG.w24.smImb:NaN,            /* 1천 달러↓ 주문의 (매수−매도)/(매수+매도) */
   hs=e=>!!(e.LS&&e.LS.sp),                  /* 신호 때 바이낸스 현물에 상장돼 있었나 */
-  onBt=e=>RS.KB.includes(RS.kbase(e.sym));
-RS.xf_={dv,ga,gb,pr,kvr,bs,dS,sm,hs,onBt};
+  onBt=e=>!!e.KR,                           /* 신호 때 빗썸 원화 시장에서 거래되고 있었나 (신호 전 48시간에 빗썸 1시간봉이 있음). 오늘의 상장 목록이 아니라 그때 기준 */
+  noBt=e=>!e.KR&&!RS.KBAD.has(RS.kbase(e.sym));   /* 그때 빗썸에 없던 코인 (이름만 같은 다른 코인은 양쪽에서 뺌) */
+RS.xf_={dv,ga,gb,pr,kvr,bs,dS,sm,hs,onBt,noBt};
 /* 꺼지는 쪽 표시 수 − 더 가는 쪽 표시 수 (값이 3가지 이상 있을 때만) */
 RS.xscore=e=>{let f=0,c=0,k=0;const d=dv(e);if(fin(d)){k++;if(d<=0)f++;else c++}const b=gb(e);if(fin(b)){k++;if(b>=.6)f++;else if(b<.5)c++}const p=pr(e);if(fin(p)){k++;if(p>=.005)f++}
   const s=sm(e);if(fin(s)){k++;if(s>=.03)f++;else if(s<0)c++}const x=dS(e);if(fin(x)){k++;if(x>=.05)f++;else if(x<.02)c++}if(!hs(e))c++;return k>=3?f-c:NaN};
@@ -169,13 +172,13 @@ RS.xtables=function(){const E=RS.EV,E2=RS.EV20,T={};const F=(L,f)=>L.filter(f);c
   /* 값이 있는 신호 수 */
   T.cov={ev:E.length,ev20:E2.length,dv:F(E,e=>fin(dv(e))).length,dv20:F(E2,e=>fin(dv(e))).length,gb:F(E,e=>fin(gb(e))).length,gb20:F(E2,e=>fin(gb(e))).length,pr:F(E,e=>fin(pr(e))).length,pr20:F(E2,e=>fin(pr(e))).length,
     sm:F(E,e=>fin(sm(e))).length,dS:F(E,e=>fin(dS(e))).length,dp:F(E,e=>e.DP&&fin(e.DP.w1.b1)).length,sc:F(E,e=>fin(sc(e))).length,sc20:F(E2,e=>fin(sc(e))).length,hs:F(E,hs).length,bt:F(E,onBt).length,
-    pan:RS.P.n,panX:cnt('x_ga'),panK:cnt('k_vr1'),btCoins:RS.syms.filter(s=>RS.KB.includes(RS.kbase(s))&&!RS.KBAD.has(RS.kbase(s))).length,xCoins:RS.syms.filter(s=>RS.XL[s]&&RS.XL[s].bf).length};
+    pan:RS.P.n,panX:cnt('x_ga'),panK:cnt('k_vr1'),btCoins:new Set([...E,...E2].filter(onBt).map(e=>RS.kbase(e.sym))).size,xCoins:RS.syms.filter(s=>RS.XL[s]&&RS.XL[s].bf).length};
   /* 표 1: 조건 × 방법 */
   const R=[['Z1',E,Sd],['Z2',E,Sn],['Z3',E,Ln],['Z4',E2,Sd],['Z5',E2,Sn],['Z6',E2,Ln],
     ['A1',F(E,e=>dv(e)<=0),Sd],['A2',F(E,e=>dv(e)>0),Sd],['A3',F(E,e=>sp(e)&&dv(e)<=0),Sd],['A4',F(E2,e=>dv(e)<=0),Sd],['A5',F(E2,e=>dv(e)>0),Sd],['A6',F(E2,e=>sp(e)&&dv(e)<=0),Sd],['A7',F(E2,e=>sp(e)&&dv(e)>0),Sd],
     ['A8',F(E,e=>dv(e)>.1),Ln],['A9',F(E2,e=>dv(e)>.1),Ln],['A10',F(E2,e=>dv(e)<=0),Ln],['A11',F(E,e=>ga(e)>=.7),Sd],['A12',F(E,e=>ga(e)<.5),Sd],
     ['B1',F(E,e=>gb(e)>=.6&&gb(e)<.7),Sn],['B2',F(E,e=>gb(e)<.5),Sn],['B3',F(E,e=>gb(e)<.5),Ln],['B4',F(E,e=>gb(e)>=.6&&gb(e)<.7),Ln],
-    ['C1',F(E,e=>pr(e)>=.01),Sn],['C2',F(E,e=>pr(e)>=.01),Ln],['C3',F(E,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C4',F(E2,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C5',F(E,e=>!onBt(e)),Sd],['C6',F(E,e=>!onBt(e)),Ln],
+    ['C1',F(E,e=>pr(e)>=.01),Sn],['C2',F(E,e=>pr(e)>=.01),Ln],['C3',F(E,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C4',F(E2,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C5',F(E,noBt),Sd],['C6',F(E,noBt),Ln],
     ['D1',F(E,e=>bs(e)>=.12),Sn],['D2',F(E,e=>bs(e)>=.12),Ln],['D3',F(E2,e=>dS(e)<.02),Ln],['D4',F(E2,e=>dS(e)<.02),Sn],['D5',F(E2,e=>dS(e)>=.05),Sn],['D6',F(E,e=>sm(e)<0),Sn],['D7',F(E2,e=>sm(e)>=.03),Sn],['D8',F(E,e=>sm(e)>=.03),Sn],
     ['E1',F(E,e=>!hs(e)),Sd],['E2',F(E,e=>!hs(e)),Ln],['E3',F(E,hs),Sd],['E4',F(E,hs),Ln],
     ['F1',F(E,e=>sc(e)<=-2),Ln],['F2',F(E,e=>sc(e)<=-2),Sd],['F3',F(E,e=>sc(e)>=2),Sd],['F4',F(E,e=>sc(e)>=2),Sn],['F5',F(E,e=>sc(e)>=2),Ln],
@@ -185,7 +188,7 @@ RS.xtables=function(){const E=RS.EV,E2=RS.EV20,T={};const F=(L,f)=>L.filter(f);c
   const bk=(L,f,cuts)=>{const o=[];for(let i=0;i<=cuts.length;i++){const lo=i?cuts[i-1]:-Infinity,hi=i<cuts.length?cuts[i]:Infinity;o.push(RS.xpath(F(L,e=>{const v=f(e);return fin(v)&&v>=lo&&v<hi})))}return o};
   const dvb=L=>[RS.xpath(F(L,e=>dv(e)<=-.1)),RS.xpath(F(L,e=>dv(e)>-.1&&dv(e)<=0)),RS.xpath(F(L,e=>dv(e)>0&&dv(e)<=.1)),RS.xpath(F(L,e=>dv(e)>.1))];
   const scb=L=>[RS.xpath(F(L,e=>sc(e)<=-3)),...[-2,-1,0,1,2].map(k=>RS.xpath(F(L,e=>sc(e)===k))),RS.xpath(F(L,e=>sc(e)>=3))];
-  T.p={all:[RS.xpath(E),RS.xpath(E2)],dv:dvb(E),dv20:dvb(E2),gb:bk(E,gb,[.5,.6,.7]),pr:[...bk(E,pr,[-.005,.005,.015,.03]),RS.xpath(F(E,e=>!onBt(e)))],
+  T.p={all:[RS.xpath(E),RS.xpath(E2)],dv:dvb(E),dv20:dvb(E2),gb:bk(E,gb,[.5,.6,.7]),pr:[...bk(E,pr,[-.005,.005,.015,.03]),RS.xpath(F(E,noBt))],
     sm:bk(E,sm,[0,.03]),dS:bk(E,dS,[.02,.05]),bs:bk(E,bs,[.06,.12]),hs:[RS.xpath(F(E,hs)),RS.xpath(F(E,e=>!hs(e)))],sc:scb(E),sc20:scb(E2)};
   /* 표 3: 근거가 안 나온 데이터 (3등분의 낮은 쪽·높은 쪽) */
   const im=(x,k)=>(x['b'+k]-x['a'+k])/(x['b'+k]+x['a'+k]),DPf=f=>e=>e.DP?f(e.DP,e):NaN,AGf=f=>e=>e.AG?f(e.AG):NaN;
