@@ -141,17 +141,18 @@ RS.xscore=e=>{let f=0,c=0,k=0;const d=dv(e);if(fin(d)){k++;if(d<=0)f++;else c++}
 const sc=RS.xscore;
 /* 같은 진입 방식의 손절·익절·보유 36가지 중 앞·뒤 기간 모두 플러스인 수 */
 RS.xfam=function(L,dir,en){const ids=Object.keys(RS.TI).filter(x=>x.startsWith(dir+'|'+en+'|'));let both=0;for(const id of ids){const z=RS.gst(L,id,{fund:true});if(z.n&&z.A>0&&z.B>0)both++}return both};
-/* [신호, 거래, 승률, 평균, 앞, 뒤, 앞 거래, 뒤 거래, 36가지 중 앞뒤 플러스, BTC 헤지 평균, 비용 0.3%+손절 미끄러짐 1% 평균] 실제 펀딩비 반영 */
+/* [신호, 거래, 승률, 평균, 앞, 뒤, 앞 거래, 뒤 거래, 36가지 중 앞뒤 플러스, BTC 헤지 평균, 비용 0.3%+손절 미끄러짐 1% 평균, 가장 좋았던 10건을 뺀 평균, 주 단위 t] 실제 펀딩비 반영 */
 RS.xrow=function(L,id){const z=RS.gst(L,id,{fund:true});if(!z.n)return null;const d=id.split('|'),hz=RS.gst(L,id,{fund:true,hedge:true}),sz=RS.gst(L,id,{fund:true,cost:.003,slip:.01});
-  return [L.length,z.n,z.win,z.avg,z.A,z.B,z.nA,z.nB,RS.xfam(L,d[0],d[1]),hz.avg,sz.avg]};
+  const V=RS.gvals(L,id,{fund:true}).map(x=>x.v).sort((a,b)=>b-a);
+  return [L.length,z.n,z.win,z.avg,z.A,z.B,z.nA,z.nB,RS.xfam(L,d[0],d[1]),hz.avg,sz.avg,V.length>10?r2(mean(V.slice(10))*100):null,z.tWk]};
 /* [앞 신호, 뒤 신호, 24시간 뒤 BTC 대비 평균 앞, 뒤, 3일 뒤 앞, 뒤] */
 RS.xpath=function(L){const A=L.filter(e=>e.t<RS.SPLIT),B=L.filter(e=>e.t>=RS.SPLIT);const m=(G,k)=>{const v=G.map(e=>e['o'+k]-e['bo'+k]).filter(fin);return v.length?r2(mean(v)*100):null};return [A.length,B.length,m(A,24),m(B,24),m(A,72),m(B,72)]};
 /* 같은 주 안에서 조건 표시를 섞어 평균 차이가 우연히 나올 확률: [앞 차이, p, 뒤 차이, p, 전체 차이, p] */
-RS.xpermX=function(X0,f,N=2000){const W=7*D;const X=X0.map(x=>({v:x.v,g:f(x.e)?1:0,w:Math.floor(x.t/W),p:x.t<RS.SPLIT?0:1}));const res=[];
+RS.xpermX=function(X0,f,N=5000){const W=7*D;const X=X0.map(x=>({v:x.v,g:f(x.e)?1:0,w:Math.floor(x.t/W),p:x.t<RS.SPLIT?0:1}));const res=[];
   for(const p of [0,1,2]){const Y=p===2?X:X.filter(x=>x.p===p);const diff=G=>{let a=0,na=0,b=0,nb=0;Y.forEach((x,i)=>{if(G[i]){a+=x.v;na++}else{b+=x.v;nb++}});return a/na-b/nb};const g0=Y.map(x=>x.g),d0=diff(g0);
     const byW=new Map();Y.forEach((x,i)=>{(byW.get(x.w)||byW.set(x.w,[]).get(x.w)).push(i)});let ge=0,s=12345;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
     for(let k=0;k<N;k++){const g=g0.slice();for(const ix of byW.values()){for(let i=ix.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));const t=g[ix[i]];g[ix[i]]=g[ix[j]];g[ix[j]]=t}}if(Math.abs(diff(g))>=Math.abs(d0))ge++}
-    res.push(r2(d0*100),Math.round(ge/N*1000)/1000)}return res};
+    res.push(r2(d0*100),Math.round(ge/N*10000)/10000)}return res};
 RS.xperm=(L,id,f,N)=>RS.xpermX(RS.gvals(L,id,{fund:true}),f,N);
 RS.xperm24=(L,f,N)=>RS.xpermX(L.filter(e=>fin(e.o24-e.bo24)).map(e=>({v:e.o24-e.bo24,t:e.t,e})),f,N);
 /* 3등분(경계는 앞 기간에서): [늦은 숏 낮은쪽 앞, 뒤, 높은쪽 앞, 뒤, 추격 롱 낮은쪽 앞, 뒤, 높은쪽 앞, 뒤, 낮은쪽 신호, 높은쪽 신호] */
@@ -161,29 +162,43 @@ RS.xter=function(L,fn){const cu=RS.cut3(L,fn);if(!cu)return null;const lo=[],hi=
 RS.xppn=function(cond){const s=RS.pp2('x',cond);const f=re=>{const m=s.match(re);return m?m.slice(1).map(Number):[null]};
   return [...f(/하루 ([\d.]+)개/),...f(/7일 안 급등 (-?[\d.]+)\(t[^;]*; 앞(-?[\d.]+) 뒤(-?[\d.]+)\)/),...f(/급등 뜨면 팔기\+손절10 (-?[\d.]+)\(t[^;]*; 앞(-?[\d.]+) 뒤(-?[\d.]+)\)/),...f(/이익 비율 \S+ \S+ \S+ 손절 (-?[\d.]+)\(/),...f(/급등에 판 비율 (-?[\d.]+)\(/)]};
 /* ---------- 4. 연구 화면 표의 숫자 ---------- */
-RS.xtables=function(){const E=RS.EV,E2=RS.EV20,T={};const F=(L,f)=>L.filter(f);const sp=e=>e.ld==='spot';
-  T.cov=[E.length,E2.length,F(E,e=>fin(dv(e))).length,F(E2,e=>fin(dv(e))).length,F(E,e=>fin(gb(e))).length,F(E,e=>fin(pr(e))).length,F(E2,e=>fin(pr(e))).length,F(E,e=>fin(sm(e))).length,F(E,e=>fin(dS(e))).length,F(E,e=>e.DP&&fin(e.DP.w1.b1)).length,F(E,e=>fin(sc(e))).length,F(E2,e=>fin(sc(e))).length,F(E,hs).length,F(E,onBt).length,RS.P.n,(()=>{let n=0;for(let r=0;r<RS.P.n;r++)if(fin(RS.P.c.x_ga[r]))n++;return n})(),(()=>{let n=0;for(let r=0;r<RS.P.n;r++)if(fin(RS.P.c.k_vr1[r]))n++;return n})()];
-  const R=[['A1',F(E,e=>dv(e)<=0),Sd],['A2',F(E,e=>dv(e)>0),Sd],['A3',F(E,e=>sp(e)&&dv(e)<=0),Sd],['A4',F(E2,e=>dv(e)<=0),Sd],['A5',F(E2,e=>dv(e)>0),Sd],['A6',F(E2,e=>sp(e)&&dv(e)<=0),Sd],['A7',F(E2,e=>sp(e)&&dv(e)>0),Sd],
+RS.xtables=function(){const E=RS.EV,E2=RS.EV20,T={};const F=(L,f)=>L.filter(f);const sp=e=>e.ld==='spot';const cnt=k=>{let n=0;for(let r=0;r<RS.P.n;r++)if(fin(RS.P.c[k][r]))n++;return n};
+  /* 값이 있는 신호 수 */
+  T.cov={ev:E.length,ev20:E2.length,dv:F(E,e=>fin(dv(e))).length,dv20:F(E2,e=>fin(dv(e))).length,gb:F(E,e=>fin(gb(e))).length,gb20:F(E2,e=>fin(gb(e))).length,pr:F(E,e=>fin(pr(e))).length,pr20:F(E2,e=>fin(pr(e))).length,
+    sm:F(E,e=>fin(sm(e))).length,dS:F(E,e=>fin(dS(e))).length,dp:F(E,e=>e.DP&&fin(e.DP.w1.b1)).length,sc:F(E,e=>fin(sc(e))).length,sc20:F(E2,e=>fin(sc(e))).length,hs:F(E,hs).length,bt:F(E,onBt).length,
+    pan:RS.P.n,panX:cnt('x_ga'),panK:cnt('k_vr1'),btCoins:RS.syms.filter(s=>RS.KB.includes(RS.kbase(s))&&!RS.KBAD.has(RS.kbase(s))).length,xCoins:RS.syms.filter(s=>RS.XL[s]&&RS.XL[s].bf).length};
+  /* 표 1: 조건 × 방법 */
+  const R=[['Z1',E,Sd],['Z2',E,Sn],['Z3',E,Ln],['Z4',E2,Sd],['Z5',E2,Sn],['Z6',E2,Ln],
+    ['A1',F(E,e=>dv(e)<=0),Sd],['A2',F(E,e=>dv(e)>0),Sd],['A3',F(E,e=>sp(e)&&dv(e)<=0),Sd],['A4',F(E2,e=>dv(e)<=0),Sd],['A5',F(E2,e=>dv(e)>0),Sd],['A6',F(E2,e=>sp(e)&&dv(e)<=0),Sd],['A7',F(E2,e=>sp(e)&&dv(e)>0),Sd],
     ['A8',F(E,e=>dv(e)>.1),Ln],['A9',F(E2,e=>dv(e)>.1),Ln],['A10',F(E2,e=>dv(e)<=0),Ln],['A11',F(E,e=>ga(e)>=.7),Sd],['A12',F(E,e=>ga(e)<.5),Sd],
-    ['B1',F(E,e=>gb(e)>=.6&&gb(e)<.7),Sn],['B2',F(E,e=>gb(e)<.5),Sn],['B3',F(E,e=>gb(e)<.5),Ln],
-    ['C1',F(E,e=>pr(e)>=.01),Sn],['C2',F(E,e=>pr(e)>=.01),Ln],['C3',F(E,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C4',F(E2,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C5',F(E,e=>!onBt(e)),Sd],['C6',F(E,e=>pr(e)<.005),Sn],
-    ['D1',F(E,e=>bs(e)>=.12),Sn],['D2',F(E,e=>bs(e)>=.12),Ln],['D3',F(E2,e=>dS(e)<.02),Ln],['D4',F(E2,e=>dS(e)<.02),Sn],['D5',F(E2,e=>dS(e)>=.05),Sn],['D6',F(E,e=>sm(e)<0),Sn],['D7',F(E2,e=>sm(e)>=.03),Sn],
-    ['E1',F(E,e=>!hs(e)),Sd],['E2',F(E,e=>!hs(e)),Ln],['E3',F(E,hs),Sd],
-    ['F1',F(E,e=>sc(e)<=-3),Ln],['F2',F(E,e=>sc(e)===-2),Ln],['F3',F(E,e=>sc(e)<=-2),Sd],['F4',F(E,e=>sc(e)>=2),Sd],['F5',F(E,e=>sc(e)>=2),Sn],['F6',F(E2,e=>sc(e)<=-3),Ln],['F7',F(E2,e=>sc(e)<=-2),Ln],['F8',F(E2,e=>sc(e)>=2),Sd],['F9',F(E2,e=>sc(e)>=2),Ln],['F10',F(E2,e=>sc(e)<=-2),Sd]];
+    ['B1',F(E,e=>gb(e)>=.6&&gb(e)<.7),Sn],['B2',F(E,e=>gb(e)<.5),Sn],['B3',F(E,e=>gb(e)<.5),Ln],['B4',F(E,e=>gb(e)>=.6&&gb(e)<.7),Ln],
+    ['C1',F(E,e=>pr(e)>=.01),Sn],['C2',F(E,e=>pr(e)>=.01),Ln],['C3',F(E,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C4',F(E2,e=>pr(e)>=.01&&kvr(e)>=5),Sd],['C5',F(E,e=>!onBt(e)),Sd],['C6',F(E,e=>!onBt(e)),Ln],
+    ['D1',F(E,e=>bs(e)>=.12),Sn],['D2',F(E,e=>bs(e)>=.12),Ln],['D3',F(E2,e=>dS(e)<.02),Ln],['D4',F(E2,e=>dS(e)<.02),Sn],['D5',F(E2,e=>dS(e)>=.05),Sn],['D6',F(E,e=>sm(e)<0),Sn],['D7',F(E2,e=>sm(e)>=.03),Sn],['D8',F(E,e=>sm(e)>=.03),Sn],
+    ['E1',F(E,e=>!hs(e)),Sd],['E2',F(E,e=>!hs(e)),Ln],['E3',F(E,hs),Sd],['E4',F(E,hs),Ln],
+    ['F1',F(E,e=>sc(e)<=-2),Ln],['F2',F(E,e=>sc(e)<=-2),Sd],['F3',F(E,e=>sc(e)>=2),Sd],['F4',F(E,e=>sc(e)>=2),Sn],['F5',F(E,e=>sc(e)>=2),Ln],
+    ['F6',F(E2,e=>sc(e)<=-2),Ln],['F7',F(E2,e=>sc(e)<=-2),Sd],['F8',F(E2,e=>sc(e)>=2),Sd],['F9',F(E2,e=>sc(e)>=2),Sn],['F10',F(E2,e=>sc(e)>=2),Ln],['F11',F(E,e=>sc(e)<=-3),Ln],['F12',F(E2,e=>sc(e)<=-3),Ln]];
   T.r={};for(const [k,L,id] of R)T.r[k]=RS.xrow(L,id);
+  /* 표 2: 구간별 신호 뒤 BTC 대비 평균 (진입 규칙 없음) */
   const bk=(f,cuts)=>{const o=[];for(let i=0;i<=cuts.length;i++){const lo=i?cuts[i-1]:-Infinity,hi=i<cuts.length?cuts[i]:Infinity;o.push(RS.xpath(F(E,e=>{const v=f(e);return fin(v)&&v>=lo&&v<hi})))}return o};
-  T.p={dv:[RS.xpath(F(E,e=>dv(e)<=-.1)),RS.xpath(F(E,e=>dv(e)>-.1&&dv(e)<=0)),RS.xpath(F(E,e=>dv(e)>0&&dv(e)<=.1)),RS.xpath(F(E,e=>dv(e)>.1))],gb:bk(gb,[.5,.6,.7]),pr:[...bk(pr,[-.005,.005,.015,.03]),RS.xpath(F(E,e=>!onBt(e)))],
-    sm:bk(sm,[0,.03]),dS:bk(dS,[.02,.05]),hs:[RS.xpath(F(E,hs)),RS.xpath(F(E,e=>!hs(e)))],sc:[RS.xpath(F(E,e=>sc(e)<=-3)),...[-2,-1,0,1,2].map(k=>RS.xpath(F(E,e=>sc(e)===k))),RS.xpath(F(E,e=>sc(e)>=3))]};
+  T.p={all:[RS.xpath(E)],dv:[RS.xpath(F(E,e=>dv(e)<=-.1)),RS.xpath(F(E,e=>dv(e)>-.1&&dv(e)<=0)),RS.xpath(F(E,e=>dv(e)>0&&dv(e)<=.1)),RS.xpath(F(E,e=>dv(e)>.1))],gb:bk(gb,[.5,.6,.7]),pr:[...bk(pr,[-.005,.005,.015,.03]),RS.xpath(F(E,e=>!onBt(e)))],
+    sm:bk(sm,[0,.03]),dS:bk(dS,[.02,.05]),bs:bk(bs,[.06,.12]),hs:[RS.xpath(F(E,hs)),RS.xpath(F(E,e=>!hs(e)))],sc:[RS.xpath(F(E,e=>sc(e)<=-3)),...[-2,-1,0,1,2].map(k=>RS.xpath(F(E,e=>sc(e)===k))),RS.xpath(F(E,e=>sc(e)>=3))]};
+  /* 표 3: 근거가 안 나온 데이터 (3등분의 낮은 쪽·높은 쪽) */
   const im=(x,k)=>(x['b'+k]-x['a'+k])/(x['b'+k]+x['a'+k]),DPf=f=>e=>e.DP?f(e.DP,e):NaN,AGf=f=>e=>e.AG?f(e.AG):NaN;
   T.t=[DPf(d=>im(d.w1,1)),DPf(d=>Math.log((d.w1.b2+d.w1.a2)/(d.rf.b2+d.rf.a2))),DPf((d,e)=>Math.log((d.w1.b2+d.w1.a2)/e.v24)),e=>e.RG?e.RG.fng:NaN,e=>e.RG?e.RG.stab30:NaN,e=>e.RG?e.RG.dvol:NaN,e=>e.RG?e.RG.cbp:NaN,
     e=>e.X?e.X.oi[0]-e.X.oi[3]:NaN,e=>e.X?e.X.ga[0]-e.X.ga[3]:NaN,AGf(a=>a.w24.bigImb),AGf(a=>a.w24.bigImb-a.w24.smImb),e=>e.KR?e.KR.share:NaN,e=>e.X?e.X.tp[0]:NaN].map(fn=>RS.xter(E,fn));
+  /* 표 4: 미리 담기 묶음 */
   const c=RS.P.c,np=(c,r)=>c.inPump[r]===0,pp6=(c,r)=>np(c,r)&&c.q_dd90[r]===0&&c.sz3[r]===0,nn=(v,t)=>fin(v)?t:null;
   T.q=[np,(c,r)=>np(c,r)&&c.x_ga[r]>=.71,(c,r)=>np(c,r)&&c.x_ga[r]<.5,pp6,(c,r)=>pp6(c,r)&&c.x_ga[r]>=.71,(c,r)=>pp6(c,r)&&c.x_ga[r]<.65,(c,r)=>np(c,r)&&c.x_div[r]>=.1,(c,r)=>np(c,r)&&c.x_dtp7[r]>=.05,(c,r)=>np(c,r)&&c.x_dtp7[r]>=.05&&c.x_dga7[r]<=-.03,
     (c,r)=>nn(c.x_boi1[r],np(c,r)&&Math.abs(c.r1[r])<=.03&&c.x_boi1[r]>=Math.log(1.08)),(c,r)=>nn(c.x_boi7[r],np(c,r)&&Math.abs(c.r7[r])<=.05&&c.x_boi7[r]>=Math.log(1.2)),
-    (c,r)=>nn(c.k_vr1[r],np(c,r)&&c.k_vr1[r]>=Math.log(3)&&Math.abs(c.r1[r])<=.05),(c,r)=>nn(c.k_share[r],np(c,r)&&c.k_share[r]>=.23),(c,r)=>nn(c.k_prem[r],np(c,r)&&c.k_prem[r]<=-.01),(c,r)=>nn(c.k_prem[r],np(c,r)&&c.k_prem[r]>=.01)].map(f=>RS.xppn(f));
+    (c,r)=>nn(c.k_vr1[r],np(c,r)),(c,r)=>nn(c.k_vr1[r],np(c,r)&&c.k_vr1[r]>=Math.log(3)&&Math.abs(c.r1[r])<=.05),(c,r)=>nn(c.k_share[r],np(c,r)&&c.k_share[r]>=.23),(c,r)=>nn(c.k_prem[r],np(c,r)&&c.k_prem[r]<=-.01),(c,r)=>nn(c.k_prem[r],np(c,r)&&c.k_prem[r]>=.01)].map(f=>RS.xppn(f));
+  /* 매일 5등분: 7일 안 급등 신호 비율과 거래당 결과 [1분위..5분위, 5−1 차이, t, 앞 차이, 뒤 차이] */
+  const PSn=(c,r)=>c.PS[r]-c.PSf[r]-.0015,xq=(f,y)=>{const z=RS.xs(f,y,{filt:np});return z.q?[...z.q,z.sp.m,z.sp.t,z.sp.a,z.sp.b]:null};
+  T.x={};for(const k of ['x_ga','x_div','x_boi1','k_vr1','k_share','k_prem'])T.x[k]=[xq(k,'pm7'),xq(k,PSn)];
+  /* 같은 주 안에서 섞어 본 우연 확률 */
   const D1=F(E,e=>fin(dv(e))),D2=F(E2,e=>fin(dv(e))),S1=F(E,e=>fin(sc(e))),S2=F(E2,e=>fin(sc(e)));
-  T.m=[RS.xperm(D2,Sd,e=>dv(e)<=0),RS.xperm(D1,Sd,e=>dv(e)<=0),RS.xperm(D2,Ln,e=>dv(e)>.1),RS.xperm(F(E,e=>fin(gb(e))),Sn,e=>gb(e)<.5),RS.xperm24(F(E,e=>fin(pr(e))),e=>pr(e)>=.01),
-    RS.xperm(S1,Ln,e=>sc(e)<=-2),RS.xperm(S1,Sd,e=>sc(e)>=2),RS.xperm(S2,Ln,e=>sc(e)<=-2),RS.xperm(S2,Sd,e=>sc(e)>=2),RS.xperm(F(E,e=>fin(bs(e))),Sn,e=>bs(e)>=.12),RS.xperm(F(E,e=>fin(sm(e))),Sn,e=>sm(e)<0)];
+  T.m={dvSd20:RS.xperm(D2,Sd,e=>dv(e)<=0),dvSd:RS.xperm(D1,Sd,e=>dv(e)<=0),dvLn20:RS.xperm(D2,Ln,e=>dv(e)>.1),dvLn:RS.xperm(D1,Ln,e=>dv(e)>.1),gbSn:RS.xperm(F(E,e=>fin(gb(e))),Sn,e=>gb(e)>=.6),pr24:RS.xperm24(F(E,e=>fin(pr(e))),e=>pr(e)>=.01),
+    bsSn:RS.xperm(F(E,e=>fin(bs(e))),Sn,e=>bs(e)>=.12),smSn:RS.xperm(F(E,e=>fin(sm(e))),Sn,e=>sm(e)<0),hsSd:RS.xperm(E,Sd,hs),
+    scLn:RS.xperm(S1,Ln,e=>sc(e)<=-2),scSd:RS.xperm(S1,Sd,e=>sc(e)>=2),scLn20:RS.xperm(S2,Ln,e=>sc(e)<=-2),scSd20:RS.xperm(S2,Sd,e=>sc(e)>=2)};
   RS._XT=T;return T};
 RS.xck=s=>{let h=7;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%1000000007;return h};
 /* 한 번에: 파일 붙이기 → (처음이면 받기) → 붙이기 → 표 */
