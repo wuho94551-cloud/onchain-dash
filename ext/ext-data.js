@@ -145,8 +145,9 @@ RS.xfam=function(L,dir,en){const ids=Object.keys(RS.TI).filter(x=>x.startsWith(d
 RS.xrow=function(L,id){const z=RS.gst(L,id,{fund:true});if(!z.n)return null;const d=id.split('|'),hz=RS.gst(L,id,{fund:true,hedge:true}),sz=RS.gst(L,id,{fund:true,cost:.003,slip:.01});
   const V=RS.gvals(L,id,{fund:true}).map(x=>x.v).sort((a,b)=>b-a);
   return [L.length,z.n,z.win,z.avg,z.A,z.B,z.nA,z.nB,RS.xfam(L,d[0],d[1]),hz.avg,sz.avg,V.length>10?r2(mean(V.slice(10))*100):null,z.tWk]};
-/* [앞 신호, 뒤 신호, 24시간 뒤 BTC 대비 평균 앞, 뒤, 3일 뒤 앞, 뒤] */
-RS.xpath=function(L){const A=L.filter(e=>e.t<RS.SPLIT),B=L.filter(e=>e.t>=RS.SPLIT);const m=(G,k)=>{const v=G.map(e=>e['o'+k]-e['bo'+k]).filter(fin);return v.length?r2(mean(v)*100):null};return [A.length,B.length,m(A,24),m(B,24),m(A,72),m(B,72)]};
+/* 구간 한 줄: [앞 신호, 뒤 신호, 24시간 뒤 BTC 대비 평균 앞, 뒤, 3일 뒤 앞, 뒤, 늦은 숏 평균, 앞, 뒤, 바로 숏 평균, 앞, 뒤, 추격 롱 평균, 앞, 뒤] */
+RS.xpath=function(L){const A=L.filter(e=>e.t<RS.SPLIT),B=L.filter(e=>e.t>=RS.SPLIT);const m=(G,k)=>{const v=G.map(e=>e['o'+k]-e['bo'+k]).filter(fin);return v.length?r2(mean(v)*100):null};
+  const g=id=>{const z=RS.gst(L,id,{fund:true});return z.n?[z.avg,z.A,z.B]:[null,null,null]};return [A.length,B.length,m(A,24),m(B,24),m(A,72),m(B,72),...g(Sd),...g(Sn),...g(Ln)]};
 /* 같은 주 안에서 조건 표시를 섞어 평균 차이가 우연히 나올 확률: [앞 차이, p, 뒤 차이, p, 전체 차이, p] */
 RS.xpermX=function(X0,f,N=5000){const W=7*D;const X=X0.map(x=>({v:x.v,g:f(x.e)?1:0,w:Math.floor(x.t/W),p:x.t<RS.SPLIT?0:1}));const res=[];
   for(const p of [0,1,2]){const Y=p===2?X:X.filter(x=>x.p===p);const diff=G=>{let a=0,na=0,b=0,nb=0;Y.forEach((x,i)=>{if(G[i]){a+=x.v;na++}else{b+=x.v;nb++}});return a/na-b/nb};const g0=Y.map(x=>x.g),d0=diff(g0);
@@ -178,10 +179,12 @@ RS.xtables=function(){const E=RS.EV,E2=RS.EV20,T={};const F=(L,f)=>L.filter(f);c
     ['F1',F(E,e=>sc(e)<=-2),Ln],['F2',F(E,e=>sc(e)<=-2),Sd],['F3',F(E,e=>sc(e)>=2),Sd],['F4',F(E,e=>sc(e)>=2),Sn],['F5',F(E,e=>sc(e)>=2),Ln],
     ['F6',F(E2,e=>sc(e)<=-2),Ln],['F7',F(E2,e=>sc(e)<=-2),Sd],['F8',F(E2,e=>sc(e)>=2),Sd],['F9',F(E2,e=>sc(e)>=2),Sn],['F10',F(E2,e=>sc(e)>=2),Ln],['F11',F(E,e=>sc(e)<=-3),Ln],['F12',F(E2,e=>sc(e)<=-3),Ln]];
   T.r={};for(const [k,L,id] of R)T.r[k]=RS.xrow(L,id);
-  /* 표 2: 구간별 신호 뒤 BTC 대비 평균 (진입 규칙 없음) */
-  const bk=(f,cuts)=>{const o=[];for(let i=0;i<=cuts.length;i++){const lo=i?cuts[i-1]:-Infinity,hi=i<cuts.length?cuts[i]:Infinity;o.push(RS.xpath(F(E,e=>{const v=f(e);return fin(v)&&v>=lo&&v<hi})))}return o};
-  T.p={all:[RS.xpath(E)],dv:[RS.xpath(F(E,e=>dv(e)<=-.1)),RS.xpath(F(E,e=>dv(e)>-.1&&dv(e)<=0)),RS.xpath(F(E,e=>dv(e)>0&&dv(e)<=.1)),RS.xpath(F(E,e=>dv(e)>.1))],gb:bk(gb,[.5,.6,.7]),pr:[...bk(pr,[-.005,.005,.015,.03]),RS.xpath(F(E,e=>!onBt(e)))],
-    sm:bk(sm,[0,.03]),dS:bk(dS,[.02,.05]),bs:bk(bs,[.06,.12]),hs:[RS.xpath(F(E,hs)),RS.xpath(F(E,e=>!hs(e)))],sc:[RS.xpath(F(E,e=>sc(e)<=-3)),...[-2,-1,0,1,2].map(k=>RS.xpath(F(E,e=>sc(e)===k))),RS.xpath(F(E,e=>sc(e)>=3))]};
+  /* 표 2: 구간별 신호 뒤 BTC 대비 평균과 세 가지 방법의 거래당 결과 */
+  const bk=(L,f,cuts)=>{const o=[];for(let i=0;i<=cuts.length;i++){const lo=i?cuts[i-1]:-Infinity,hi=i<cuts.length?cuts[i]:Infinity;o.push(RS.xpath(F(L,e=>{const v=f(e);return fin(v)&&v>=lo&&v<hi})))}return o};
+  const dvb=L=>[RS.xpath(F(L,e=>dv(e)<=-.1)),RS.xpath(F(L,e=>dv(e)>-.1&&dv(e)<=0)),RS.xpath(F(L,e=>dv(e)>0&&dv(e)<=.1)),RS.xpath(F(L,e=>dv(e)>.1))];
+  const scb=L=>[RS.xpath(F(L,e=>sc(e)<=-3)),...[-2,-1,0,1,2].map(k=>RS.xpath(F(L,e=>sc(e)===k))),RS.xpath(F(L,e=>sc(e)>=3))];
+  T.p={all:[RS.xpath(E),RS.xpath(E2)],dv:dvb(E),dv20:dvb(E2),gb:bk(E,gb,[.5,.6,.7]),pr:[...bk(E,pr,[-.005,.005,.015,.03]),RS.xpath(F(E,e=>!onBt(e)))],
+    sm:bk(E,sm,[0,.03]),dS:bk(E,dS,[.02,.05]),bs:bk(E,bs,[.06,.12]),hs:[RS.xpath(F(E,hs)),RS.xpath(F(E,e=>!hs(e)))],sc:scb(E),sc20:scb(E2)};
   /* 표 3: 근거가 안 나온 데이터 (3등분의 낮은 쪽·높은 쪽) */
   const im=(x,k)=>(x['b'+k]-x['a'+k])/(x['b'+k]+x['a'+k]),DPf=f=>e=>e.DP?f(e.DP,e):NaN,AGf=f=>e=>e.AG?f(e.AG):NaN;
   T.t=[DPf(d=>im(d.w1,1)),DPf(d=>Math.log((d.w1.b2+d.w1.a2)/(d.rf.b2+d.rf.a2))),DPf((d,e)=>Math.log((d.w1.b2+d.w1.a2)/e.v24)),e=>e.RG?e.RG.fng:NaN,e=>e.RG?e.RG.stab30:NaN,e=>e.RG?e.RG.dvol:NaN,e=>e.RG?e.RG.cbp:NaN,
