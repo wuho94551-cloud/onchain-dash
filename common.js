@@ -184,7 +184,7 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();co
   function confirmApply(n){const b=q('[data-apply]');if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=`덮어쓰기 확인 (${n}항목) · 한 번 더 누르세요`;q('[data-msg]').textContent='이 기기의 관심 코인·지갑·설정이 붙여넣은 내용으로 바뀌어요.';return false}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
 const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./study.html','작업 신호 연구'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./ready.html','급등 준비',1],['./scan.html','스캐너',1],['./pump.html','세력 의심',1]]],
-  ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./plan.html','진입 전 점검'],['./monitor.html','모니터']]],
+  ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./plan.html','진입 전 점검'],['./monitor.html','모니터'],['./gap.html','체인 갭']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
   ['기록',[['./journal.html','매매 일지'],['./notes.html','분석 노트'],['./changes.html','업데이트 내역']]]];
@@ -230,6 +230,7 @@ const SRC_P={
   './cand.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉 시장가 매수량(klines), 펀딩비(premiumIndex), 미결제약정(openInterest), 결과 채우기용 1시간 봉'],['binS','현물 1시간 봉 시장가 매수량(klines)'],['cg','유통량(coins/markets, 하루 한 번)']],
   './notes.html':[['binF','기록 당시 바이낸스 선물·현물 체결(CVD 페이지), 일봉, 미결제약정, 펀딩비. 숫자는 기록 시각 기준']],
   './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
+  './gap.html':[['','DEX 가격: DexScreener(tokens), 안 되면 GeckoTerminal. 지난 기록은 GeckoTerminal 1시간 봉'],['','브릿지 교환비·coverage·유동성 기록: Symbiosis 호스트 체인 공개 RPC(Caldera)에서 Octopool 직접 조회, 풀 목록은 symbiosis-js-sdk 설정(jsDelivr)'],['gate','체인별 입출금 상태(currencies)'],['bithumb','체인별 입출금 상태(assetsstatus/multichain)'],['','쿠코인 체인별 입출금(currencies), TON 지갑 기록(tonapi.io)'],['bybit','선물 가격(tickers)'],['rpc','BSC 지갑 토큰 이동(eth_getLogs)']],
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
   './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
   './plan.html':[['binF','24시간 시세(ticker/24hr), 5분 봉과 일 봉(klines)'],['','손절 배수별 흔들림 비율은 2026년 6~12월 무작위 70종목 5분 봉으로 미리 계산한 값']],
