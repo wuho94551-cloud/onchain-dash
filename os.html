@@ -54,7 +54,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </header>
 <section class="band" style="padding-top:0">
   <div class="fm">
-    <label>거래대금 상위 몇 종목을 볼까<select id="top"><option>60</option><option selected>120</option><option>200</option></select></label>
+    <label>거래대금 상위 몇 종목을 볼까<select id="top"><option value="60">60</option><option value="120" selected>120 (검증 기준)</option><option value="200">200</option></select></label>
     <label>자동 새로고침 (이 페이지를 열어 둔 동안)<select id="auto"><option value="5">5분마다</option><option value="0">끄기</option></select></label>
   </div>
   <div class="act"><button type="button" id="go">지금 점검</button><span class="sub" id="stat" style="margin:0"></span></div>
@@ -76,6 +76,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
       <li>검증: 바이낸스 USDT 무기한 900여 종목(상장폐지 포함) 15분봉, 2020-01~2026-11. 수수료 0.10%를 뺀 값.</li>
       <li>A 신호(거래대금 상위 120종목, 코인당 한 번에 1건): 규칙을 만든 2021-01~2025-11 구간은 573회(37일) 평균 +0.98R, 승률 73%. 만든 뒤 확인한 2025-12~2026-11 구간은 53회(11일) 평균 +1.11R이지만 하루(2026-02-06)에 몰렸고 11일 중 8일은 손실로 끝났어요. 2020년은 33회(3일) 평균 +0.28R.</li>
       <li>동시 보유를 3개로 제한하고 7일 낙폭이 큰 코인부터 담은 가상 계좌: 7년 합계 약 +63R, 한 해 평균 +9R(약 20회). 2026년은 −0.4R.</li>
+      <li>거래대금 상위 120종목 밖으로 넓히면 최근 1년 가상 계좌가 더 나빴어요 (상위 300종목 −14R, 전체 −23R). 작은 코인까지 볼 때는 참고만 하세요.</li>
       <li>S(5개 이상 동시)가 나온 날은 7년 동안 19일. 2021~2025년 16일 중 14일, 2026년 1일 중 1일, 2020년 2일 중 1일이 플러스였어요.</li>
       <li>투매가 아닐 때: 예전 기준(4시간 RSI 25 이하 + 15분 반등 신호)은 2021~2025년 평균 −0.27%, 최근 1년 −0.22%로 해마다 손실이었어요. 그래서 평소에는 신호를 보지 않아요.</li>
       <li>주의: A가 나온 날은 7년 동안 51일뿐이에요. 투매 초입에는 여러 코인이 같은 날 손절로 끝난 적이 있어요(2020-03-12, 2026-02-05). 신호가 한꺼번에 나오니 동시에 몇 개까지 들어갈지 미리 정해 두세요. 확인한 구간의 표본이 작아서 앞으로도 통한다고 단정할 수 없어요.</li>
