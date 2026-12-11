@@ -72,7 +72,7 @@ async function checkWallets(env, cfg, out, errs) {
       const key = 'w:' + w.chain + ':' + w.addr.toLowerCase();
       const last = (env.STATE ? +(await env.STATE.get(key) || 0) : 0) || env.SINCE || 0;
       const newest = Date.parse(items[0].timestamp);
-      if (env.STATE) await env.STATE.put(key, String(Math.max(last, newest)));
+      if (env.STATE && newest > last) await env.STATE.put(key, String(newest)); // 새 기록이 있을 때만 씀 (무료 KV 쓰기 하루 1,000번)
       if (!last) continue; // 처음 한 번은 기준점만 저장
       const me = w.addr.toLowerCase();
       for (const x of items.filter(x => Date.parse(x.timestamp) > last).reverse()) {
@@ -243,75 +243,143 @@ async function checkWeekly(env, cfg, out) {
   lines.push(`최고 ${best.y} ${f(v(best))} · 최악 ${worst.y} ${f(v(worst))}`); out.push(lines.join('\n'));
 }
 
-/* ---- 체인 갭 (2026-12-08): 사이트 '체인 갭'에서 /gap 으로 올린 감시 목록을 2분마다 확인.
-   두 체인 DEX 가격(DexScreener) + Symbiosis 호스트 체인 Octopool 직접 조회(교환비·coverage) + 풀 유동성 공급·회수 기록 + 거래소 체인별 입출금(10분마다).
-   KV 쓰기는 10분에 한 번(gapst) + 알림 낼 때만. 사이트와 같은 계산 ---- */
+/* ---- 체인 갭 (2026-12-08, 12-11 다시 씀): 사이트 '체인 갭'에서 /gap 으로 올린 감시 목록(앞의 12개)을 2분마다 확인.
+   무료 플랜 요청 수(실행당 50개)를 아끼려고 DexScreener는 체인별로 한 번에, Symbiosis 호스트 체인은 RPC 묶음 한 번,
+   거래소 체인별 입출금은 10분마다 한 토큰씩 돌아가며 (실행당 많아야 9개 정도).
+   KV 쓰기는 10분에 한 번(gapst) + 유동성 기록이 새로 잡혔을 때 + 알림 낼 때만.
+   계산은 사이트와 같음: 싼 쪽 → 비싼 쪽, 브릿지 뒤 = 교환비 × 가격 차 − 1, 진입 신호 = 그 교환비가 바닥에서 회복하는 순간 ---- */
 const GHOST = ['https://symbiosis.calderachain.xyz/http', 'https://mainnet-replica.symbiosis.finance'];
-async function ghrpc(batch) { let err;
-  for (const u of GHOST) { try { const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', ...UA }, body: JSON.stringify(batch.map(([m, p], i) => ({ jsonrpc: '2.0', id: i, method: m, params: p }))) });
-      if (!r.ok) throw new Error('HTTP ' + r.status); let d = await r.json(); if (!Array.isArray(d)) d = [d]; const o = []; for (const x of d) o[x.id] = x;
-      return batch.map((_, i) => o[i] && !o[i].error ? { r: o[i].result } : { e: o[i]?.error?.message || '응답 없음' }); } catch (e) { err = e; } }
-  throw new Error('Symbiosis RPC ' + (err?.message || '')); }
+async function ghrpc(batch) { const res = [];
+  for (let s = 0; s < batch.length; s += 80) { const part = batch.slice(s, s + 80); let err = null, got = null;
+    for (const u of GHOST) { try { const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', ...UA }, body: JSON.stringify(part.map(([m, p], i) => ({ jsonrpc: '2.0', id: i, method: m, params: p }))) });
+        if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json(); if (!Array.isArray(d)) throw new Error('묶음 요청을 받지 않아요');
+        const o = []; for (const x of d) o[x.id] = x; got = part.map((_, i) => o[i] && !o[i].error ? { r: o[i].result } : { e: o[i]?.error?.message || '응답 없음' }); break; } catch (e) { err = e; } }
+    if (!got) throw new Error('Symbiosis RPC ' + (err?.message || '')); res.push(...got); }
+  return res; }
 const gw = n => BigInt(n).toString(16).padStart(64, '0');
 const gwords = h => { h = (h || '0x').slice(2); const o = []; for (let i = 0; i < h.length; i += 64) o.push(BigInt('0x' + (h.slice(i, i + 64) || '0'))); return o; };
 const graw = (x, d) => BigInt(Math.round(x * 1e6)) * 10n ** BigInt(d) / 1000000n;
-const GDS = { 56: 'bsc', 85918: 'ton', 1: 'ethereum', 8453: 'base', 42161: 'arbitrum', 137: 'polygon', 43114: 'avalanche', 10: 'optimism', 728126428: 'tron', 5426: 'solana' };
-const GN = { 56: 'BSC', 85918: 'TON', 1: 'ETH', 8453: 'Base', 42161: 'Arbitrum', 137: 'Polygon', 43114: 'Avalanche', 10: 'Optimism', 728126428: 'Tron', 5426: 'Solana' };
-const GT = { dep: '0xf5dd9317b9e63ac316ce44acc85f670b54b339cfa3e9076e1dd55065b922314b', wd: '0xfb80d861da582b723be2d19507ce3e03851820c464abea89156ec77e089b1ad9', fill: '0x4941e18a2bcbb0f9fa0081238f26793a8ad8c202b913ae8bf5f7e523f68ff137', st: '0x409295ac74e8693e50d9c1104ed31735b01ce0bbb0772e2fc4392180993c8a94', pause: '0x62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a258' };
-async function gdex(c, addr, sym) { const d = await j(`https://api.dexscreener.com/tokens/v1/${GDS[c]}/${addr}`); const A = String(addr).toLowerCase();
-  const L = (Array.isArray(d) ? d : d.pairs || []).filter(p => p.chainId === GDS[c] && (String(p.baseToken?.address).toLowerCase() === A || p.baseToken?.symbol?.toUpperCase() === sym) && +p.priceUsd > 0).sort((x, y) => (y.liquidity?.usd || 0) - (x.liquidity?.usd || 0));
-  if (!L.length) throw new Error(GN[c] + ' DEX 가격 없음'); return +L[0].priceUsd; }
-async function gcex(sym) { const o = {};
+const GDS = { 56: 'bsc', 85918: 'ton', 1: 'ethereum', 8453: 'base', 42161: 'arbitrum', 137: 'polygon', 43114: 'avalanche', 10: 'optimism', 728126428: 'tron', 5426: 'solana', 324: 'zksync', 59144: 'linea', 81457: 'blast', 5000: 'mantle', 534352: 'scroll', 80094: 'berachain', 146: 'sonic', 2741: 'abstract' };
+const GN = { 56: 'BSC', 85918: 'TON', 1: 'ETH', 8453: 'Base', 42161: 'Arbitrum', 137: 'Polygon', 43114: 'Avalanche', 10: 'Optimism', 728126428: 'Tron', 5426: 'Solana', 324: 'zkSync', 59144: 'Linea', 81457: 'Blast', 5000: 'Mantle', 534352: 'Scroll', 80094: 'Berachain', 146: 'Sonic', 2741: 'Abstract' };
+const GT = { dep: '0xf5dd9317b9e63ac316ce44acc85f670b54b339cfa3e9076e1dd55065b922314b', wd: '0xfb80d861da582b723be2d19507ce3e03851820c464abea89156ec77e089b1ad9', fill: '0x4941e18a2bcbb0f9fa0081238f26793a8ad8c202b913ae8bf5f7e523f68ff137', st: '0x409295ac74e8693e50d9c1104ed31735b01ce0bbb0772e2fc4392180993c8a94', pause: '0x62e78cea01bee320cd4e420270b5ea74000d11b0c9f74754ebdbfc544b05a258', unpause: '0x5db9ee0a495bf2e6ff9c91a7834c1ba4fdd244a5e8aa4e537bd38aeae4b073aa' };
+/* 거래소마다 다른 체인 이름 → 같은 체인 (게이트 TON·GRAM, 쿠코인 ton·ton2처럼 한 체인이 두 이름으로 나오기도 함) */
+const GCANON = [['bsc', /^(bsc|bep20|bep-20|bnb ?smart ?chain|binance ?smart ?chain)$/i], ['ton', /^(ton\d?|gram|the ?open ?network|toncoin)$/i], ['ethereum', /^(eth|erc20|erc-20|ethereum)$/i],
+  ['arbitrum', /^(arb|arbevm|arbitrum|arbitrum ?one|arbi)$/i], ['base', /^(base|baseevm)$/i], ['optimism', /^(op|opeth|optimism)$/i], ['polygon', /^(matic|polygon|polygon ?pos|pol)$/i],
+  ['solana', /^(sol|solana|spl)$/i], ['tron', /^(trx|trc20|trc-20|tron)$/i], ['avalanche', /^(avax|avax_c|avaxc|avax ?c-chain|avalanche( ?c-chain)?)$/i]];
+const GCN = { bsc: 'BSC', ton: 'TON', ethereum: 'ETH', arbitrum: 'Arbitrum', base: 'Base', optimism: 'Optimism', polygon: 'Polygon', solana: 'Solana', tron: 'Tron', avalanche: 'Avalanche' };
+const gcanon = s => { s = String(s || '').trim(); for (const [k, re] of GCANON) if (re.test(s)) return k; return null; };
+/* DexScreener: 체인마다 주소를 모아 한 번에 (30개까지). 토큰마다 유동성이 가장 큰 풀 */
+async function gdexAll(L) { const by = {}, P = {}, E = {};
+  for (const it of L) for (const s of [it.A, it.B]) { const c = GDS[s?.c]; if (c && s.addr) (by[c] = by[c] || new Set()).add(String(s.addr)); }
+  await Promise.all(Object.entries(by).map(async ([c, set]) => { try {
+    const d = await j(`https://api.dexscreener.com/tokens/v1/${c}/${[...set].slice(0, 30).join(',')}`);
+    for (const p of Array.isArray(d) ? d : d.pairs || []) { if (p.chainId !== c || !(+p.priceUsd > 0)) continue;
+      const k = c + ':' + String(p.baseToken?.address).toLowerCase(), liq = +p.liquidity?.usd || 0;
+      if (!P[k] || liq > P[k].liq) P[k] = { p: +p.priceUsd, liq, dex: p.dexId }; }
+  } catch (e) { E[c] = e.message; } }));
+  return { P, E }; }
+const gpx = (D, s) => D.P[GDS[s?.c] + ':' + String(s?.addr).toLowerCase()] || null;
+/* DEX 깊이로 어림한 규모별 수익: 싼 쪽에서 USDT로 사서 → 브릿지(견적 수량 기준 교환비) → 비싼 쪽에서 팖.
+   풀마다 유동성(달러)의 절반씩이 지금 가격으로 들어 있는 상수곱 풀로 봄 (v3 풀은 잔고 비율이 가격과 달라서). 사이트는 STON.fi·PancakeSwap 실제 견적을 씀 */
+function gladder(C, X, rate, size, cost) { if (!(C?.liq > 0 && X?.liq > 0 && rate > 0)) return null; let best = null;
+  const cx = C.liq / 2, cy = cx / C.p, xx = X.liq / 2, xy = xx / X.p;
+  for (const U of [250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]) { if (U > C.liq * 1.2) break;
+    const q1 = cy * U * .997 / (cx + U * .997); if (q1 > size * 1.05) break;
+    const q2 = q1 * rate, o = xx * q2 * .997 / (xy + q2 * .997), pf = o - U - cost; if (!best || pf > best.pf) best = { U, pf }; }
+  return best; }
+/* 거래소 체인별 입출금. 키 = 거래소|그 거래소의 체인 ID (같은 체인이 두 번 나와도 안 겹치게) */
+async function gcex(sym) { const o = {}, ok = new Set();
   await Promise.all([
-    j(`https://api.gateio.ws/api/v4/spot/currencies/${sym}`).then(d => { for (const c of d.chains || []) o['게이트 ' + c.name] = (c.deposit_disabled ? 0 : 1) + '' + (c.withdraw_disabled ? 0 : 1); }).catch(() => {}),
-    j(`https://api.bithumb.com/public/assetsstatus/multichain/${sym}`).then(d => { for (const c of [].concat(d.data || [])) o['빗썸 ' + c.net_type] = (c.deposit_status == 1 ? 1 : 0) + '' + (c.withdrawal_status == 1 ? 1 : 0); }).catch(() => {}),
-    j(`https://api.kucoin.com/api/v3/currencies/${sym}`).then(d => { for (const c of d.data?.chains || []) o['쿠코인 ' + c.chainName] = (c.isDepositEnabled ? 1 : 0) + '' + (c.isWithdrawEnabled ? 1 : 0); }).catch(() => {})]);
-  return o; }
+    j(`https://api.gateio.ws/api/v4/spot/currencies/${sym}`).then(d => { ok.add('게이트'); for (const c of d.chains || []) o['게이트|' + c.name] = { n: c.name, ch: gcanon(c.name), v: (c.deposit_disabled ? 0 : 1) + '' + (c.withdraw_disabled ? 0 : 1) }; }).catch(() => {}),
+    j(`https://api.bithumb.com/public/assetsstatus/multichain/${sym}`).then(d => { ok.add('빗썸'); for (const c of [].concat(d.data || [])) o['빗썸|' + c.net_type] = { n: c.net_type, ch: gcanon(c.net_type), v: (c.deposit_status == 1 ? 1 : 0) + '' + (c.withdrawal_status == 1 ? 1 : 0) }; }).catch(() => {}),
+    j(`https://api.kucoin.com/api/v3/currencies/${sym}`).then(d => { if (d.code && d.code !== '200000') return; ok.add('쿠코인'); for (const c of d.data?.chains || []) o['쿠코인|' + c.chainId] = { n: c.chainName + (c.chainId && c.chainId !== String(c.chainName).toLowerCase() ? ' · ' + c.chainId : ''), ch: gcanon(c.chainId) || gcanon(c.chainName), v: (c.isDepositEnabled ? 1 : 0) + '' + (c.isWithdrawEnabled ? 1 : 0) }; }).catch(() => {})]);
+  return { o, ok }; }
+const gsg = x => (x >= 0 ? '+' : '') + x.toFixed(2) + '%';
 async function checkGap(env, cfg, out, errs) {
-  if (!env.STATE || cfg.gap === false) return; const min = Math.floor(Date.now() / 60e3); if (!env.FORCE_GAP && min % 2) return;
-  const L = JSON.parse(await env.STATE.get('gap') || '[]'); if (!L.length) return;
-  const ST = JSON.parse(await env.STATE.get('gapst') || '{}'); let dirty = min % 10 === 0;
-  for (const it of L.slice(0, 4)) { try {
-    const th = { arb: 2, conv: 3, win: 30, cov: 10, ...(it.th || {}) }, A = GN[it.A.c] || it.A.c, B = GN[it.B.c] || it.B.c, st = ST[it.id] = ST[it.id] || { h: [] };
-    const [pa, pb] = await Promise.all([gdex(it.A.c, it.A.addr, it.sym), gdex(it.B.c, it.B.addr, it.sym)]);
-    const r = { t: Date.now(), simple: (pb / pa - 1) * 100 };
-    if (it.pool) { const P = it.pool, size = +it.size || 1000;
-      const call = (to, data) => ['eth_call', [{ to, data }, 'latest']];
-      const a = await ghrpc([call(P.addr, '0x9eeb6a22' + gw(P.ia)), call(P.addr, '0x9eeb6a22' + gw(P.ib)), ['eth_blockNumber', []]]);
-      if (a[0].e || a[1].e) throw new Error('풀 읽기 ' + (a[0].e || a[1].e));
-      const [xa, xb] = [gwords(a[0].r), gwords(a[1].r)], da = Number(xa[4]), db = Number(xb[4]), head = parseInt(a[2].r, 16);
-      r.ca = xa[1] > 0n ? Number(xa[0] * 1000000n / xa[1]) / 1e6 : null; r.cb = xb[1] > 0n ? Number(xb[0] * 1000000n / xb[1]) / 1e6 : null;
-      const q = await ghrpc([call(P.oracle, '0xa3602bee' + gw(P.ia) + gw(P.ib) + gw(graw(size, da))), call(P.oracle, '0xa3602bee' + gw(P.ib) + gw(P.ia) + gw(graw(size, db)))]);
-      if (!q[0].e) r.eab = (Number(gwords(q[0].r)[0]) / 10 ** db / size * pb / pa - 1) * 100;
-      if (!q[1].e) r.eba = (Number(gwords(q[1].r)[0]) / 10 ** da / size * pa / pb - 1) * 100;
-      if ((q[0].e || q[1].e) && await once(env, 'gq:' + it.id, 60)) out.push(`⛔ ${it.sym} 브릿지 견적 실패 (${q[0].e ? A + '→' + B : B + '→' + A}): 풀 잔고 부족이거나 정지`);
-      /* 유동성 공급·회수 기록 */
-      const from = st.blk ? st.blk + 1 : head - 2000;
-      if (head >= from) { const [lg] = await ghrpc([['eth_getLogs', [{ address: P.addr, topics: [[GT.dep, GT.wd, GT.fill, GT.st, GT.pause]], fromBlock: '0x' + from.toString(16), toBlock: '0x' + head.toString(16) }]]]);
-        if (!lg.e) { const sa = P.sa.toLowerCase(), side = t => '0x' + t.slice(26).toLowerCase() === sa ? A : B, W = new Map((it.wallets || []).map(w => [w.addr.toLowerCase(), w.label || w.addr.slice(0, 8)]));
-          for (const l of lg.r) { const t0 = l.topics[0], w = gwords(l.data);
-            let m = null; if (t0 === GT.dep || t0 === GT.wd) { const who = '0x' + l.topics[1].slice(26).toLowerCase(), sd = side(l.topics[2]); m = `${t0 === GT.dep ? '💧 공급' : '🩸 회수'} ${it.sym} 브릿지 풀 ${sd} 쪽 ${fmt(Number(w[0]) / 10 ** (sd === A ? da : db))}개 · ${W.get(who) || who.slice(0, 8)}`; }
-            else if (t0 === GT.fill) { const sd = side(l.topics[1]); m = `💧 FillPool ${it.sym} ${sd} 쪽 ${fmt(Number(w[0]) / 10 ** (sd === A ? da : db))}개`; }
-            else if (t0 === GT.st) m = `⚙️ ${it.sym} 브릿지 ${side(l.topics[1])} 쪽 자산 ${BigInt(l.topics[2]) ? '켜짐' : '꺼짐'}`; else m = `⏸ ${it.sym} 브릿지 풀 일시 정지`;
-            if (m && await once(env, 'gl:' + l.transactionHash + l.logIndex, 7 * 24 * 60)) out.push(m); }
-          if (st.blk !== head) { st.blk = head; dirty = true; } } } }
-    /* 차익·수렴·coverage */
-    const best = Math.max(r.eab ?? -1e9, r.eba ?? -1e9), ab = (r.eab ?? -1e9) >= (r.eba ?? -1e9);
-    if (best >= th.arb && await once(env, 'ga:' + it.id + (ab ? 'ab' : 'ba'), 15)) out.push(`🌉 ${it.sym} 브릿지 차익 ${ab ? A + '→' + B : B + '→' + A} 실효 ${best >= 0 ? '+' : ''}${best.toFixed(2)}% · 단순 갭 ${r.simple >= 0 ? '+' : ''}${r.simple.toFixed(2)}% (${A} $${fmt(pa)} / ${B} $${fmt(pb)})`);
-    const dir = r.simple >= 0 ? 'ab' : 'ba', ed = dir === 'ab' ? r.eab : r.eba; if (ed != null) r.wedge = Math.abs(r.simple) - ed; r.dir = dir;
-    const old = st.h.filter(x => x.t >= Date.now() - th.win * 60e3);
-    if (r.wedge != null && Math.abs(r.simple) >= 1) { const o = old.filter(x => x.dir === dir && x.wedge != null); if (o.length) { const mx = Math.max(...o.map(x => x.wedge));
-        if (mx - r.wedge >= th.conv && await once(env, 'gc:' + it.id, th.win)) out.push(`🎯 ${it.sym} 단순·실효 갭 수렴: 차이 ${mx.toFixed(1)}%p → ${r.wedge.toFixed(1)}%p · 실효 ${ed >= 0 ? '+' : ''}${ed.toFixed(2)}% (${dir === 'ab' ? A + '→' + B : B + '→' + A})`); } }
-    for (const [k, lab] of [['ca', A], ['cb', B]]) { const o = old.find(x => x[k] != null); if (r[k] != null && o && o[k] > 0 && Math.abs(r[k] / o[k] - 1) * 100 >= th.cov && await once(env, 'gv:' + it.id + k, th.win))
-      out.push(`📊 ${it.sym} ${lab} 쪽 coverage ${o[k].toFixed(3)} → ${r[k].toFixed(3)}`); }
-    if (min % 10 === 0 || env.FORCE_GAP) { st.h.push({ t: r.t, wedge: r.wedge, dir, ca: r.ca, cb: r.cb }); st.h = st.h.filter(x => x.t >= Date.now() - 3 * 36e5); }
-    /* 거래소 체인별 입출금 (10분마다) */
-    if (min % 10 === 0 || env.FORCE_GAP) { const c = await gcex(it.sym), p = st.cex || null;
-      if (p) for (const [k, v] of Object.entries(c)) if (p[k] && p[k] !== v) out.push(`🏦 ${it.sym} ${k} 입금 ${v[0] === '1' ? '열림' : '막힘'} · 출금 ${v[1] === '1' ? '열림' : '막힘'} (바뀜)`);
-      st.cex = c; dirty = true; }
+  if (!env.STATE || cfg.gap === false) return; const now = Date.now(), min = Math.floor(now / 60e3); if (!env.FORCE_GAP && min % 2) return;
+  const L = JSON.parse(await env.STATE.get('gap') || '[]').slice(0, 12); if (!L.length) return;
+  const ST = JSON.parse(await env.STATE.get('gapst') || '{}'), snap = min % 10 === 0 || !!env.FORCE_GAP; let dirty = snap;
+  for (const k of Object.keys(ST)) if (k[0] !== '_' && !L.find(it => it.id === k)) { delete ST[k]; dirty = true; } // 목록에서 빠진 토큰
+  const D = await gdexAll(L); for (const [c, e] of Object.entries(D.E)) errs.push('gap DEX ' + c + ' ' + e);
+  /* 호스트 체인: 블록 번호 + 풀마다 자산 2개·정지 여부·양방향 견적 + 유동성 기록, 전부 한 묶음 */
+  const PL = L.filter(it => it.pool?.addr && it.pool?.oracle), B = [['eth_blockNumber', []]], at = new Map(), call = (to, data) => ['eth_call', [{ to, data }, 'latest']];
+  for (const it of PL) { const P = it.pool, st = ST[it.id] = ST[it.id] || { h: [] }, size = +it.size || 1000;
+    at.set(it.id, B.length); B.push(call(P.addr, '0x9eeb6a22' + gw(P.ia)), call(P.addr, '0x9eeb6a22' + gw(P.ib)), call(P.addr, '0x5c975abb'),
+      call(P.oracle, '0xa3602bee' + gw(P.ia) + gw(P.ib) + gw(graw(size, P.da ?? st.da ?? 18))), call(P.oracle, '0xa3602bee' + gw(P.ib) + gw(P.ia) + gw(graw(size, P.db ?? st.db ?? 18)))); }
+  const pools = [...new Set(PL.map(it => it.pool.addr.toLowerCase()))], from = ST._blk ? ST._blk + 1 : null, li = B.length;
+  if (pools.length && from) B.push(['eth_getLogs', [{ address: pools, topics: [[GT.dep, GT.wd, GT.fill, GT.st, GT.pause, GT.unpause]], fromBlock: '0x' + from.toString(16), toBlock: 'latest' }]]);
+  let R = null; if (PL.length) try { R = await ghrpc(B); } catch (e) { errs.push('gap ' + e.message); }
+  const head = R && !R[0].e ? parseInt(R[0].r, 16) : null;
+  for (const it of L) { try {
+    const th = { arb: 2, rec: 5, win: 30, cov: 10, cost: 10, ...(it.th || {}) }, A = GN[it.A.c] || String(it.A.c), Bn = GN[it.B.c] || String(it.B.c), st = ST[it.id] = ST[it.id] || { h: [] }, size = +it.size || 1000;
+    const xa = gpx(D, it.A), xb = gpx(D, it.B), r = { t: now };
+    if (xa && xb) { r.dir = xb.p >= xa.p ? 'ab' : 'ba'; r.R = Math.max(xa.p, xb.p) / Math.min(xa.p, xb.p); }
+    const ch = r.dir === 'ba' ? Bn : A, ex = r.dir === 'ba' ? A : Bn;
+    const i = at.get(it.id);
+    if (R && i != null) { const [ga, gb, gp, qab, qba] = R.slice(i, i + 5), P = it.pool;
+      if (ga.e || gb.e) throw new Error('풀 읽기 ' + (ga.e || gb.e));
+      const wa = gwords(ga.r), wb = gwords(gb.r); st.da = Number(wa[4]); st.db = Number(wb[4]); const da = P.da ?? st.da, db = P.db ?? st.db;
+      r.ca = wa[1] > 0n ? Number(wa[0] * 1000000n / wa[1]) / 1e6 : null; r.cb = wb[1] > 0n ? Number(wb[0] * 1000000n / wb[1]) / 1e6 : null;
+      const rab = qab.e ? null : Number(gwords(qab.r)[0]) / 10 ** db / size, rba = qba.e ? null : Number(gwords(qba.r)[0]) / 10 ** da / size;
+      if (!gp.e && BigInt(gp.r || '0x0') > 0n && await once(env, 'gp:' + it.id, 360)) out.push(`⏸ ${it.sym} 브릿지 풀이 일시 정지 상태예요`);
+      if (r.dir) { r.rate = r.dir === 'ab' ? rab : rba; r.rrev = r.dir === 'ab' ? rba : rab;
+        if (r.rate != null) r.net = (r.rate * r.R - 1) * 100; if (r.rrev != null) r.netRev = (r.rrev / r.R - 1) * 100;
+        if ((r.dir === 'ab' ? qab : qba).e && await once(env, 'gq:' + it.id, 60)) out.push(`⛔ ${it.sym} 브릿지 견적 실패 (${ch}→${ex}, ${size}개): 풀 잔고 부족이거나 자산이 꺼졌어요. 가격 차 ${r.R.toFixed(3)}×`); } }
+    /* 차익 (브릿지 뒤 + DEX 깊이) · 교환비 회복 · 반대 방향 보너스 · coverage */
+    const old = (st.h || []).filter(x => x.t >= now - th.win * 60e3);
+    if (r.net != null && r.net >= th.arb) { const lb = gladder(r.dir === 'ab' ? xa : xb, r.dir === 'ab' ? xb : xa, r.rate, size, th.cost);
+      if ((!lb || lb.pf > 0) && await once(env, 'ga:' + it.id + r.dir, 15))
+        out.push(`🌉 ${it.sym} 브릿지 차익 ${ch}→${ex}: 브릿지 뒤 ${gsg(r.net)} (가격 차 ${r.R.toFixed(3)}× · 교환비 ${(r.rate * 100).toFixed(1)}%)` + (lb ? ` · DEX 깊이로 어림하면 $${fmt(lb.U)} 넣을 때 +$${fmt(lb.pf)}` : ' · 슬리피지 모름')); }
+    if (r.rate != null) { const o = old.filter(x => x.dir === r.dir && x.rate != null);
+      if (o.length) { const mn = Math.min(...o.map(x => x.rate));
+        if ((r.rate - mn) * 100 >= th.rec && await once(env, 'gr:' + it.id + r.dir, th.win))
+          out.push(`🎯 ${it.sym} 교환비 회복 ${ch}→${ex}: ${(mn * 100).toFixed(1)}% → ${(r.rate * 100).toFixed(1)}% (${th.win}분 안) · 가격 차 ${r.R.toFixed(3)}× · 브릿지 뒤 ${gsg(r.net)}`); } }
+    if (r.netRev != null && r.netRev >= th.arb && await once(env, 'gb:' + it.id + r.dir, 30))
+      out.push(`🔁 ${it.sym} 반대 방향 보너스 ${ex}→${ch}: 교환비 ${(r.rrev * 100).toFixed(1)}%라 ${ex}에서 사서 넘겨 ${ch}에서 팔면 ${gsg(r.netRev)} (슬리피지 전)`);
+    for (const [k, lab] of [['ca', A], ['cb', Bn]]) { const o = old.find(x => x[k] != null); if (r[k] != null && o && o[k] > 0 && Math.abs(r[k] / o[k] - 1) * 100 >= th.cov && await once(env, 'gv:' + it.id + k, th.win))
+      out.push(`📊 ${it.sym} ${lab} 쪽 coverage ${o[k].toFixed(3)} → ${r[k].toFixed(3)} (${th.win}분 안)`); }
+    if (snap) { st.h = (st.h || []).filter(x => x.t >= now - 3 * 36e5); st.h.push({ t: r.t, dir: r.dir, rate: r.rate ?? null, ca: r.ca ?? null, cb: r.cb ?? null }); }
   } catch (e) { errs.push('gap ' + it.sym + ' ' + e.message); } }
+  /* 유동성 공급·회수·FillPool·자산 켜짐/꺼짐·일시 정지 (트랜잭션마다 한 번만, $1,000 미만 공급·회수는 생략) */
+  if (head && !ST._blk) { ST._blk = head; dirty = true; }
+  else if (R && from && R[li]) { const lg = R[li];
+    if (lg.e) { errs.push('gap 유동성 기록 ' + lg.e); if (head && head - ST._blk > 50000) { ST._blk = head; dirty = true; } }
+    else { for (const l of lg.r || []) { const pa = String(l.address).toLowerCase(), t0 = l.topics?.[0], w = gwords(l.data);
+        for (const it of PL.filter(x => x.pool.addr.toLowerCase() === pa)) { const P = it.pool, st = ST[it.id] || {};
+          const side = t => { const a = ('0x' + String(t || '').slice(26)).toLowerCase(); return a === String(P.sa).toLowerCase() ? 'A' : a === String(P.sb).toLowerCase() ? 'B' : null; };
+          const nm = s => s === 'A' ? (GN[it.A.c] || it.A.c) : (GN[it.B.c] || it.B.c), dec = s => s === 'A' ? (P.da ?? st.da ?? 18) : (P.db ?? st.db ?? 18), pxs = s => gpx(D, s === 'A' ? it.A : it.B)?.p || null;
+          const W = new Map((it.wallets || []).map(x => [String(x.addr).toLowerCase(), x.label || String(x.addr).slice(0, 8)])), who = t => { const a = ('0x' + String(t || '').slice(26)).toLowerCase(); return W.get(a) || a.slice(0, 8); };
+          let m = null;
+          if (t0 === GT.dep || t0 === GT.wd) { const s = side(l.topics[2]); if (!s) continue; const q = Number(w[0]) / 10 ** dec(s), p = pxs(s); if (p && q * p < 1000) continue;
+            const a = who(l.topics[1]), b = who(l.topics[3]);
+            m = `${t0 === GT.dep ? '💧 공급' : '🩸 회수'} ${it.sym} 브릿지 풀 ${nm(s)} 쪽 ${fmt(q)}개${p ? ` ($${fmt(q * p)})` : ''} · ${a}${b !== a ? ' → ' + b : ''}`; }
+          else if (t0 === GT.fill) { const s = side(l.topics[1]); if (!s) continue; const q = Number(w[0]) / 10 ** dec(s), p = pxs(s); m = `💧 FillPool ${it.sym} ${nm(s)} 쪽 ${fmt(q)}개${p ? ` ($${fmt(q * p)})` : ''}`; }
+          else if (t0 === GT.st) { const s = side(l.topics[1]); if (!s) continue; m = `⚙️ ${it.sym} 브릿지 ${nm(s)} 쪽 자산 ${BigInt(l.topics[2] || '0x0') ? '켜짐' : '꺼짐'}`; }
+          else if (t0 === GT.pause || t0 === GT.unpause) m = t0 === GT.pause ? `⏸ ${it.sym} 브릿지 풀 일시 정지` : `▶️ ${it.sym} 브릿지 풀 정지 풀림`;
+          if (m && await once(env, 'gl:' + l.transactionHash + l.logIndex, 7 * 24 * 60)) out.push(m); } }
+      if (head && head !== ST._blk) { if ((lg.r || []).length) dirty = true; ST._blk = head; } } }
+  /* 거래소 체인별 입출금: 10분마다 한 토큰씩 돌아가며 (요청 3개) */
+  if (snap) { const it = L[Math.floor(min / 10) % L.length], st = ST[it.id] = ST[it.id] || { h: [] };
+    try { const { o, ok } = await gcex(it.sym), prev = st.cex && Object.values(st.cex).every(v => v && typeof v === 'object') ? st.cex : null, bit = (v, i) => v[i] === '1' ? '열림' : '막힘';
+      if (prev) for (const [k, c] of Object.entries(o)) { const p = prev[k], x = k.split('|')[0], lab = `${x} ${c.ch ? GCN[c.ch] + (GCN[c.ch].toLowerCase() !== String(c.n).toLowerCase() ? ` (${c.n})` : '') : c.n}`;
+        if (!p) { if (Object.keys(prev).some(q => q.startsWith(x + '|'))) out.push(`🏦 ${it.sym} ${lab} 새 체인 · 입금 ${bit(c.v, 0)} · 출금 ${bit(c.v, 1)}`); continue; }
+        if (p.v !== c.v) out.push(`🏦 ${it.sym} ${lab} 입금 ${p.v[0] !== c.v[0] ? bit(p.v, 0) + '→' + bit(c.v, 0) : bit(c.v, 0)} · 출금 ${p.v[1] !== c.v[1] ? bit(p.v, 1) + '→' + bit(c.v, 1) : bit(c.v, 1)}`); }
+      const nx = {}; for (const [k, v] of Object.entries(prev || {})) if (!ok.has(k.split('|')[0])) nx[k] = v; st.cex = Object.assign(nx, o); dirty = true;
+    } catch (e) { errs.push('gap 거래소 ' + it.sym + ' ' + e.message); } }
   if (dirty && !env.DRY) await env.STATE.put('gapst', JSON.stringify(ST));
 }
+
+/* ---- 거래소 중계 /cx (지금은 쿠코인만): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
+const KC = 'https://api.kucoin.com/api';
+const kj = u => fetch(u, { headers: UA }).then(r => r.json()).catch(() => null);
+async function kcOne(sym) { const [c, t] = await Promise.all([kj(`${KC}/v3/currencies/${sym}`), kj(`${KC}/v1/market/orderbook/level1?symbol=${sym}-USDT`)]);
+  if (!c) throw new Error('쿠코인 응답 없음'); const ch = c.code === '200000' ? c.data?.chains || [] : [];
+  return { listed: ch.length > 0, chains: ch.map(h => ({ chainName: h.chainName, chainId: h.chainId, isDepositEnabled: !!h.isDepositEnabled, isWithdrawEnabled: !!h.isWithdrawEnabled, contractAddress: h.contractAddress || '' })),
+    price: t?.data?.price ?? null, bid: t?.data?.bestBid ?? null, ask: t?.data?.bestAsk ?? null }; }
+async function kcAll() { const c = await kj(`${KC}/v3/currencies`); if (!c || c.code !== '200000') throw new Error('쿠코인 목록 응답 없음');
+  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.currency, x.chains.map(h => [h.chainName, h.chainId, h.isDepositEnabled ? 1 : 0, h.isWithdrawEnabled ? 1 : 0, h.contractAddress || ''])]) }; }
+async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); if (!c || c.code !== '200000') throw new Error('쿠코인 시세 응답 없음');
+  return { t: c.data?.time || Date.now(), tk: (c.data?.ticker || []).filter(x => x.symbol?.endsWith('-USDT') && +x.last > 0).map(x => [x.symbol.slice(0, -5), +x.last, +x.buy || null, +x.sell || null, +x.volValue || 0]) }; }
 
 async function run(env) {
   const cfg = typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); const out = [], errs = []; SRCS = {};
@@ -356,6 +424,14 @@ export default {
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
         const since = +u.searchParams.get('since') || 0, L = env.STATE ? JSON.parse(await env.STATE.get('siglog') || '[]') : [];
         return jsn(since ? L.filter(e => e.t > since) : L);
+      }
+      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세) */
+        if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
+        if (u.searchParams.get('ex') !== 'kucoin') return jsn({ error: '지금은 ex=kucoin 만 돼요' }, 400);
+        if (u.searchParams.get('all')) return jsn(await kcAll());
+        if (u.searchParams.get('tk')) return jsn(await kcTickers());
+        const sym = (u.searchParams.get('sym') || '').toUpperCase(); if (!/^[A-Z0-9]{1,20}$/.test(sym)) return jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
+        return jsn(await kcOne(sym));
       }
       if (u.pathname === '/weekly') { const out = []; await checkWeekly({ ...env, FORCE_WEEKLY: true }, cfg, out); if (out.length) await tg(env, cfg, out.join('\n')); return txt(out.join('\n') || '보낼 내용이 없어요'); }
       if (u.pathname === '/test') { await tg(env, cfg, '✅ 온체인 데스크 알림 연결됐어요.'); return txt('텔레그램으로 테스트 메시지를 보냈어요.'); }
