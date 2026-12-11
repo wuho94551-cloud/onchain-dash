@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>체인 갭 찾기 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+h2{margin-top:30px}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border:0;cursor:pointer;white-space:nowrap;background:var(--ink);color:var(--bg)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.mini{min-height:30px;font-size:13px;padding:0 10px}
+button[disabled]{opacity:.5;cursor:wait}
+input,select{font:inherit;font-size:14px;min-height:40px;padding:0 10px;color:var(--ink);border:1px solid var(--line);background:transparent}
+select option{background:var(--card);color:var(--ink)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:14px 0 10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+th{font-weight:500;color:var(--mute);font-size:13px}
+td{font-family:var(--mono)}td.l,th.l{text-align:left}td.l{font-family:var(--sans)}
+td.wrap{white-space:normal;min-width:180px}
+tfoot td{white-space:normal;font-family:var(--sans)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:18px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+.pill{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid var(--line);margin-right:4px;font-family:var(--sans)}
+.pill.ok{color:var(--up);border-color:var(--up)}.pill.no{color:var(--dn);border-color:var(--dn)}.pill.q{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px 22px}
+.addr{font-family:var(--mono);font-size:12px}
+.note{font-size:13px;color:var(--mute)}
+tr.on td,tr.best td{background:var(--soft)}
+.tag{font-size:12px;color:var(--mute);font-family:var(--sans)}
+
+.prog{height:2px;background:var(--line);margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
+a.btn{display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-family:var(--sans);font-size:13px;white-space:nowrap}
+a.btn:hover{background:var(--soft)}
+td.side b{font-weight:600;margin-right:4px}
+</style>
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+<link rel="stylesheet" href="./theme.css?v=33">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:4px">
+  <h1>체인 갭 찾기</h1>
+  <p class="sub">여러 체인에 같이 있는 토큰 중에서 체인마다 DEX 가격이 벌어진 것을 찾아요. 거래소의 체인별 입출금으로 싼 쪽에서 비싼 쪽으로 옮길 길이 열려 있는지도 같이 봐요. 길이 막혀 있는데 갭이 크면 2026년 12월 EVAA처럼 오래 남을 수 있어요. 고른 토큰은 "감시에 추가"로 <a href="./gap.html">체인 갭</a> 페이지에 넘겨서 브릿지 교환비와 슬리피지까지 보세요.</p>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="ctl">
+    <label class="f">토큰 범위<select id="scope"><option value="perp">선물 있는 토큰만 (바이낸스·Bybit)</option><option value="all">여러 체인에 있는 토큰 전부</option></select></label>
+    <label class="f">체인마다 최소 유동성 ($)<input id="liq" type="number" min="0" step="1000" style="width:130px"></label>
+    <label class="f">최소 가격 차 (%)<input id="gap" type="number" min="0" step="0.5" style="width:100px"></label>
+    <label class="f">체인<select id="chf"><option value="">전부</option></select></label>
+    <label class="f">옮길 길<select id="rtf"><option value="">전부</option><option value="shut">막힌 것만</option><option value="open">열린 것만</option></select></label>
+    <button type="button" id="go">찾기</button>
+    <span class="sub" id="stat" style="margin:0"></span>
+  </div>
+  <div class="prog" id="prog" hidden><i></i></div>
+  <div class="tbl"><table id="res"><tbody><tr><td class="l mu">"찾기"를 누르면 시작해요. 30초~1분쯤 걸려요.</td></tr></tbody></table></div>
+  <p class="note" id="srcn"></p>
+
+  <details>
+    <summary>어떻게 찾나요</summary>
+    <ul>
+      <li>토큰 목록: 게이트의 코인별 체인 목록(체인마다 컨트랙트 주소가 있는 것)과 Symbiosis 브릿지 풀 토큰. 폰 알림 워커를 연결하면 쿠코인 목록도 더해요 (쿠코인은 브라우저에서 바로 못 읽어서 워커가 대신 읽어요).</li>
+      <li>"선물 있는 토큰만"은 바이낸스·Bybit USDT 무기한 선물에 있는 것만 남겨요. 갭을 먹는 동안 선물 숏으로 가격 위험을 막을 수 있는 토큰이에요.</li>
+      <li>가격: DexScreener에서 체인마다 그 토큰의 가장 유동성 큰 풀. 최소 유동성보다 얕은 체인은 빼요.</li>
+      <li>옮길 길: 어떤 거래소가 싼 체인으로 입금을 받고 비싼 체인으로 출금해 주면 "열림"이에요. 그런 거래소가 없으면 "막힘"이고, Symbiosis 풀이 있으면 "브릿지"로 표시해요. 브릿지 교환비는 체인 갭 페이지에서 확인해요.</li>
+      <li>가격 차는 DEX 표시 가격 기준이라 슬리피지, 브릿지 교환비, 거래소 수수료가 빠져 있어요. 5배 넘게 벌어지면 다른 토큰이 같은 이름을 쓰는 경우가 많아서 주소를 확인하라고 표시해요.</li>
+    </ul>
+  </details>
+</section>
+<script src="./common.js?v=54"></script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ok=v=>v!=null&&isFinite(v);
+const pcT=(v,d=2)=>!ok(v)?'–':`${v>=0?'+':''}${v.toFixed(d)}%`;
+const px=v=>!ok(v)?'–':v>=1000?v.toLocaleString('en-US',{maximumFractionDigits:1}):v>=1?v.toFixed(4):v.toPrecision(4);
+const num=v=>!ok(v)?'–':Math.abs(v)>=1e9?(v/1e9).toFixed(2)+'B':Math.abs(v)>=1e6?(v/1e6).toFixed(2)+'M':Math.abs(v)>=1e3?(v/1e3).toFixed(1)+'K':v.toFixed(2);
+const usd=v=>!ok(v)?'–':'$'+num(v);
+const rx=v=>!ok(v)?'–':(v>=10?v.toFixed(1):v>=2?v.toFixed(2):v.toFixed(3))+'×';
+const hm=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return`${d.getMonth()+1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* DexScreener 체인 ID → [체인 갭 페이지의 체인 번호, 이름] */
+const CH={bsc:[56,'BSC'],ton:[85918,'TON'],ethereum:[1,'Ethereum'],base:[8453,'Base'],arbitrum:[42161,'Arbitrum'],polygon:[137,'Polygon'],avalanche:[43114,'Avalanche'],optimism:[10,'Optimism'],
+  tron:[728126428,'Tron'],solana:[5426,'Solana'],zksync:[324,'zkSync'],linea:[59144,'Linea'],blast:[81457,'Blast'],mantle:[5000,'Mantle'],scroll:[534352,'Scroll'],berachain:[80094,'Berachain'],sonic:[146,'Sonic']};
+const NUM={};for(const [k,v] of Object.entries(CH))NUM[v[0]]=k;
+const chN=k=>CH[k]?.[1]||k;
+/* 거래소마다 다른 체인 이름 → DexScreener 체인 ID (게이트 TON·GRAM, 쿠코인 ton·ton2처럼 한 체인이 두 이름으로 나오기도 함) */
+const CANON=[['bsc',/^(bsc|bep20|bep-20|bnb ?smart ?chain|binance ?smart ?chain)$/i],['ton',/^(ton\d?|gram|the ?open ?network|toncoin)$/i],['ethereum',/^(eth|erc20|erc-20|ethereum)$/i],
+  ['arbitrum',/^(arb|arbevm|arbitrum|arbitrum ?one|arbi)$/i],['base',/^(base|baseevm)$/i],['optimism',/^(op|opeth|optimism)$/i],['polygon',/^(matic|polygon|polygon ?pos|pol)$/i],
+  ['solana',/^(sol|solana|spl)$/i],['tron',/^(trx|trc20|trc-20|tron)$/i],['avalanche',/^(avax|avax_c|avaxc|avax ?c-chain|avalanche( ?c-chain)?)$/i],
+  ['zksync',/^(zksera|zksync|zksync ?era|zksyncera)$/i],['linea',/^(linea|lineaeth)$/i],['blast',/^(blast|blasteth)$/i],['mantle',/^(mantle|mnt)$/i],['scroll',/^(scroll|scrolleth)$/i],['berachain',/^(bera|berachain)$/i],['sonic',/^sonic$/i]];
+const canon=s=>{s=String(s||'').trim();for(const [k,re] of CANON)if(re.test(s))return k;return null};
+
+/* ---- 목록 ---- */
+const gateAll=()=>OD.memo('gf-gate',30*60e3,async()=>{const d=await OD.fjson('https://api.gateio.ws/api/v4/spot/currencies');const o=[];
+  for(const c of Array.isArray(d)?d:[]){if(c.delisted)continue;const sym=String(c.currency||'').toUpperCase();if(!/^[A-Z0-9]{1,20}$/.test(sym))continue;
+    const ch=[];for(const h of c.chains||[]){const k=canon(h.name);if(k&&h.addr)ch.push([k,String(h.addr).trim(),h.name,h.deposit_disabled?0:1,h.withdraw_disabled?0:1])}
+    if(ch.length)o.push([sym,ch])}
+  return o});
+const kucoinAll=()=>OD.memo('gf-kc',30*60e3,async()=>{const w=OD.workerCfg();const r=await fetch(w.url.replace(/\/+$/,'')+'/cx?ex=kucoin&all=1',{headers:{'x-key':w.key}});
+  const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('HTTP '+r.status));const out=[];
+  for(const [c,chs] of o.all||[]){const sym=String(c).toUpperCase();if(!/^[A-Z0-9]{1,20}$/.test(sym))continue;const ch=[];
+    for(const [n,id,d,wd,addr] of chs){const k=canon(id)||canon(n);if(k&&addr)ch.push([k,String(addr).trim(),n+(id&&id!==String(n).toLowerCase()?' · '+id:''),d,wd])}
+    if(ch.length)out.push([sym,ch])}
+  return out});
+/* 바이낸스·Bybit USDT 무기한 선물 (1000PEPE처럼 배수가 붙은 것은 배수를 떼고 맞춤) */
+const perps=()=>OD.memo('gf-perps',30*60e3,async()=>{const S={},base=s=>s.replace(/USDT$/,'').replace(/^(1000000|100000|10000|1000|1M)(?=[A-Z])/,'');let n=0;
+  await Promise.all([
+    OD.fjson('https://fapi.binance.com/fapi/v1/ticker/price').then(L=>{n++;for(const x of L)if(/^[A-Z0-9]+USDT$/.test(x.symbol)){const b=base(x.symbol);(S[b]=S[b]||{}).bin=x.symbol}}).catch(()=>{}),
+    OD.fjson('https://api.bybit.com/v5/market/tickers?category=linear').then(d=>{n++;for(const x of d.result?.list||[])if(/^[A-Z0-9]+USDT$/.test(x.symbol)){const b=base(x.symbol);(S[b]=S[b]||{}).by=x.symbol}}).catch(()=>{})]);
+  if(!n)throw new Error('바이낸스·Bybit 선물 목록을 못 받았어요');return S});
+/* Symbiosis 풀 (체인 갭 페이지와 같은 읽기, 같은 캐시) */
+const sdkPools=()=>OD.memo('sym-sdk2',6*36e5,async()=>{const d=await (await fetch('https://cdn.jsdelivr.net/npm/symbiosis-js-sdk@latest/dist/esm/crosschain/config/cache/mainnet.json')).json();
+  const byId=new Map(d.tokens.map(t=>[t.id,t]));const out=[];
+  for(const p of d.omniPools){if(p.generalPurpose)continue;const toks=p.tokens.map(x=>{const s=byId.get(x.tokenId),o=s&&byId.get(s.originalId);if(!s||!o)return null;
+      return{i:x.index,c:s.chainFromId,s:s.address,sd:s.decimals,sym:o.symbol,addr:o.attributes?.ton||o.attributes?.solana||o.attributes?.tron||o.address,dec:o.decimals}}).filter(Boolean);
+    if(toks.length>=2)out.push({addr:p.address,oracle:p.oracle,sym:toks[0].sym,toks})}
+  return out});
+
+async function universe(scope,errs){const U=new Map();
+  const add=(sym,k,addr,src)=>{let t=U.get(sym);if(!t)U.set(sym,t={sym,ch:{}});const c=t.ch[k]=t.ch[k]||{addrs:[],st:[]};if(addr&&!c.addrs.some(a=>a.toLowerCase()===addr.toLowerCase()))c.addrs.push(addr);if(src)c.st.push(src)};
+  const [g,kc,pf,pools]=await Promise.all([gateAll().catch(e=>{errs.push('게이트 목록 ('+e.message+')');return[]}),
+    OD.workerCfg()?kucoinAll().catch(e=>{errs.push('쿠코인 ('+e.message+')');return[]}):(errs.push('쿠코인 (폰 알림 워커를 연결하면 더해요)'),[]),
+    perps().catch(e=>{errs.push(e.message);return null}),sdkPools().catch(e=>{errs.push('Symbiosis 풀 목록 ('+e.message+')');return[]})]);
+  for(const [sym,chs] of g)for(const [k,a,n,d,w] of chs)add(sym,k,a,{x:'게이트',n,d,w});
+  for(const [sym,chs] of kc)for(const [k,a,n,d,w] of chs)add(sym,k,a,{x:'쿠코인',n,d,w});
+  for(const P of pools)for(const t of P.toks){const k=NUM[t.c];if(k&&t.addr)add(String(t.sym).toUpperCase(),k,String(t.addr),null)}
+  let L=[...U.values()].filter(t=>Object.keys(t.ch).length>=2);for(const t of L)t.perp=pf?.[t.sym]||null;
+  if(scope==='perp'){if(!pf)throw new Error('선물 목록을 못 받아서 "선물 있는 토큰만"으로는 못 찾아요. 범위를 "전부"로 바꿔 보세요');L=L.filter(t=>t.perp)}
+  return{L,pools}}
+
+/* ---- DexScreener: 체인마다 주소 10개씩, 초당 4번까지 ---- */
+let lastAt=0;const pace=async()=>{const at=Math.max(Date.now(),lastAt+260);lastAt=at;const w=at-Date.now();if(w>0)await sleep(w)};
+async function dsPrices(jobs,onProg){const Q=[];for(const [c,A] of jobs)for(let i=0;i<A.length;i+=10)Q.push([c,A.slice(i,i+10)]);
+  const out={},errs=[],n=Q.length;let done=0;
+  const work=async()=>{while(Q.length){const [c,A]=Q.shift();await pace();
+    try{const d=await OD.fjson(`https://api.dexscreener.com/tokens/v1/${c}/${A.map(encodeURIComponent).join(',')}`),want=new Set(A.map(a=>a.toLowerCase()));
+      for(const p of Array.isArray(d)?d:d?.pairs||[]){if(p.chainId!==c)continue;const liq=+p.liquidity?.usd||0,pu=+p.priceUsd,pn=+p.priceNative;if(!(pu>0))continue;
+        for(const [a,price] of [[String(p.baseToken?.address||'').toLowerCase(),pu],[String(p.quoteToken?.address||'').toLowerCase(),pn>0?pu/pn:null]]){
+          if(!want.has(a)||!(price>0))continue;const k=c+':'+a,o=out[k];if(!o||liq>o.liq)out[k]={p:price,liq,dex:p.dexId||''}}}
+    }catch(e){errs.push(chN(c)+' '+e.message)}
+    onProg(++done,n)}};
+  await Promise.all([work(),work(),work()]);return{out,errs}}
+
+/* ---- 토큰 하나 판단: 싼 체인·비싼 체인, 옮길 길 ---- */
+function analyze(t,P,minLiq){const rows=[];
+  for(const [k,c] of Object.entries(t.ch)){let best=null;for(const a of c.addrs){const o=P[k+':'+a.toLowerCase()];if(o&&(!best||o.liq>best.liq))best={...o,addr:a}}
+    if(best&&best.liq>=minLiq)rows.push({k,...best,st:c.st})}
+  if(rows.length<2)return null;rows.sort((a,b)=>a.p-b.p);const C=rows[0],X=rows[rows.length-1],R=X.p/C.p;
+  const ex={};for(const r of [C,X])for(const s of r.st){const e=ex[s.x]=ex[s.x]||{};(e[r.k]=e[r.k]||[]).push(s)}
+  const open=[],why=[],both=[];
+  for(const [x,e] of Object.entries(ex)){const dc=e[C.k]||[],wx=e[X.k]||[];if(!dc.length||!wx.length)continue;both.push(x);
+    const d=dc.some(s=>s.d),w=wx.some(s=>s.w);if(d&&w){open.push(x);continue}
+    const bad=[];if(!d)bad.push(chN(C.k)+' 입금');if(!w)bad.push(chN(X.k)+' 출금');why.push(x+' '+bad.join('·')+' 막힘')}
+  return{sym:t.sym,perp:t.perp,rows,C,X,R,gap:(R-1)*100,open,why,both}}
+function findPool(pools,sym,C,X){for(const P of pools||[]){const f=r=>P.toks.find(t=>NUM[t.c]===r.k&&(String(t.addr).toLowerCase()===String(r.addr).toLowerCase()||String(t.sym).toUpperCase()===sym));
+    const a=f(C),b=f(X);if(a&&b&&a!==b)return{P,a,b}}return null}
+function addLink(c){const m=c.pool,A=c.C,B=c.X,cA=CH[A.k][0],cB=CH[B.k][0];
+  const x={id:`${c.sym}:${cA}:${cB}`,sym:c.sym,size:Math.max(1,+(5000/A.p).toPrecision(2)),A:{c:cA,addr:m?m.a.addr:A.addr,dec:m?m.a.dec:undefined},B:{c:cB,addr:m?m.b.addr:B.addr,dec:m?m.b.dec:undefined},
+    pool:m?{addr:m.P.addr,oracle:m.P.oracle,ia:m.a.i,ib:m.b.i,sa:m.a.s,sb:m.b.s,da:m.a.sd??m.a.dec,db:m.b.sd??m.b.dec}:null};
+  return './gap.html#add='+encodeURIComponent(JSON.stringify(x))}
+
+/* ---- 화면 ---- */
+const SET=LS.get('od-gapfind',{scope:'perp',liq:20000,gap:3,chf:'',rtf:''});
+$('#chf').innerHTML+=Object.keys(CH).map(k=>`<option value="${k}">${chN(k)}</option>`).join('');
+for(const k of ['scope','liq','gap','chf','rtf'])$('#'+k).value=SET[k]??'';
+const saveSet=()=>{for(const k of ['scope','liq','gap','chf','rtf'])SET[k]=$('#'+k).value;LS.set('od-gapfind',SET)};
+let LAST=LS.get('od-gapfind-last',null),GEN=0;
+const pill=(t,c)=>`<span class="pill ${c}">${t}</span>`;
+function row(c){const side=r=>`<b>${chN(r.k)}</b>$${px(r.p)}<br><span class="tag">${esc(r.dex)} · 유동성 ${usd(r.liq)}</span>`;
+  const perp=c.perp?[c.perp.bin?'바이낸스':'',c.perp.by?'Bybit':''].filter(Boolean).map(x=>pill(x,'q')).join(''):'';
+  const rt=c.open.length?`${pill('열림','ok')}${esc(c.open.join('·'))}로 옮길 수 있어요${c.pool?' · Symbiosis 풀도 있음':''}`
+    :c.pool?`${pill('브릿지','q')}Symbiosis 풀 있음 (교환비는 체인 갭에서)${c.why.length?' · '+esc(c.why.join(', ')):''}`
+    :`${pill('막힘','no')}${esc(c.why.join(', ')||'두 체인을 같이 다루는 거래소를 못 찾았어요')}`;
+  const warn=c.R>=5?'<br><span class="tag dn">5배 넘게 벌어짐: 주소 확인</span>':!c.both.length&&!c.pool?'<br><span class="tag">두 주소를 같은 거래소에서 확인 못 함</span>':'';
+  const oth=c.rows.filter(r=>r!==c.C&&r!==c.X).map(r=>`${chN(r.k)} $${px(r.p)}`).join(' · ');
+  return`<tr><td class="l"><b>${esc(c.sym)}</b> ${perp}</td><td>${pcT(c.gap,1)} <span class="tag">${rx(c.R)}</span>${warn}</td><td class="l side">${side(c.C)}</td><td class="l side">${side(c.X)}</td><td class="l wrap">${rt}</td><td class="l wrap tag" style="min-width:120px">${esc(oth)||'–'}</td><td><a class="btn" href="${addLink(c)}">감시에 추가</a></td></tr>`}
+function draw(){if(!LAST?.cands)return;const f=+$('#gap').value||0,chf=$('#chf').value,rtf=$('#rtf').value;
+  const L=LAST.cands.filter(c=>c.gap>=f&&(!chf||c.C.k===chf||c.X.k===chf)&&(!rtf||(rtf==='open'?c.open.length>0:c.open.length===0))).sort((a,b)=>b.gap-a.gap);
+  $('#res').innerHTML=L.length?`<thead><tr><th class="l">토큰 (선물)</th><th>가격 차</th><th class="l">싼 쪽</th><th class="l">비싼 쪽</th><th class="l">옮길 길 (거래소 입출금)</th><th class="l">다른 체인</th><th></th></tr></thead><tbody>${L.slice(0,200).map(row).join('')}</tbody>`
+    :`<tbody><tr><td class="l mu">조건에 맞는 토큰이 없어요. 최소 가격 차나 최소 유동성을 낮춰 보세요.</td></tr></tbody>`;
+  $('#stat').textContent=`${hm(LAST.t)} 기준 · ${LAST.scope==='perp'?'선물 있는':'여러 체인'} 토큰 ${LAST.n}개 중 두 체인 이상 가격을 받은 ${LAST.cands.length}개, 조건에 맞는 ${L.length}개${L.length>200?' (앞의 200개만)':''}${LAST.scope!==$('#scope').value?' · 범위를 바꿨으면 다시 찾아 주세요':''}`;
+  $('#srcn').textContent=LAST.errs?.length?'못 받은 곳: '+LAST.errs.join(', '):''}
+function redo(){if(!LAST)return;const minLiq=+$('#liq').value||0;
+  LAST.cands=LAST.toks.map(t=>{const c=analyze(t,LAST.P,minLiq);if(c)c.pool=findPool(LAST.pools,t.sym,c.C,c.X);return c}).filter(Boolean);draw()}
+async function scan(){const g=++GEN,b=$('#go'),bar=$('#prog i'),errs=[];b.disabled=true;$('#prog').hidden=false;bar.style.width='3%';
+  try{$('#stat').textContent='토큰 목록 받는 중…';const scope=$('#scope').value,{L,pools}=await universe(scope,errs);if(g!==GEN)return;
+    const by={};for(const t of L)for(const [k,c] of Object.entries(t.ch))for(const a of c.addrs)(by[k]=by[k]||new Set()).add(a);
+    const {out:P,errs:e2}=await dsPrices(Object.entries(by).map(([k,s])=>[k,[...s]]),(d,n)=>{if(g!==GEN)return;bar.style.width=(5+90*d/Math.max(1,n))+'%';$('#stat').textContent=`토큰 ${L.length}개 · DexScreener ${d}/${n}`});
+    if(g!==GEN)return;if(e2.length)errs.push('DexScreener '+[...new Set(e2)].slice(0,3).join(', ')+(e2.length>3?` 외 ${e2.length-3}건`:''));
+    LAST={t:Date.now(),scope,n:L.length,toks:L,P,pools,errs};redo();
+    try{const {cands,...keep}=LAST;localStorage.setItem('od-gapfind-last',JSON.stringify(keep))}catch(e){}
+  }catch(e){$('#stat').textContent='못 찾았어요: '+e.message}
+  finally{if(g===GEN){b.disabled=false;bar.style.width='100%';setTimeout(()=>{$('#prog').hidden=true},600)}}}
+$('#go').onclick=()=>{saveSet();scan()};
+$('#liq').onchange=()=>{saveSet();redo()};
+for(const k of ['gap','chf','rtf'])$('#'+k).onchange=()=>{saveSet();draw()};
+$('#scope').onchange=()=>{saveSet();draw()};
+if(LAST)redo();
+}
+</script>
+</body>
+</html>
