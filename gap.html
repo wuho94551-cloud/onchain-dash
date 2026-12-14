@@ -736,7 +736,7 @@ function sigScan(R,st){const W=Math.max(TH.win*60e3,st),out=[];let last=-1e18;
     let mn=null;for(let j=i-1;j>=0&&R[j].t>=r.t-W;j--){const x=R[j];if(x.dir===r.dir&&x.rate!=null&&(mn==null||x.rate<mn))mn=x.rate}
     if(mn==null||(r.rate-mn)*100<TH.rec||r.t-last<W)continue;last=r.t;
     let hi=null;for(let j=i+1;j<R.length&&R[j].t<=r.t+3600e3;j++){const x=R[j];if(x.aft!=null&&x.dir===r.dir&&(hi==null||x.aft>hi))hi=x.aft}
-    let r4=null;for(let j=i+1;j<R.length;j++){const x=R[j];if(x.t>r.t+4*3600e3+st)break;if(x.R!=null&&x.t>=r.t+4*3600e3-st){r4=x.dir===r.dir?x.R:1/x.R;break}}
+    let r4=null,bd=1e18;for(let j=i+1;j<R.length;j++){const x=R[j],d=Math.abs(x.t-r.t-4*3600e3);if(x.t>r.t+4*3600e3+st)break;if(x.R!=null&&d<=st&&d<bd){bd=d;r4=x.dir===r.dir?x.R:1/x.R}}
     out.push({t:r.t,dir:r.dir,from:mn,to:r.rate,R:r.R,aft:r.aft,hi,r4})}
   return out}
 function drawSig(it,SG,st){const w=$('#hsigw');w.hidden=!it.pool;if(!it.pool)return;
