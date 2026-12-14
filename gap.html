@@ -190,7 +190,7 @@ table.ov tbody tr{cursor:pointer}
   <p class="note">이 페이지는 다른 탭을 보는 동안에도 돌아요 (브라우저가 1분 간격으로 늦출 수 있어요). 감시 목록의 다른 토큰도 2분마다 같이 확인해요. 차익 알림은 슬리피지 계산이 끝난 토큰이면 실제로 남을 때만 울려요. "워커에 올리기"는 <a href="./alert.html">폰 알림</a>에서 연결한 Cloudflare 워커에 감시 목록을 보내서, 사이트를 꺼도 텔레그램으로 받게 해요 (워커 코드를 이번 버전으로 다시 붙여넣어야 하고, 워커는 최대 12개까지 봐요).</p>
 
   <h2>지난 기록 다시 보기</h2>
-  <p class="sub">두 체인 DEX 봉과 브릿지 풀에서 실제로 일어난 교환(Swap)의 교환비로 다시 그려요. 교환이 없던 구간은 점이 비어요 (브릿지가 막혔거나 아무도 안 넘긴 때). 유동성 공급·회수 시점은 화살표로 표시해요.</p>
+  <p class="sub">두 체인 DEX 봉과 브릿지 풀에서 실제로 일어난 교환(Swap)의 교환비로 다시 그려요. 교환이 없던 구간은 점이 비어요 (브릿지가 막혔거나 아무도 안 넘긴 때). 유동성 공급·회수 시점은 화살표로, 알림과 같은 기준의 교환비 회복 신호는 동그라미로 표시하고 그때 넘겼으면 얼마가 남았는지 아래 표로 보여 줘요.</p>
   <div class="ctl">
     <label class="f">시작<input id="h-from" type="date"></label>
     <label class="f">끝<input id="h-to" type="date"></label>
@@ -203,6 +203,10 @@ table.ov tbody tr{cursor:pointer}
   <div class="leg" id="lg3"></div>
   <div class="lw sm" id="c4"><div class="cv"></div><div class="rd"></div><div class="emp"></div></div>
   <div class="leg" id="lg4"></div>
+  <div id="hsigw" hidden>
+    <p class="sub" style="margin-top:16px"><b>교환비 회복 신호</b> <span id="hsign"></span></p>
+    <div class="tbl"><table id="hsig"></table></div>
+  </div>
   <div class="tbl" style="margin-top:10px"><table id="hlp"></table></div>
 
   <details>
@@ -447,7 +451,7 @@ function draw(id,kind,rows,series,opt={}){const box=$('#'+id),emp=box.querySelec
   if(o.ser[0]){o.ser[0].s.createPriceLine({price:1,color:cvar('--ink'),lineWidth:1,lineStyle:0,axisLabelVisible:true,title:kind==='ratio'?'손익 0':'100%'});
     if(opt.marks&&opt.marks.length){const T=[...new Set(rows.filter(r=>ok(r[series[0].k])).map(r=>Math.floor(r.t/1000)))].sort((a,b)=>a-b);
       const snap=t=>{let b=T[0],d=1e18;for(const x of T){const dd=Math.abs(x-t);if(dd<d){d=dd;b=x}}return b};
-      if(T.length)o.ser[0].s.setMarkers(opt.marks.map(m=>({time:snap(Math.floor(m.t/1000)),position:m.up?'belowBar':'aboveBar',color:cvar(m.up?'--up':'--dn'),shape:m.up?'arrowUp':'arrowDown',text:m.l})).sort((a,b)=>a.time-b.time))}}
+      if(T.length)o.ser[0].s.setMarkers(opt.marks.map(m=>({time:snap(Math.floor(m.t/1000)),position:m.sig||!m.up?'aboveBar':'belowBar',color:cvar(m.sig?'--c3':m.up?'--up':'--dn'),shape:m.sig?'circle':m.up?'arrowUp':'arrowDown',text:m.l})).sort((a,b)=>a.time-b.time))}}
   for(const r of rows)if(opt.tip){const x=opt.tip(r);if(x)o.rows.set(Math.floor(r.t/1000),x)}
   if(opt.fit!==false)o.c.timeScale().fitContent()}
 const legend=(el,series,extra='')=>{$(el).innerHTML=series.map(s=>`<span><i class="${s.dots?'dot':''}" style="background:${s.gray?'var(--mute)':`var(${s.col})`}"></i>${esc(s.n)}</span>`).join('')+extra};
@@ -725,6 +729,22 @@ async function gtBars(c,addr,from,to,tf,known){const pool=await gtPool(c,addr,kn
   for(let n=0;n<6&&before*1000>from;n++){const d=await gtGet(`https://api.geckoterminal.com/api/v2/networks/${CH[c].gt}/pools/${pool}/ohlcv/${k}?aggregate=${ag}&limit=1000&currency=usd&token=${encodeURIComponent(addr)}&before_timestamp=${before}&include_empty_intervals=true`);
     const L=d.data?.attributes?.ohlcv_list||[];if(!L.length)break;for(const x of L)if(+x[4]>0)m.set(x[0]*1000,+x[4]);const mn=Math.min(...L.map(x=>x[0]));if(mn>=before)break;before=mn}
   return{m,step:step*1000}}
+/* 지난 기록에서 교환비 회복 신호 찾기: 알림과 같은 기준 (TH.win분 안에 싼 쪽→비싼 쪽 교환비가 TH.rec%p 넘게 오르고, 가격 차가 1% 넘을 때).
+   봉이 창보다 길면 바로 앞 봉과 비교해요. 같은 신호가 창 안에서 다시 나오면 한 번만 세요 (알림도 창마다 한 번) */
+function sigScan(R,st){const W=Math.max(TH.win*60e3,st),out=[];let last=-1e18;
+  for(let i=0;i<R.length;i++){const r=R[i];if(r.rate==null||!r.dir||!(r.R>1.01))continue;
+    let mn=null;for(let j=i-1;j>=0&&R[j].t>=r.t-W;j--){const x=R[j];if(x.dir===r.dir&&x.rate!=null&&(mn==null||x.rate<mn))mn=x.rate}
+    if(mn==null||(r.rate-mn)*100<TH.rec||r.t-last<W)continue;last=r.t;
+    let hi=null;for(let j=i+1;j<R.length&&R[j].t<=r.t+3600e3;j++){const x=R[j];if(x.aft!=null&&x.dir===r.dir&&(hi==null||x.aft>hi))hi=x.aft}
+    let r4=null;for(let j=i+1;j<R.length;j++){const x=R[j];if(x.t>r.t+4*3600e3+st)break;if(x.R!=null&&x.t>=r.t+4*3600e3-st){r4=x.dir===r.dir?x.R:1/x.R;break}}
+    out.push({t:r.t,dir:r.dir,from:mn,to:r.rate,R:r.R,aft:r.aft,hi,r4})}
+  return out}
+function drawSig(it,SG,st){const w=$('#hsigw');w.hidden=!it.pool;if(!it.pool)return;
+  const th=1+TH.arb/100,cl=v=>v==null?'':v>=th?'up':v<1?'dn':'',pp=v=>v==null?'–':pcT((v-1)*100),wl=st>TH.win*60e3?`${Math.round(st/60e3)}분 봉이라 바로 앞 봉과 비교`:`${TH.win}분 안에`;
+  const won=SG.filter(g=>g.aft!=null&&g.aft>=th).length,soon=SG.filter(g=>g.hi!=null&&g.hi>=th).length;
+  $('#hsign').textContent=SG.length?`· 기준: ${wl} ${TH.rec}%p 넘게 회복 (위 알림 기준과 같아요) · ${SG.length}번 중 그때 바로 넘겼으면 +${TH.arb}% 넘게 남은 것 ${won}번, 1시간 안에 그만큼 열린 것 ${soon}번`
+    :`· 기준: ${wl} ${TH.rec}%p 넘게 회복 · 이 기간에는 신호가 없어요`;
+  $('#hsig').innerHTML=SG.length?`<thead><tr><th class="l">시각</th><th class="l">방향</th><th>교환비 (회복 전 → 신호)</th><th>가격 차</th><th>그때 브릿지 뒤</th><th>1시간 안 최고</th><th>4시간 뒤 가격 차</th></tr></thead><tbody>${SG.slice().reverse().map(g=>`<tr><td class="l">${dt(g.t)}</td><td class="l">${esc(dirLab(it,g.dir))}</td><td>${pr(g.from)} → ${pr(g.to)} <span class="tag">+${((g.to-g.from)*100).toFixed(1)}%p</span></td><td>${rx(g.R)}</td><td class="${cl(g.aft)}">${pp(g.aft)}</td><td class="${cl(g.hi)}">${pp(g.hi)}</td><td>${rx(g.r4)}</td></tr>`).join('')}</tbody>`:''}
 async function rebuild(){const it=item(),A=chN(it.A.c),B=chN(it.B.c),tf=$('#h-tf').value;
   const from=new Date($('#h-from').value+'T00:00').getTime(),to=Math.min(Date.now(),new Date($('#h-to').value+'T23:59').getTime());if(!(to>from)){$('#hst').textContent='날짜를 확인하세요';return}
   const prog=$('#hprog'),bar=prog.querySelector('i');prog.hidden=false;bar.style.width='5%';$('#hgo').disabled=true;
@@ -743,9 +763,10 @@ async function rebuild(){const it=item(),A=chN(it.A.c),B=chN(it.B.c),tf=$('#h-tf
       if(r.dir){r.rate=r.dir==='ab'?r.rab:r.rba;r.rrev=r.dir==='ab'?r.rba:r.rab;if(r.rate!=null)r.aft=r.rate*r.R}}
     const R=[...rows.values()].filter(r=>r.R!=null||r.rab!=null||r.rba!=null),LPE=E.filter(e=>e.k!=='swap'),sw=E.filter(e=>e.k==='swap');
     const marks=LPE.filter(e=>e.k==='공급'||e.k==='회수'||e.k==='채우기(FillPool)'||e.k==='자산 꺼짐'||e.k==='풀 일시 정지').map(e=>({t:e.t,up:e.k==='공급'||e.k==='채우기(FillPool)',l:`${e.k==='공급'||e.k==='채우기(FillPool)'?'공급':e.k==='회수'?'회수':e.k} ${e.side} ${e.amt!=null?num(e.amt):''}`}));
+    const SG=it.pool?sigScan(R,st):[];for(const g of SG)marks.push({t:g.t,sig:1,l:'신호'});drawSig(it,SG,st);
     const tip=r=>[r.dir?dirLab(it,r.dir):'',r.nab?`${A}→${B} ${r.nab}건 ${num(r.abF)}개`:'',r.nba?`${B}→${A} ${r.nba}건 ${num(r.baF)}개`:''].filter(Boolean).join(' · ');
     LASTRB=()=>{const s3=[{k:'R',n:`가격 차 (${tf==='hour:1'?'1시간':'15분'} 종가)`,col:'--c1'}];if(it.pool)s3.push({k:'aft',n:'브릿지 뒤 (실제 교환비)',col:'--c2',dots:1});
-      draw('c3','ratio',R,s3,{gap:3*st,marks,empty:'이 기간 데이터가 없어요',tip});legend('#lg3',s3,it.pool?'<span><i class="dot" style="background:var(--up)"></i>▲ 공급</span><span><i class="dot" style="background:var(--dn)"></i>▼ 회수·꺼짐·정지</span>':'');
+      draw('c3','ratio',R,s3,{gap:3*st,marks,empty:'이 기간 데이터가 없어요',tip});legend('#lg3',s3,it.pool?'<span><i class="dot" style="background:var(--up)"></i>▲ 공급</span><span><i class="dot" style="background:var(--dn)"></i>▼ 회수·꺼짐·정지</span>'+(SG.length?'<span><i class="dot" style="background:var(--c3)"></i>● 교환비 회복 신호</span>':''):'');
       if(it.pool){const s4=[{k:'rate',n:'실제 교환비 싼 쪽→비싼 쪽',col:'--c2',dots:1},{k:'rrev',n:'반대 방향',gray:1,dots:1}];$('#c4').hidden=false;draw('c4','rate',R,s4,{empty:'이 기간 브릿지 교환이 없어요',tip});legend('#lg4',s4)}else{$('#c4').hidden=true;$('#lg4').innerHTML=''}};
     LASTRB();
     $('#hlp').innerHTML=LPE.length?`<thead><tr><th class="l">시각</th><th class="l">종류</th><th class="l">체인 쪽</th><th>수량</th><th class="l">보낸 주소 → 받는 주소</th><th class="l">거래</th></tr></thead><tbody>${lpRows(it,LPE.sort((a,b)=>b.t-a.t))}</tbody>`:'';
@@ -756,7 +777,7 @@ async function rebuild(){const it=item(),A=chN(it.A.c),B=chN(it.B.c),tf=$('#h-tf
 function fillSel(){$('#sel').innerHTML=ITEMS.map(x=>`<option value="${esc(x.id)}"${x.id===CUR?' selected':''}>${esc(x.sym)} · ${chN(x.A.c)} / ${chN(x.B.c)}${x.pool?'':' (DEX만)'}</option>`).join('');$('#size').value=item().size||1000}
 function reset(){GEN++;S={};LPEV=null;lpSeen=null;CEX=null;cexAt=0;RPREV={};B24=null;tick=0;busy=false;for(const k in RUN)delete RUN[k];PEND.clear();for(const k in WS)delete WS[k];$('#kpis').innerHTML='';$('#sigbox').textContent='계산 중…';
   const it=item();drawPool(it);drawLp(it);drawCex();drawWallets(it);drawLadder(it);drawCap(it);drawFlow(it);drawVenues(it);drawPerps(it);drawHist(it);drawOverview();
-  for(const id of ['c3','c4'])if(CHS[id]){CHS[id].c.remove();delete CHS[id]}LASTRB=null;$('#c3 .emp').textContent='날짜를 고르고 "다시 그리기"를 누르세요';$('#c3 .emp').style.display='grid';$('#lg3').innerHTML='';$('#lg4').innerHTML='';$('#hlp').innerHTML='';$('#hst').textContent=''}
+  for(const id of ['c3','c4'])if(CHS[id]){CHS[id].c.remove();delete CHS[id]}LASTRB=null;$('#c3 .emp').textContent='날짜를 고르고 "다시 그리기"를 누르세요';$('#c3 .emp').style.display='grid';$('#lg3').innerHTML='';$('#lg4').innerHTML='';$('#hlp').innerHTML='';$('#hst').textContent='';$('#hsigw').hidden=true;$('#hsig').innerHTML=''}
 $('#sel').onchange=()=>{CUR=$('#sel').value;LS.set('od-gap-cur',CUR);fillSel();reset();load()};
 $('#size').onchange=()=>{const v=+$('#size').value;if(v>0){item().size=v;saveItems();tick=0;load()}};
 $('#rf').onclick=()=>{tick=0;cexAt=0;load()};

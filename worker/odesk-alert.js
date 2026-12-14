@@ -372,7 +372,7 @@ async function checkGap(env, cfg, out, errs) {
   if (dirty && !env.DRY) await env.STATE.put('gapst', JSON.stringify(ST));
 }
 
-/* ---- 거래소 중계 /cx (지금은 쿠코인만): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
+/* ---- 거래소 중계 /cx (쿠코인·비트겟): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
 const KC = 'https://api.kucoin.com/api';
 const kj = u => fetch(u, { headers: UA }).then(r => r.json()).catch(() => null);
 async function kcOne(sym) { const [c, t] = await Promise.all([kj(`${KC}/v3/currencies/${sym}`), kj(`${KC}/v1/market/orderbook/level1?symbol=${sym}-USDT`)]);
@@ -381,6 +381,12 @@ async function kcOne(sym) { const [c, t] = await Promise.all([kj(`${KC}/v3/curre
     price: t?.data?.price ?? null, bid: t?.data?.bestBid ?? null, ask: t?.data?.bestAsk ?? null }; }
 async function kcAll() { const c = await kj(`${KC}/v3/currencies`); if (!c || c.code !== '200000') throw new Error('쿠코인 목록 응답 없음');
   return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.currency, x.chains.map(h => [h.chainName, h.chainId, h.isDepositEnabled ? 1 : 0, h.isWithdrawEnabled ? 1 : 0, h.contractAddress || ''])]) }; }
+const BG = 'https://api.bitget.com/api/v2/spot';
+const tru = v => v === true || v === 'true' ? 1 : 0;
+async function bgAll() { const c = await kj(`${BG}/public/coins`); if (!c || c.code !== '00000') throw new Error('비트겟 목록 응답 없음');
+  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.coin, x.chains.map(h => [h.chain, h.chain, tru(h.rechargeable), tru(h.withdrawable), h.contractAddress || ''])]) }; }
+async function bgTickers() { const c = await kj(`${BG}/market/tickers`); if (!c || c.code !== '00000') throw new Error('비트겟 시세 응답 없음');
+  return { t: Date.now(), tk: (c.data || []).filter(x => /USDT$/.test(x.symbol || '') && +x.lastPr > 0).map(x => [x.symbol.slice(0, -4), +x.lastPr, +x.bidPr || null, +x.askPr || null, +x.usdtVolume || +x.quoteVolume || 0]) }; }
 async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); if (!c || c.code !== '200000') throw new Error('쿠코인 시세 응답 없음');
   return { t: c.data?.time || Date.now(), tk: (c.data?.ticker || []).filter(x => x.symbol?.endsWith('-USDT') && +x.last > 0).map(x => [x.symbol.slice(0, -5), +x.last, +x.buy || null, +x.sell || null, +x.volValue || 0]) }; }
 
@@ -453,9 +459,11 @@ export default {
         const since = +u.searchParams.get('since') || 0, L = env.STATE ? JSON.parse(await env.STATE.get('siglog') || '[]') : [];
         return jsn(since ? L.filter(e => e.t > since) : L);
       }
-      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세) */
+      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세). ex=bitget은 all·tk만 */
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
-        if (u.searchParams.get('ex') !== 'kucoin') return jsn({ error: '지금은 ex=kucoin 만 돼요' }, 400);
+        const ex = u.searchParams.get('ex');
+        if (ex === 'bitget') { if (u.searchParams.get('all')) return jsn(await bgAll()); if (u.searchParams.get('tk')) return jsn(await bgTickers()); return jsn({ error: 'ex=bitget은 all=1 또는 tk=1만 돼요' }, 400); }
+        if (ex !== 'kucoin') return jsn({ error: 'ex는 kucoin 또는 bitget' }, 400);
         if (u.searchParams.get('all')) return jsn(await kcAll());
         if (u.searchParams.get('tk')) return jsn(await kcTickers());
         const sym = (u.searchParams.get('sym') || '').toUpperCase(); if (!/^[A-Z0-9]{1,20}$/.test(sym)) return jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
