@@ -82,7 +82,7 @@ td.side b{font-weight:600;margin-right:4px}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=55"></script>
+<script src="./common.js?v=56"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -114,7 +114,7 @@ const gateAll=()=>OD.memo('gf-gate',30*60e3,async()=>{const d=await OD.fjson('ht
     const ch=[];for(const h of c.chains||[]){const k=canon(h.name);if(k&&h.addr)ch.push([k,String(h.addr).trim(),h.name,h.deposit_disabled?0:1,h.withdraw_disabled?0:1])}
     if(ch.length)o.push([sym,ch])}
   return o});
-const kucoinAll=()=>OD.memo('gf-kc',30*60e3,async()=>{const w=OD.workerCfg();const r=await fetch(w.url.replace(/\/+$/,'')+'/cx?ex=kucoin&all=1',{headers:{'x-key':w.key}});
+const kucoinAll=()=>OD.memo('gf-kc',30*60e3,async()=>{const w=OD.workerCfg();const r=await OD.tfetch(w.url.replace(/\/+$/,'')+'/cx?ex=kucoin&all=1',{headers:{'x-key':w.key}},25000);
   const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('HTTP '+r.status));const out=[];
   for(const [c,chs] of o.all||[]){const sym=String(c).toUpperCase();if(!/^[A-Z0-9]{1,20}$/.test(sym))continue;const ch=[];
     for(const [n,id,d,wd,addr] of chs){const k=canon(id)||canon(n);if(k&&addr)ch.push([k,String(addr).trim(),n+(id&&id!==String(n).toLowerCase()?' · '+id:''),d,wd])}
@@ -127,7 +127,7 @@ const perps=()=>OD.memo('gf-perps',30*60e3,async()=>{const S={},base=s=>s.replac
     OD.fjson('https://api.bybit.com/v5/market/tickers?category=linear').then(d=>{n++;for(const x of d.result?.list||[])if(/^[A-Z0-9]+USDT$/.test(x.symbol)){const b=base(x.symbol);(S[b]=S[b]||{}).by=x.symbol}}).catch(()=>{})]);
   if(!n)throw new Error('바이낸스·Bybit 선물 목록을 못 받았어요');return S});
 /* Symbiosis 풀 (체인 갭 페이지와 같은 읽기, 같은 캐시) */
-const sdkPools=()=>OD.memo('sym-sdk2',6*36e5,async()=>{const d=await (await fetch('https://cdn.jsdelivr.net/npm/symbiosis-js-sdk@latest/dist/esm/crosschain/config/cache/mainnet.json')).json();
+const sdkPools=()=>OD.memo('sym-sdk2',6*36e5,async()=>{const d=await (await OD.tfetch('https://cdn.jsdelivr.net/npm/symbiosis-js-sdk@latest/dist/esm/crosschain/config/cache/mainnet.json')).json();
   const byId=new Map(d.tokens.map(t=>[t.id,t]));const out=[];
   for(const p of d.omniPools){if(p.generalPurpose)continue;const toks=p.tokens.map(x=>{const s=byId.get(x.tokenId),o=s&&byId.get(s.originalId);if(!s||!o)return null;
       return{i:x.index,c:s.chainFromId,s:s.address,sd:s.decimals,sym:o.symbol,addr:o.attributes?.ton||o.attributes?.solana||o.attributes?.tron||o.address,dec:o.decimals}}).filter(Boolean);
@@ -192,10 +192,14 @@ function row(c){const side=r=>`<b>${chN(r.k)}</b>$${px(r.p)}<br><span class="tag
   const warn=c.R>=5?'<br><span class="tag dn">5배 넘게 벌어짐: 주소 확인</span>':!c.both.length&&!c.pool?'<br><span class="tag">두 주소를 같은 거래소에서 확인 못 함</span>':'';
   const oth=c.rows.filter(r=>r!==c.C&&r!==c.X).map(r=>`${chN(r.k)} $${px(r.p)}`).join(' · ');
   return`<tr><td class="l"><b>${esc(c.sym)}</b> ${perp}</td><td>${pcT(c.gap,1)} <span class="tag">${rx(c.R)}</span>${warn}</td><td class="l side">${side(c.C)}</td><td class="l side">${side(c.X)}</td><td class="l wrap">${rt}</td><td class="l wrap tag" style="min-width:120px">${esc(oth)||'–'}</td><td><a class="btn" href="${addLink(c)}">감시에 추가</a></td></tr>`}
+/* 못 받은 것과 없는 것을 나눠 말해요 */
+function emptyWhy(){if(!LAST.n)return '토큰 목록을 못 받았어요. 아래 "못 받은 곳"을 보고 잠시 뒤 다시 찾아 주세요.';
+  if(!Object.keys(LAST.P||{}).length)return 'DEX 가격을 하나도 못 받았어요. 잠시 뒤 다시 찾아 주세요.';
+  return '조건에 맞는 토큰이 없어요. 최소 가격 차나 최소 유동성을 낮춰 보세요.'}
 function draw(){if(!LAST?.cands)return;const f=+$('#gap').value||0,chf=$('#chf').value,rtf=$('#rtf').value;
   const L=LAST.cands.filter(c=>c.gap>=f&&(!chf||c.C.k===chf||c.X.k===chf)&&(!rtf||(rtf==='open'?c.open.length>0:c.open.length===0))).sort((a,b)=>b.gap-a.gap);
   $('#res').innerHTML=L.length?`<thead><tr><th class="l">토큰 (선물)</th><th>가격 차</th><th class="l">싼 쪽</th><th class="l">비싼 쪽</th><th class="l">옮길 길 (거래소 입출금)</th><th class="l">다른 체인</th><th></th></tr></thead><tbody>${L.slice(0,200).map(row).join('')}</tbody>`
-    :`<tbody><tr><td class="l mu">조건에 맞는 토큰이 없어요. 최소 가격 차나 최소 유동성을 낮춰 보세요.</td></tr></tbody>`;
+    :`<tbody><tr><td class="l mu">${esc(emptyWhy())}</td></tr></tbody>`;
   $('#stat').textContent=`${hm(LAST.t)} 기준 · ${LAST.scope==='perp'?'선물 있는':'여러 체인'} 토큰 ${LAST.n}개 중 두 체인 이상 가격을 받은 ${LAST.cands.length}개, 조건에 맞는 ${L.length}개${L.length>200?' (앞의 200개만)':''}${LAST.scope!==$('#scope').value?' · 범위를 바꿨으면 다시 찾아 주세요':''}`;
   $('#srcn').textContent=LAST.errs?.length?'못 받은 곳: '+LAST.errs.join(', '):''}
 function redo(){if(!LAST)return;const minLiq=+$('#liq').value||0;

@@ -13,6 +13,8 @@ API 키는 사이트의 "API 키" 메뉴에서 입력하며, 각 기기 브라�
 
 `worker/odesk-alert.js`는 급등 준비 신호의 시작·종료, 반등 후보, 거래량 급증(24시간 ±5% + 거래량 평소 3배 이상)을 KV의 `siglog`에 시각·가격과 함께 남깁니다. `GET <워커주소>/siglog` (헤더 `x-key: SITE_KEY`, 선택 `?since=밀리초`)로 새 것부터 최대 3,000건을 받습니다. CONFIG에 `"log": false`를 넣으면 기록을 끄고, `"surge": false`는 거래량 급증 기록만 끕니다.
 
+`GET <워커주소>/health`는 봇 토큰(TG_TOKEN), CONFIG와 chat id, KV(STATE), SITE_KEY, 1분마다 실행되는지를 값 없이 있음/없음으로 알려 줍니다. `?json=1`이면 JSON이고, 헤더 `x-key: SITE_KEY`가 맞으면 최근 오류와 체인 갭 감시 수도 줍니다. 실행 기록은 KV `hb`에 15분에 한 번만 씁니다(1분마다 읽기만). 사이트 '폰 알림'의 '워커 상태 보기'가 이걸 읽습니다.
+
 ## 체인 갭 (gap.html, gapfind.html)
 
 같은 토큰이 두 체인에서 다른 값에 거래될 때 가격 차와 Symbiosis 브릿지 교환비를 같이 봅니다. 브릿지 교환비와 coverage ratio는 Symbiosis 호스트 체인(13863860)의 Octopool을 공개 RPC로 직접 읽습니다(`indexToAsset`, 오라클 `quoteFrom`). cash·liability는 모든 자산이 18자리(WAD)이고, 견적 수량은 각 sToken의 자릿수입니다. 브릿지 뒤 수익 = 교환비 × 가격 차 − 1이고, 진입 신호는 싼 쪽 → 비싼 쪽 교환비가 바닥에서 회복하는 순간입니다. 슬리피지는 TON은 STON.fi `POST /v1/swap/simulate`, BSC는 PancakeSwap v3 QuoterV2(`0xB048Bbc1Ee6b733FFfCFb9e9CeF7375518e25997`)로 계산하고, 그 밖은 DEX 유동성으로 어림합니다.
