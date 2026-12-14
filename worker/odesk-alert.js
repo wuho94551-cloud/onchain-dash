@@ -12,8 +12,11 @@ async function j(u, n = 0) { const r = await fetch(u, { headers: UA });
   if (r.status === 429 && n < 2) { await new Promise(f => setTimeout(f, 1500 * (n + 1))); return j(u, n + 1); } /* 업비트 초당 제한: 잠깐 쉬고 다시 */ if (!r.ok) throw new Error(u.split('?')[0] + ' HTTP ' + r.status); return r.json(); }
 const fmt = n => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : a >= 1 ? n.toFixed(2) : n.toPrecision(4); };
 
+/* CONFIG는 Text(JSON 문자열)로 넣지만 JSON 종류로 넣어도 읽어요. 형식이 틀리면 _bad에 이유를 남김 */
+function cfgOf(env) { try { return env.CONFIG && typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); } catch (e) { return { _bad: e.message }; } }
 async function tg(env, cfg, text) {
-  if (!env.TG_TOKEN || !cfg.chat) throw new Error('TG_TOKEN 또는 chat id 없음');
+  if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
+  if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
   const r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ chat_id: cfg.chat, text, disable_web_page_preview: true })
@@ -369,7 +372,7 @@ async function checkGap(env, cfg, out, errs) {
   if (dirty && !env.DRY) await env.STATE.put('gapst', JSON.stringify(ST));
 }
 
-/* ---- 거래소 중계 /cx (지금은 쿠코인만): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
+/* ---- 거래소 중계 /cx (쿠코인·비트겟): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
 const KC = 'https://api.kucoin.com/api';
 const kj = u => fetch(u, { headers: UA }).then(r => r.json()).catch(() => null);
 async function kcOne(sym) { const [c, t] = await Promise.all([kj(`${KC}/v3/currencies/${sym}`), kj(`${KC}/v1/market/orderbook/level1?symbol=${sym}-USDT`)]);
@@ -378,18 +381,48 @@ async function kcOne(sym) { const [c, t] = await Promise.all([kj(`${KC}/v3/curre
     price: t?.data?.price ?? null, bid: t?.data?.bestBid ?? null, ask: t?.data?.bestAsk ?? null }; }
 async function kcAll() { const c = await kj(`${KC}/v3/currencies`); if (!c || c.code !== '200000') throw new Error('쿠코인 목록 응답 없음');
   return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.currency, x.chains.map(h => [h.chainName, h.chainId, h.isDepositEnabled ? 1 : 0, h.isWithdrawEnabled ? 1 : 0, h.contractAddress || ''])]) }; }
+const BG = 'https://api.bitget.com/api/v2/spot';
+const tru = v => v === true || v === 'true' ? 1 : 0;
+async function bgAll() { const c = await kj(`${BG}/public/coins`); if (!c || c.code !== '00000') throw new Error('비트겟 목록 응답 없음');
+  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.coin, x.chains.map(h => [h.chain, h.chain, tru(h.rechargeable), tru(h.withdrawable), h.contractAddress || ''])]) }; }
+async function bgTickers() { const c = await kj(`${BG}/market/tickers`); if (!c || c.code !== '00000') throw new Error('비트겟 시세 응답 없음');
+  return { t: Date.now(), tk: (c.data || []).filter(x => /USDT$/.test(x.symbol || '') && +x.lastPr > 0).map(x => [x.symbol.slice(0, -4), +x.lastPr, +x.bidPr || null, +x.askPr || null, +x.usdtVolume || +x.quoteVolume || 0]) }; }
 async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); if (!c || c.code !== '200000') throw new Error('쿠코인 시세 응답 없음');
   return { t: c.data?.time || Date.now(), tk: (c.data?.ticker || []).filter(x => x.symbol?.endsWith('-USDT') && +x.last > 0).map(x => [x.symbol.slice(0, -5), +x.last, +x.buy || null, +x.sell || null, +x.volValue || 0]) }; }
 
-async function run(env) {
-  const cfg = typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); const out = [], errs = []; SRCS = {};
+async function run(env, cron = false) {
+  const cfg = cfgOf(env); const out = [], errs = []; SRCS = {};
   EVQ = [];
   let scan = null;
   for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkLines, checkWeekly, checkGap]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
   try { scan = await checkScan(env, cfg, out); } catch (e) { errs.push('scan ' + e.message); }
   const ev = EVQ.slice(); let logged = 0; try { logged = await flushLog(env, cfg); } catch (e) { errs.push('siglog ' + e.message); }
-  if (out.length && !env.DRY) await tg(env, cfg, out.join('\n'));
+  let sendErr = null;
+  if (out.length && !env.DRY) { try { await tg(env, cfg, out.join('\n')); } catch (e) { sendErr = e.message; errs.push('텔레그램 ' + e.message); } }
+  /* 살아 있다는 기록: 1분마다 읽고, 15분 넘었을 때만 씀 (무료 KV 쓰기 하루 1,000번 아끼려고). 사이트 '폰 알림'과 /health가 읽음 */
+  if (cron && env.STATE && !env.DRY) { try { const hb = JSON.parse(await env.STATE.get('hb') || 'null'); if (!hb || Date.now() - hb.t >= 15 * 60e3 || (errs.length && !(hb.errs || []).length)) await env.STATE.put('hb', JSON.stringify({ t: Date.now(), n: out.length, errs: errs.slice(0, 6).map(e => String(e).slice(0, 160)) })); } catch (e) {} }
+  if (sendErr) throw new Error(sendErr);
   return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev, scan };
+}
+
+/* ---- 설정 점검 /health: 값은 보여 주지 않고 있음/없음만. SITE_KEY가 맞으면(x-key 헤더) 최근 오류와 감시 수까지. ?json=1 이면 JSON ---- */
+async function health(req, env, cfg, u) {
+  const keyOk = !!env.SITE_KEY && req.headers.get('x-key') === env.SITE_KEY;
+  let hb = null, gap = null;
+  if (env.STATE) { try { hb = JSON.parse(await env.STATE.get('hb') || 'null'); } catch (e) {} if (keyOk) { try { gap = JSON.parse(await env.STATE.get('gap') || '[]').length; } catch (e) {} } }
+  const age = hb ? Math.max(0, Math.round((Date.now() - hb.t) / 60e3)) : null;
+  const o = { v: 3, tg: !!env.TG_TOKEN, config: env.CONFIG == null || env.CONFIG === '' ? false : cfg._bad ? 'bad' : true, chat: !!cfg.chat, kv: !!env.STATE, siteKey: !!env.SITE_KEY, keyOk,
+    cron: hb ? (age <= 20 ? 'ok' : 'stale') : 'none', lastRun: hb ? hb.t : null, gap, errs: keyOk && hb ? hb.errs || [] : undefined };
+  o.ok = o.tg && o.config === true && o.chat && o.kv && o.cron === 'ok';
+  if (u.searchParams.has('json')) return jsn(o);
+  const L = ['온체인 데스크 워커 상태', '',
+    o.tg ? '✅ 봇 토큰(TG_TOKEN) 있음' : '❌ 봇 토큰(TG_TOKEN) 없음: 워커 → Settings → Variables and Secrets에 Secret으로 넣어요',
+    !o.config ? '❌ CONFIG 없음: 폰 알림 페이지 2번의 설정값을 Text로 넣어요' : o.config === 'bad' ? '❌ CONFIG를 읽을 수 없어요 (JSON 형식 오류): 설정값을 다시 복사해서 통째로 붙여 넣어요' : o.chat ? '✅ CONFIG와 chat id 있음' : '❌ CONFIG에 chat id가 없어요: 폰 알림 페이지 1번 칸에 chat id를 넣고 설정값을 다시 복사해 넣어요',
+    o.kv ? '✅ KV 저장소(STATE) 연결됨' : '❌ KV 저장소 없음: Settings → Bindings에 KV namespace를 STATE라는 이름으로 넣어요',
+    o.siteKey ? '✅ SITE_KEY 있음' : '– SITE_KEY 없음 (사이트와 연결할 때만 필요해요)',
+    o.cron === 'ok' ? `✅ 1분마다 돌고 있어요 (마지막 기록 ${age}분 전, 15분마다 남겨요)` : o.cron === 'stale' ? `❌ 마지막 실행 기록이 ${age}분 전이에요: Settings → Trigger Events의 Cron이 * * * * * 인지 확인해요` : o.kv ? '⏳ 아직 실행 기록이 없어요: Trigger Events에 Cron * * * * * 를 넣었는지 확인해요 (넣고 1~2분 뒤에 생겨요)' : '– KV가 없어서 실행 기록을 남길 수 없어요',
+    '', o.ok ? '모두 갖춰졌어요. 주소 뒤에 /test 를 붙여 열면 텔레그램으로 테스트 메시지가 와요.' : '❌ 표시를 고친 뒤 Deploy하고 이 주소를 다시 열어 보세요.'];
+  return txt(L.join('\n'));
 }
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-key' };
@@ -397,11 +430,12 @@ const txt = (s, status = 200) => new Response(s, { status, headers: { 'content-t
 const jsn = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 export default {
   run, // 사이트의 '폰 알림' 페이지가 미리보기에 씀
-  async scheduled(ev, env, ctx) { ctx.waitUntil(run(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(run(env, true)); },
   async fetch(req, env) {
-    const u = new URL(req.url); const cfg = JSON.parse(env.CONFIG || '{}');
+    const u = new URL(req.url); const cfg = cfgOf(env);
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+      if (u.pathname === '/health') return health(req, env, cfg, u);
       /* 사이트에서 쓰는 저장 API: 비밀값 SITE_KEY 가 맞아야 함 */
       if (u.pathname === '/lines' || u.pathname === '/journal' || u.pathname === '/gap') {
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
@@ -425,9 +459,11 @@ export default {
         const since = +u.searchParams.get('since') || 0, L = env.STATE ? JSON.parse(await env.STATE.get('siglog') || '[]') : [];
         return jsn(since ? L.filter(e => e.t > since) : L);
       }
-      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세) */
+      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세). ex=bitget은 all·tk만 */
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
-        if (u.searchParams.get('ex') !== 'kucoin') return jsn({ error: '지금은 ex=kucoin 만 돼요' }, 400);
+        const ex = u.searchParams.get('ex');
+        if (ex === 'bitget') { if (u.searchParams.get('all')) return jsn(await bgAll()); if (u.searchParams.get('tk')) return jsn(await bgTickers()); return jsn({ error: 'ex=bitget은 all=1 또는 tk=1만 돼요' }, 400); }
+        if (ex !== 'kucoin') return jsn({ error: 'ex는 kucoin 또는 bitget' }, 400);
         if (u.searchParams.get('all')) return jsn(await kcAll());
         if (u.searchParams.get('tk')) return jsn(await kcTickers());
         const sym = (u.searchParams.get('sym') || '').toUpperCase(); if (!/^[A-Z0-9]{1,20}$/.test(sym)) return jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
@@ -436,7 +472,7 @@ export default {
       if (u.pathname === '/weekly') { const out = []; await checkWeekly({ ...env, FORCE_WEEKLY: true }, cfg, out); if (out.length) await tg(env, cfg, out.join('\n')); return txt(out.join('\n') || '보낼 내용이 없어요'); }
       if (u.pathname === '/test') { await tg(env, cfg, '✅ 온체인 데스크 알림 연결됐어요.'); return txt('텔레그램으로 테스트 메시지를 보냈어요.'); }
       if (u.pathname === '/run') return new Response(JSON.stringify(await run(env), null, 1), { headers: { 'content-type': 'application/json; charset=utf-8' } });
-      return txt('온체인 데스크 알림 워커. /test = 테스트 메시지, /run = 지금 한 번 확인');
+      return txt('온체인 데스크 알림 워커. /health = 설정 점검, /test = 테스트 메시지, /run = 지금 한 번 확인');
     } catch (e) { return txt('오류: ' + e.message, 500); }
   }
 };
