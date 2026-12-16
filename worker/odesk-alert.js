@@ -268,8 +268,10 @@ const GT = { dep: '0xf5dd9317b9e63ac316ce44acc85f670b54b339cfa3e9076e1dd55065b92
 /* 거래소마다 다른 체인 이름 → 같은 체인 (게이트 TON·GRAM, 쿠코인 ton·ton2처럼 한 체인이 두 이름으로 나오기도 함) */
 const GCANON = [['bsc', /^(bsc|bep20|bep-20|bnb ?smart ?chain|binance ?smart ?chain)$/i], ['ton', /^(ton\d?|gram|the ?open ?network|toncoin)$/i], ['ethereum', /^(eth|erc20|erc-20|ethereum)$/i],
   ['arbitrum', /^(arb|arbevm|arbitrum|arbitrum ?one|arbi)$/i], ['base', /^(base|baseevm)$/i], ['optimism', /^(op|opeth|optimism)$/i], ['polygon', /^(matic|polygon|polygon ?pos|pol)$/i],
-  ['solana', /^(sol|solana|spl)$/i], ['tron', /^(trx|trc20|trc-20|tron)$/i], ['avalanche', /^(avax|avax_c|avaxc|avax ?c-chain|avalanche( ?c-chain)?)$/i]];
-const GCN = { bsc: 'BSC', ton: 'TON', ethereum: 'ETH', arbitrum: 'Arbitrum', base: 'Base', optimism: 'Optimism', polygon: 'Polygon', solana: 'Solana', tron: 'Tron', avalanche: 'Avalanche' };
+  ['solana', /^(sol|solana|spl)$/i], ['tron', /^(trx|trc20|trc-20|tron)$/i], ['avalanche', /^(avax|avax_c|avaxc|avax ?c-chain|avalanche( ?c-chain)?)$/i],
+  ['zksync', /^(zksera|zksync|zksync ?era|zksyncera)$/i], ['linea', /^(linea|lineaeth)$/i], ['blast', /^(blast|blasteth)$/i], ['mantle', /^(mantle|mnt)$/i], ['scroll', /^(scroll|scrolleth)$/i], ['berachain', /^(bera|berachain)$/i], ['sonic', /^sonic$/i]];
+const GCN = { bsc: 'BSC', ton: 'TON', ethereum: 'ETH', arbitrum: 'Arbitrum', base: 'Base', optimism: 'Optimism', polygon: 'Polygon', solana: 'Solana', tron: 'Tron', avalanche: 'Avalanche',
+  zksync: 'zkSync', linea: 'Linea', blast: 'Blast', mantle: 'Mantle', scroll: 'Scroll', berachain: 'Berachain', sonic: 'Sonic' };
 const gcanon = s => { s = String(s || '').trim(); for (const [k, re] of GCANON) if (re.test(s)) return k; return null; };
 /* DexScreener: 체인마다 주소를 모아 한 번에 (30개까지). 토큰마다 유동성이 가장 큰 풀 */
 async function gdexAll(L) { const by = {}, P = {}, E = {};
@@ -372,6 +374,72 @@ async function checkGap(env, cfg, out, errs) {
   if (dirty && !env.DRY) await env.STATE.put('gapst', JSON.stringify(ST));
 }
 
+/* ---- 막힌 거래소 갭이 열리면 알림 (2026-12-17): 사이트 '갭 찾기 → 거래소끼리'에서 "열리면 알림"으로 /cxw 에 올린 목록(앞의 6개).
+   무료 플랜은 실행당 바깥 요청이 50개라, 체인 갭이 쉬는 홀수 분에만 두 개씩 돌아가며 봐요 (실행당 바깥 요청 많아야 10개).
+   키 없이 보이는 입출금 상태(게이트·빗썸·비트겟·쿠코인)로 사이트와 같은 방식으로 길을 판단하고(싼 곳 출금 + 비싼 곳 입금이 같은 체인),
+   막혔던 길이 열리면 그때 가격 차와 함께, 다시 막히면 한 번 더 알려요. 상태를 못 읽은 회차는 건너뛰어요(잘못된 "열림" 방지).
+   KV는 상태가 바뀔 때만 써요 ---- */
+const XNM = { binance: '바이낸스', okx: 'OKX', bybit: 'Bybit', gate: '게이트', bitget: '비트겟', kucoin: '쿠코인', upbit: '업비트', bithumb: '빗썸' };
+const BGX = 'https://api.bitget.com/api/v2/spot', KCX = 'https://api.kucoin.com/api';
+/* 체인 열쇠: 아는 체인은 gcanon, 코인 자기 체인은 native, 나머지는 소문자 이름 (사이트의 ckey와 같아요) */
+const xkey = (n, sym) => { const c = gcanon(n); if (c) return c; const s = String(n || '').toLowerCase().replace(/[^a-z0-9]/g, ''), b = String(sym || '').toLowerCase();
+  return !s || s === b || s === b + 'chain' || s === b + 'mainnet' || s === b + 'network' ? 'native' : s; };
+const xtru = v => v === true || v === 'true' || v === 1 || v === '1';
+/* 체인별 [{k, n, d 입금, w 출금}]. 키가 있어야 보이는 곳(바이낸스·OKX·Bybit·업비트)은 null */
+async function xStatus(x, s) {
+  if (x === 'gate') { const r = await fetch(`https://api.gateio.ws/api/v4/spot/currencies/${s}`, { headers: UA }); if (r.status === 400 || r.status === 404) return []; if (!r.ok) throw new Error('게이트 HTTP ' + r.status);
+    const d = await r.json(); return (d.chains || []).map(c => ({ k: xkey(c.name, s), n: c.name, d: !c.deposit_disabled, w: !c.withdraw_disabled })); }
+  if (x === 'bithumb') { const d = await j(`https://api.bithumb.com/public/assetsstatus/multichain/${s}`); if (d.status && d.status !== '0000') return [];
+    return [].concat(d.data || []).map(c => ({ k: xkey(c.net_type, s), n: c.net_type, d: c.deposit_status == 1, w: c.withdrawal_status == 1 })); }
+  if (x === 'kucoin') { const d = await j(`${KCX}/v3/currencies/${s}`); if (d.code !== '200000') return [];
+    return (d.data?.chains || []).map(c => ({ k: gcanon(c.chainId) || xkey(c.chainName, s), n: c.chainName, d: !!c.isDepositEnabled, w: !!c.isWithdrawEnabled })); }
+  if (x === 'bitget') { const d = await j(`${BGX}/public/coins?coin=${s}`); if (d.code !== '00000') throw new Error('비트겟 ' + (d.msg || '응답 오류'));
+    const c = (d.data || []).find(y => String(y.coin).toUpperCase() === s); return (c?.chains || []).map(h => ({ k: xkey(h.chain, s), n: h.chain, d: xtru(h.rechargeable), w: xtru(h.withdrawable) })); }
+  return null; }
+/* 살 값(싼 곳 매도 호가)과 팔 값(비싼 곳 매수 호가). 업비트·빗썸은 최근 체결가를 그 거래소의 테더 원화 가격으로 나눠요 */
+async function xPrice(x, s) { const bk = (b, a) => ({ buy: a > 0 ? a : null, sell: b > 0 ? b : null });
+  if (x === 'binance') { const d = await j(`https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=${s}USDT`); return bk(+d.bidPrice, +d.askPrice); }
+  if (x === 'okx') { const t = (await j(`https://www.okx.com/api/v5/market/ticker?instId=${s}-USDT`)).data?.[0]; if (!t) throw new Error('OKX 마켓 없음'); return bk(+t.bidPx, +t.askPx); }
+  if (x === 'bybit') { const t = (await j(`https://api.bybit.com/v5/market/tickers?category=spot&symbol=${s}USDT`)).result?.list?.[0]; if (!t) throw new Error('Bybit 마켓 없음'); return bk(+t.bid1Price, +t.ask1Price); }
+  if (x === 'gate') { const t = (await j(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${s}_USDT`))[0]; if (!t) throw new Error('게이트 마켓 없음'); return bk(+t.highest_bid, +t.lowest_ask); }
+  if (x === 'bitget') { const t = (await j(`${BGX}/market/tickers?symbol=${s}USDT`)).data?.[0]; if (!t) throw new Error('비트겟 마켓 없음'); return bk(+t.bidPr, +t.askPr); }
+  if (x === 'kucoin') { const t = (await j(`${KCX}/v1/market/orderbook/level1?symbol=${s}-USDT`)).data; if (!t) throw new Error('쿠코인 마켓 없음'); return bk(+t.bestBid, +t.bestAsk); }
+  if (x === 'upbit') { const d = await j(`https://api.upbit.com/v1/ticker?markets=KRW-USDT,KRW-${s}`), u = d.find(y => y.market === 'KRW-USDT')?.trade_price, t = d.find(y => y.market === 'KRW-' + s);
+    if (!(u > 0) || !t) throw new Error('업비트 마켓 없음'); const p = t.trade_price / u; return { buy: p, sell: p, last: 1 }; }
+  if (x === 'bithumb') { const [a, b] = await Promise.all([j(`https://api.bithumb.com/public/ticker/${s}_KRW`), j('https://api.bithumb.com/public/ticker/USDT_KRW')]), v = +a.data?.closing_price, u = +b.data?.closing_price;
+    if (!(u > 0) || !(v > 0)) throw new Error('빗썸 마켓 없음'); const p = v / u; return { buy: p, sell: p, last: 1 }; }
+  throw new Error('모르는 거래소 ' + x); }
+/* 길: open(같은 체인으로 출금·입금 다 열림) · half(한쪽만 보이는데 그쪽은 열림) · shut(보이는 쪽이 막힘) · unk */
+function xRoute(it, sc, sx) { const lab = c => GCN[c.k] || (c.k === 'native' ? it.s + ' 체인' : c.n);
+  if (!sc && !sx) return { st: 'unk' };
+  if (sc && sx) { const on = []; for (const a of sc) { if (!a.w) continue; if (sx.some(y => y.k === a.k && y.d)) on.push(lab(a)); }
+    return on.length ? { st: 'open', on: [...new Set(on)] } : { st: 'shut' }; }
+  if (sc) { const w = sc.filter(c => c.w); return w.length ? { st: 'half', on: [...new Set(w.map(lab))], side: XNM[it.c] + ' 출금', other: XNM[it.x] + ' 입금' } : { st: 'shut' }; }
+  const d = sx.filter(c => c.d); return d.length ? { st: 'half', on: [...new Set(d.map(lab))], side: XNM[it.x] + ' 입금', other: XNM[it.c] + ' 출금' } : { st: 'shut' }; }
+const xp = v => v >= 1 ? v.toFixed(4) : v >= 1e-4 ? v.toPrecision(4) : v.toFixed(12).replace(/0+$/, '');
+async function checkCxw(env, cfg, out, errs) {
+  if (!env.STATE || cfg.cxw === false) return; const now = Date.now(), min = Math.floor(now / 60e3); if (!env.FORCE_CXW && min % 2 === 0) return;
+  const L = JSON.parse(await env.STATE.get('cxw') || '[]').filter(it => it && it.id && it.s && XNM[it.c] && XNM[it.x]).slice(0, 6); if (!L.length) return;
+  const ST = JSON.parse(await env.STATE.get('cxwst') || '{}'); let dirty = false;
+  for (const k of Object.keys(ST)) if (!L.find(it => it.id === k)) { delete ST[k]; dirty = true; } // 목록에서 빠진 것
+  const N = Math.max(1, Math.min(6, +cfg.cxwN || 2)), chunks = Math.ceil(L.length / N), ci = Math.floor(min / 2) % chunks, part = env.FORCE_CXW ? L : L.slice(ci * N, ci * N + N);
+  const SC = new Map(), PC = new Map(), once_ = (M, k, f) => { if (!M.has(k)) M.set(k, f().then(v => ({ v }), e => ({ e: e.message }))); return M.get(k); };
+  for (const it of part) { try {
+    const s = String(it.s).toUpperCase(), [a, b] = await Promise.all([once_(SC, it.c + '|' + s, () => xStatus(it.c, s)), once_(SC, it.x + '|' + s, () => xStatus(it.x, s))]);
+    if (a.e || b.e) { errs.push(`cxw ${s} 상태 ${a.e || b.e}`); continue; } // 못 읽은 회차는 건너뜀
+    const r = xRoute(it, a.v, b.v), o = ST[it.id], prev = o ? o.st : it.st0 === 'shut' ? 'shut' : null;
+    if (prev && prev !== r.st) {
+      const [pc, px] = await Promise.all([once_(PC, it.c + '|' + s, () => xPrice(it.c, s)), once_(PC, it.x + '|' + s, () => xPrice(it.x, s))]);
+      const C = XNM[it.c], X = XNM[it.x], g = pc.v?.buy > 0 && px.v?.sell > 0 ? (px.v.sell / pc.v.buy - 1) * 100 : null;
+      const gt = g == null ? '지금 가격 차는 못 읽었어요' : `지금 가격 차 ${g >= 0 ? '+' : ''}${g.toFixed(1)}% (${C} $${xp(pc.v.buy)} → ${X} $${xp(px.v.sell)}${pc.v.last || px.v.last ? ', 원화 마켓은 최근 체결가' : ''})`;
+      if (r.st === 'open') out.push(`🔓 ${s} ${C}→${X} 길이 열렸어요 (${r.on.join('·')}) · ${gt}`);
+      else if (r.st === 'half' && prev === 'shut') out.push(`🔓 ${s} ${r.side}이 열렸어요 (${r.on.join('·')}) · ${r.other}은 키 없이 못 봐요 · ${gt}`);
+      else if (r.st === 'shut') out.push(`🔒 ${s} ${C}→${X} 길이 다시 막혔어요 · ${gt}`); }
+    if (prev !== r.st) { ST[it.id] = { st: r.st, t: now }; dirty = true; }
+  } catch (e) { errs.push('cxw ' + it.s + ' ' + e.message); } }
+  if (dirty && !env.DRY) await env.STATE.put('cxwst', JSON.stringify(ST));
+}
+
 /* ---- 거래소 중계 /cx (쿠코인·비트겟): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
 const KC = 'https://api.kucoin.com/api';
 const kj = u => fetch(u, { headers: UA }).then(r => r.json()).catch(() => null);
@@ -379,14 +447,22 @@ async function kcOne(sym) { const [c, t] = await Promise.all([kj(`${KC}/v3/curre
   if (!c) throw new Error('쿠코인 응답 없음'); const ch = c.code === '200000' ? c.data?.chains || [] : [];
   return { listed: ch.length > 0, chains: ch.map(h => ({ chainName: h.chainName, chainId: h.chainId, isDepositEnabled: !!h.isDepositEnabled, isWithdrawEnabled: !!h.isWithdrawEnabled, contractAddress: h.contractAddress || '' })),
     price: t?.data?.price ?? null, bid: t?.data?.bestBid ?? null, ask: t?.data?.bestAsk ?? null }; }
+/* 6번째 = 출금 수수료(코인 개수, 쿠코인은 최소 수수료), 7번째 = 출금량에 붙는 비율 (사이트 '갭 찾기' 실제 호가 계산용, 2026-12-17) */
+const fee = v => v == null || v === '' || !isFinite(+v) || +v < 0 ? null : +v;
 async function kcAll() { const c = await kj(`${KC}/v3/currencies`); if (!c || c.code !== '200000') throw new Error('쿠코인 목록 응답 없음');
-  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.currency, x.chains.map(h => [h.chainName, h.chainId, h.isDepositEnabled ? 1 : 0, h.isWithdrawEnabled ? 1 : 0, h.contractAddress || ''])]) }; }
+  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.currency, x.chains.map(h => [h.chainName, h.chainId, h.isDepositEnabled ? 1 : 0, h.isWithdrawEnabled ? 1 : 0, h.contractAddress || '', fee(h.withdrawalMinFee ?? h.withdrawMinFee), fee(h.withdrawFeeRate)])]) }; }
 const BG = 'https://api.bitget.com/api/v2/spot';
 const tru = v => v === true || v === 'true' ? 1 : 0;
 async function bgAll() { const c = await kj(`${BG}/public/coins`); if (!c || c.code !== '00000') throw new Error('비트겟 목록 응답 없음');
-  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.coin, x.chains.map(h => [h.chain, h.chain, tru(h.rechargeable), tru(h.withdrawable), h.contractAddress || ''])]) }; }
+  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.coin, x.chains.map(h => [h.chain, h.chain, tru(h.rechargeable), tru(h.withdrawable), h.contractAddress || '', fee(h.withdrawFee), fee(h.extraWithdrawFee)])]) }; }
 async function bgTickers() { const c = await kj(`${BG}/market/tickers`); if (!c || c.code !== '00000') throw new Error('비트겟 시세 응답 없음');
   return { t: Date.now(), tk: (c.data || []).filter(x => /USDT$/.test(x.symbol || '') && +x.lastPr > 0).map(x => [x.symbol.slice(0, -4), +x.lastPr, +x.bidPr || null, +x.askPr || null, +x.usdtVolume || +x.quoteVolume || 0]) }; }
+/* 호가창 (위에서 100단계): { t, a 매도 [[가격, 수량]], b 매수 } */
+const bookOf = d => ({ a: (d.asks || []).map(r => [+r[0], +r[1]]), b: (d.bids || []).map(r => [+r[0], +r[1]]) });
+async function kcBook(sym) { const c = await kj(`${KC}/v1/market/orderbook/level2_100?symbol=${sym}-USDT`); if (!c || c.code !== '200000' || !c.data) throw new Error('쿠코인 호가 응답 없음 ' + (c?.msg || ''));
+  return { t: +c.data.time || Date.now(), ...bookOf(c.data) }; }
+async function bgBook(sym) { const c = await kj(`${BG}/market/orderbook?symbol=${sym}USDT&type=step0&limit=100`); if (!c || c.code !== '00000' || !c.data) throw new Error('비트겟 호가 응답 없음 ' + (c?.msg || ''));
+  return { t: +c.data.ts || Date.now(), ...bookOf(c.data) }; }
 async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); if (!c || c.code !== '200000') throw new Error('쿠코인 시세 응답 없음');
   return { t: c.data?.time || Date.now(), tk: (c.data?.ticker || []).filter(x => x.symbol?.endsWith('-USDT') && +x.last > 0).map(x => [x.symbol.slice(0, -5), +x.last, +x.buy || null, +x.sell || null, +x.volValue || 0]) }; }
 
@@ -394,7 +470,7 @@ async function run(env, cron = false) {
   const cfg = cfgOf(env); const out = [], errs = []; SRCS = {};
   EVQ = [];
   let scan = null;
-  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkLines, checkWeekly, checkGap]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
   try { scan = await checkScan(env, cfg, out); } catch (e) { errs.push('scan ' + e.message); }
   const ev = EVQ.slice(); let logged = 0; try { logged = await flushLog(env, cfg); } catch (e) { errs.push('siglog ' + e.message); }
   let sendErr = null;
@@ -408,11 +484,11 @@ async function run(env, cron = false) {
 /* ---- 설정 점검 /health: 값은 보여 주지 않고 있음/없음만. SITE_KEY가 맞으면(x-key 헤더) 최근 오류와 감시 수까지. ?json=1 이면 JSON ---- */
 async function health(req, env, cfg, u) {
   const keyOk = !!env.SITE_KEY && req.headers.get('x-key') === env.SITE_KEY;
-  let hb = null, gap = null;
-  if (env.STATE) { try { hb = JSON.parse(await env.STATE.get('hb') || 'null'); } catch (e) {} if (keyOk) { try { gap = JSON.parse(await env.STATE.get('gap') || '[]').length; } catch (e) {} } }
+  let hb = null, gap = null, cxw = null;
+  if (env.STATE) { try { hb = JSON.parse(await env.STATE.get('hb') || 'null'); } catch (e) {} if (keyOk) { try { gap = JSON.parse(await env.STATE.get('gap') || '[]').length; cxw = JSON.parse(await env.STATE.get('cxw') || '[]').length; } catch (e) {} } }
   const age = hb ? Math.max(0, Math.round((Date.now() - hb.t) / 60e3)) : null;
-  const o = { v: 3, tg: !!env.TG_TOKEN, config: env.CONFIG == null || env.CONFIG === '' ? false : cfg._bad ? 'bad' : true, chat: !!cfg.chat, kv: !!env.STATE, siteKey: !!env.SITE_KEY, keyOk,
-    cron: hb ? (age <= 20 ? 'ok' : 'stale') : 'none', lastRun: hb ? hb.t : null, gap, errs: keyOk && hb ? hb.errs || [] : undefined };
+  const o = { v: 4, tg: !!env.TG_TOKEN, config: env.CONFIG == null || env.CONFIG === '' ? false : cfg._bad ? 'bad' : true, chat: !!cfg.chat, kv: !!env.STATE, siteKey: !!env.SITE_KEY, keyOk,
+    cron: hb ? (age <= 20 ? 'ok' : 'stale') : 'none', lastRun: hb ? hb.t : null, gap, cxw, errs: keyOk && hb ? hb.errs || [] : undefined };
   o.ok = o.tg && o.config === true && o.chat && o.kv && o.cron === 'ok';
   if (u.searchParams.has('json')) return jsn(o);
   const L = ['온체인 데스크 워커 상태', '',
@@ -437,7 +513,7 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
       if (u.pathname === '/health') return health(req, env, cfg, u);
       /* 사이트에서 쓰는 저장 API: 비밀값 SITE_KEY 가 맞아야 함 */
-      if (u.pathname === '/lines' || u.pathname === '/journal' || u.pathname === '/gap') {
+      if (u.pathname === '/lines' || u.pathname === '/journal' || u.pathname === '/gap' || u.pathname === '/cxw') {
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
         if (!env.STATE) return jsn({ error: 'KV(STATE)가 연결되지 않았어요' }, 500);
         const k = u.pathname.slice(1);
@@ -459,14 +535,17 @@ export default {
         const since = +u.searchParams.get('since') || 0, L = env.STATE ? JSON.parse(await env.STATE.get('siglog') || '[]') : [];
         return jsn(since ? L.filter(e => e.t > since) : L);
       }
-      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세). ex=bitget은 all·tk만 */
+      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세), &book=1&sym=EVAA (호가창 100단계). ex=bitget은 all·tk·book */
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
-        const ex = u.searchParams.get('ex');
-        if (ex === 'bitget') { if (u.searchParams.get('all')) return jsn(await bgAll()); if (u.searchParams.get('tk')) return jsn(await bgTickers()); return jsn({ error: 'ex=bitget은 all=1 또는 tk=1만 돼요' }, 400); }
+        const ex = u.searchParams.get('ex'), sym = (u.searchParams.get('sym') || '').toUpperCase(), symOk = /^[A-Z0-9]{1,20}$/.test(sym);
+        if (ex === 'bitget') { if (u.searchParams.get('all')) return jsn(await bgAll()); if (u.searchParams.get('tk')) return jsn(await bgTickers());
+          if (u.searchParams.get('book')) return symOk ? jsn(await bgBook(sym)) : jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
+          return jsn({ error: 'ex=bitget은 all=1, tk=1, book=1만 돼요' }, 400); }
         if (ex !== 'kucoin') return jsn({ error: 'ex는 kucoin 또는 bitget' }, 400);
         if (u.searchParams.get('all')) return jsn(await kcAll());
         if (u.searchParams.get('tk')) return jsn(await kcTickers());
-        const sym = (u.searchParams.get('sym') || '').toUpperCase(); if (!/^[A-Z0-9]{1,20}$/.test(sym)) return jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
+        if (!symOk) return jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
+        if (u.searchParams.get('book')) return jsn(await kcBook(sym));
         return jsn(await kcOne(sym));
       }
       if (u.pathname === '/weekly') { const out = []; await checkWeekly({ ...env, FORCE_WEEKLY: true }, cfg, out); if (out.length) await tg(env, cfg, out.join('\n')); return txt(out.join('\n') || '보낼 내용이 없어요'); }

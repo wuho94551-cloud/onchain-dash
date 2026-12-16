@@ -170,6 +170,7 @@ async function health(){const w=JSON.parse(localStorage.getItem('od-worker')||'{
       row(o.keyOk,'SITE_KEY',o.keyOk?'이 기기에 넣은 값과 같아요':o.siteKey?'이 기기에 넣은 값과 달라요':'워커에 SITE_KEY가 없어요'),
       row(o.cron==='ok'?true:o.cron==='stale'?false:'wait','1분마다 실행',o.cron==='ok'?`마지막 기록 ${ago}분 전 (15분마다 남겨요)`:o.cron==='stale'?`마지막 기록이 ${ago}분 전이에요. Trigger Events의 Cron이 * * * * * 인지 확인해요`:'아직 기록이 없어요. Cron * * * * * 를 넣고 1~2분 기다린 뒤 다시 눌러요'),
       o.gap!=null?row(null,'체인 갭 감시',`워커에 ${o.gap}개`):'',
+      o.cxw!=null?row(null,'막힌 갭 열리면 알림',`워커에 ${o.cxw}개 (갭 찾기 → 거래소끼리)`):'',
       o.errs?.length?row(null,'최근 오류',hesc(o.errs.join(' · '))):''].join('')}</ul>${o.ok?'<p class="sub">모두 갖춰졌어요. 워커 주소 뒤에 /test 를 붙여 열면 텔레그램 테스트 메시지가 와요.</p>':''}`}
   catch(e){$('whl').innerHTML=`<p class="sub dn">${e.message==='old'?'워커 코드가 예전 버전이에요. 4번의 새 코드(odesk-alert.js)를 붙여 넣고 Deploy하면 상태를 볼 수 있어요.':'워커에 연결하지 못했어요: '+hesc(e.message)}</p>`}}
 $('whb').onclick=health;
@@ -177,7 +178,7 @@ $('fav').onclick=()=>{$('coins').value=(OD.favs()||[]).join(', ');upd()};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('cfg').value);OD.toast('설정값을 복사했어요')}catch(e){$('cfg').select();OD.toast('복사가 막혀 있어요. 선택된 글자를 직접 복사해 주세요')}};
 $('pvb').onclick=async()=>{
   const b=$('pvb');b.disabled=true;$('pvs').textContent='확인 중…';
-  try{const m=await import('./worker/odesk-alert.js?v=18');const mem=new Map();
+  try{const m=await import('./worker/odesk-alert.js?v=19');const mem=new Map();
     const r=await m.default.run({DRY:true,SLICE:'all',SINCE:Date.now()-864e5,CONFIG:cfg(),STATE:{get:async k=>mem.get(k),put:async(k,v)=>mem.set(k,v),delete:async k=>mem.delete(k)}});
     $('pv').textContent=r.out.length?r.out.join('\n'):'지금은 조건에 맞는 알림이 없어요.';
     $('pvs').textContent=`${new Date().toLocaleTimeString('ko-KR')} 기준 ${r.count}건`+(r.errs.length?` · 오류: ${r.errs.join(', ')}`:'');
