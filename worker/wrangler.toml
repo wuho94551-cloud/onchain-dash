@@ -1,0 +1,16 @@
+# 폰 알림 워커를 GitHub에서 자동으로 올리기 위한 설정 (Cloudflare Workers Builds)
+# 처음 한 번만: 아래 id 자리에 Cloudflare → Storage & Databases → KV 에서 지금 워커가 쓰는 네임스페이스의 ID를 넣어요.
+# 그다음 Cloudflare → 워커 → Settings → Builds → Connect 에서 이 저장소를 고르고 Root directory를 /worker 로 정해요.
+# 이름(name)은 Cloudflare의 워커 이름과 같아야 해요. 다르면 아래 name을 워커 이름으로 바꿔요.
+name = "odesk-alert"
+main = "odesk-alert.js"
+compatibility_date = "2026-12-01"
+# 대시보드에서 넣은 변수(CONFIG 등)를 올릴 때 지우지 않아요. Secret(TG_TOKEN, SITE_KEY)은 원래 그대로 남아요.
+keep_vars = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "STATE"
+id = "여기에_KV_네임스페이스_ID"

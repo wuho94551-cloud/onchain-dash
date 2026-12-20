@@ -54,7 +54,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=33">
+<link rel="stylesheet" href="./theme.css?v=34">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -132,7 +132,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
     </ul>
   </details>
 </section>
-<script src="./common.js?v=56"></script>
+<script src="./common.js?v=57"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -428,8 +428,8 @@ const XT={
       return (d.data||[]).filter(x=>/USDT$/.test(x.symbol)).map(x=>[x.symbol.slice(0,-4),+x.lastPr,+x.bidPr,+x.askPr,+x.usdtVolume||+x.quoteVolume,+x.ts||null])}
     catch(e){if(!OD.workerCfg())throw new Error(netMsg(e));return (await wcx('bitget','tk')).tk||[]}},
   kucoin:async()=>(await wcx('kucoin','tk')).tk||[],
-  upbit:async()=>{const d=await OD.fjson('https://api.upbit.com/v1/ticker/all?quote_currencies=KRW'),u=d.find(x=>x.market==='KRW-USDT')?.trade_price;if(!(u>0))throw new Error('테더 원화 가격이 없어요');
-    return d.filter(x=>/^KRW-/.test(x.market)&&x.market!=='KRW-USDT').map(x=>[x.market.slice(4),x.trade_price/u,null,null,x.acc_trade_price_24h/u,+x.trade_timestamp||null])},
+  upbit:async()=>{const M=(await OD.upbitAll(15e3)).m,u=M.USDT?.[0];if(!(u>0))throw new Error('테더 원화 가격이 없어요');
+    return Object.entries(M).filter(([k])=>k!=='USDT').map(([k,x])=>[k,x[0]/u,null,null,x[2]/u,x[3]||null])},
   bithumb:async()=>{const D=(await OD.fjson('https://api.bithumb.com/public/ticker/ALL_KRW')).data||{},u=+D.USDT?.closing_price;if(!(u>0))throw new Error('테더 원화 가격이 없어요');
     return Object.entries(D).filter(([k,v])=>k!=='date'&&k!=='USDT'&&v&&+v.closing_price>0).map(([k,v])=>[k,+v.closing_price/u,null,null,+v.acc_trade_value_24H/u])}};
 /* 입출금 상태: 기호 → [{k 체인 열쇠, n 이름, d 입금, w 출금, a 주소}] (없으면 그 거래소는 확인 못 함) */
@@ -456,7 +456,7 @@ const skipSym=s=>s==='USDT'||s==='USD'||OD.isStable(s)||/\d[LS]$/.test(s);
 /* 투자 유의·주의: 업비트는 market_event(유의 종목과 주의 항목), 빗썸은 market_warning(CAUTION = 거래 유의) */
 const UPC={PRICE_FLUCTUATIONS:'가격 급등락',TRADING_VOLUME_SOARING:'거래량 급증',DEPOSIT_AMOUNT_SOARING:'입금량 급증',GLOBAL_PRICE_DIFFERENCES:'해외 가격 차',CONCENTRATION_OF_SMALL_ACCOUNTS:'소수 계정 집중'};
 const XW={
-  upbit:async()=>{const d=await OD.fjson('https://api.upbit.com/v1/market/all?is_details=true'),m=new Map();
+  upbit:async()=>{await OD.upbitSlot();const d=await OD.fjson('https://api.upbit.com/v1/market/all?is_details=true'),m=new Map();
     for(const x of Array.isArray(d)?d:[]){if(!/^KRW-/.test(x.market||''))continue;const e=x.market_event||{},c=Object.entries(e.caution||{}).filter(([,v])=>v===true).map(([k])=>UPC[k]||k);
       const w=e.warning===true||x.market_warning==='CAUTION';if(w||c.length)m.set(x.market.slice(4),{w,c})}return m},
   bithumb:async()=>{const d=await OD.fjson('https://api.bithumb.com/v1/market/all?isDetails=true'),m=new Map();
@@ -528,7 +528,7 @@ const XBK={
   bitget:async s=>{try{const d=await OD.fjson(`https://api.bitget.com/api/v2/spot/market/orderbook?symbol=${s}USDT&type=step0&limit=100`);if(d.code!=='00000')throw new Error(d.msg||'응답 오류');return bk(d.data?.asks,d.data?.bids)}
     catch(e){if(!OD.workerCfg())throw new Error(netMsg(e));return wbook('bitget',s)}},
   kucoin:s=>wbook('kucoin',s),
-  upbit:async s=>{const d=await OD.fjson(`https://api.upbit.com/v1/orderbook?markets=KRW-USDT,KRW-${s}&count=30`),u=(d.find(x=>x.market==='KRW-USDT')?.orderbook_units||[])[0],t=d.find(x=>x.market==='KRW-'+s);
+  upbit:async s=>{await OD.upbitSlot();const d=await OD.fjson(`https://api.upbit.com/v1/orderbook?markets=KRW-USDT,KRW-${s}&count=30`),u=(d.find(x=>x.market==='KRW-USDT')?.orderbook_units||[])[0],t=d.find(x=>x.market==='KRW-'+s);
     if(!t||!(u?.ask_price>0&&u?.bid_price>0))throw new Error('호가 없음');const U=t.orderbook_units||[];return{...bk(U.map(o=>[o.ask_price,o.ask_size]),U.map(o=>[o.bid_price,o.bid_size])),u:(u.ask_price+u.bid_price)/2}},
   bithumb:async s=>{const [d,v]=await Promise.all([OD.fjson(`https://api.bithumb.com/public/orderbook/${s}_KRW?count=30`),OD.fjson('https://api.bithumb.com/public/orderbook/USDT_KRW?count=1')]);
     const a=+v.data?.asks?.[0]?.price,b=+v.data?.bids?.[0]?.price;if(d.status!=='0000'||!d.data)throw new Error(d.message||'호가 없음');if(!(a>0&&b>0))throw new Error('테더 원화 호가 없음');return{...bk(d.data.asks,d.data.bids),u:(a+b)/2}}};

@@ -65,7 +65,7 @@ table.ov tbody tr{cursor:pointer}
 .tag{font-size:12px;color:var(--mute);font-family:var(--sans)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=33">
+<link rel="stylesheet" href="./theme.css?v=34">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -225,7 +225,7 @@ table.ov tbody tr{cursor:pointer}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=56"></script>
+<script src="./common.js?v=57"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -368,14 +368,14 @@ async function loadCex(sym){const out=[],errs=[],S_=sym.toUpperCase();let fail=0
     OD.workerCfg()?kucoin(S_).then(d=>{for(const c of d.chains||[])out.push({x:'쿠코인',n:c.chainName,id:c.chainId,ch:canon(c.chainId)||canon(c.chainName),d:!!c.isDepositEnabled,w:!!c.isWithdrawEnabled})}).catch(e=>{errs.push('쿠코인 ('+e.message+')');fail++}):(errs.push('쿠코인 (워커를 연결하면 보여요)'),null)]);
   return{rows:out,errs,fail}}
 /* 원화 마켓은 그 거래소의 테더 원화 가격으로 나눠요. 공식 환율로 나누면 김프만큼 비싸 보여서, 실제로는 없는 갭이 생겨요 */
-const upU=()=>OD.memo('usdt-krw-upbit',6e4,async()=>{const u=+(await OD.fjson('https://api.upbit.com/v1/ticker?markets=KRW-USDT'))[0]?.trade_price;if(!(u>0))throw new Error('업비트 테더 가격 없음');return u});
+const upU=async()=>{const u=+(await OD.upbitAny(6e4)).m.USDT?.[0];if(!(u>0))throw new Error('업비트 테더 가격 없음');return u};
 const btU=()=>OD.memo('usdt-krw-bithumb',6e4,async()=>{const d=await OD.fjson('https://api.bithumb.com/public/ticker/USDT_KRW'),u=+d.data?.closing_price;if(d.status!=='0000'||!(u>0))throw new Error('빗썸 테더 가격 없음');return u});
 async function cexPrices(sym){const S_=sym.toUpperCase(),out=[];
   const J=[['게이트',()=>OD.fjson(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${S_}_USDT`).then(d=>{const x=d[0];return{p:+x.last,bid:+x.highest_bid,ask:+x.lowest_ask,vol:+x.quote_volume}})],
     ['바이낸스',()=>OD.fjson(`https://api.binance.com/api/v3/ticker/bookTicker?symbol=${S_}USDT`).then(d=>({p:(+d.bidPrice+ +d.askPrice)/2,bid:+d.bidPrice,ask:+d.askPrice}))],
     ['Bybit',()=>OD.fjson(`https://api.bybit.com/v5/market/tickers?category=spot&symbol=${S_}USDT`).then(d=>{const x=d.result?.list?.[0];if(!x)throw 0;return{p:+x.lastPrice,bid:+x.bid1Price,ask:+x.ask1Price,vol:+x.turnover24h}})],
     ['OKX',()=>OD.fjson(`https://www.okx.com/api/v5/market/ticker?instId=${S_}-USDT`).then(d=>{const x=d.data?.[0];if(!x)throw 0;return{p:+x.last,bid:+x.bidPx,ask:+x.askPx,vol:+x.volCcy24h*+x.last}})],
-    ['업비트',()=>Promise.all([OD.fjson(`https://api.upbit.com/v1/ticker?markets=KRW-${S_}`),upU()]).then(([d,u])=>{const x=d[0];if(!x)throw 0;return{p:x.trade_price/u,krw:x.trade_price,vol:x.acc_trade_price_24h/u}})],
+    ['업비트',()=>Promise.all([OD.upbitAny(6e4),upU()]).then(([o,u])=>{const x=o.m[S_];if(!x)throw 0;return{p:x[0]/u,krw:x[0],vol:x[2]/u}})],
     ['빗썸',()=>Promise.all([OD.fjson(`https://api.bithumb.com/public/ticker/${S_}_KRW`),btU()]).then(([d,u])=>{if(d.status!=='0000')throw 0;return{p:+d.data.closing_price/u,krw:+d.data.closing_price,vol:+d.data.acc_trade_value_24H/u}})]];
   if(OD.workerCfg())J.push(['쿠코인',()=>kucoin(S_).then(d=>{if(!(+d.price>0))throw 0;return{p:+d.price,bid:+d.bid||null,ask:+d.ask||null,vol:+d.vol||null}})]);
   await Promise.all(J.map(async([x,f])=>{try{const v=await f();if(v&&v.p>0)out.push({x,...v,bid:v.bid>0?v.bid:v.p,ask:v.ask>0?v.ask:v.p})}catch(e){}}));
@@ -434,7 +434,7 @@ function chart(id,kind){if(CHS[id])return CHS[id];const box=$('#'+id),L=Lightwei
   const c=L.createChart(box.querySelector('.cv'),{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:cvar('--mute'),fontFamily:'JetBrains Mono, monospace',fontSize:11},
     grid:{vertLines:{visible:false},horzLines:{color:cvar('--line')}},rightPriceScale:{borderColor:cvar('--line'),mode:kind==='ratio'?1:0,scaleMargins:{top:.14,bottom:.08}},
     timeScale:{borderColor:cvar('--line'),timeVisible:true,secondsVisible:false,tickMarkFormatter:(t,ty)=>{const d=new Date(t*1000);return ty<3?`${d.getMonth()+1}/${d.getDate()}`:hm(t*1000)}},
-    localization:{locale:'ko-KR',timeFormatter:t=>dt(t*1000),priceFormatter:kind==='ratio'?rxs:(v=>(v*100).toFixed(1)+'%')},crosshair:{mode:0},handleScale:{axisPressedMouseMove:{time:true,price:false}}});
+    localization:{locale:'ko-KR',timeFormatter:t=>dt(t*1000),priceFormatter:kind==='ratio'?rxs:(v=>(v*100).toFixed(1)+'%')},crosshair:{mode:0},...OD.CHART_NAV,handleScale:{...OD.CHART_NAV.handleScale,axisPressedMouseMove:{time:true,price:false}}});OD.chartNav(c,box.querySelector('.cv'));
   const o={c,kind,box,ser:[],ref:null,rows:new Map()};
   c.subscribeCrosshairMove(p=>{const rd=box.querySelector('.rd');if(!p||!p.time){rd.textContent='';return}rd.textContent='';const s=document.createElement('b');s.textContent=dt(p.time*1000);rd.append(s);
     for(const x of o.ser){const d=p.seriesData.get(x.s);if(d&&d.value!=null)rd.append(document.createTextNode(` · ${x.n} ${kind==='ratio'?rxs(d.value):(d.value*100).toFixed(1)+'%'}`))}
