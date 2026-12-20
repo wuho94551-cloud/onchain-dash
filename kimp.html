@@ -74,7 +74,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px}.arow label{width:100%}.hide-sm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=33">
+<link rel="stylesheet" href="./theme.css?v=34">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -147,7 +147,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="./common.js?v=56"></script>
+<script src="./common.js?v=57"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -166,8 +166,10 @@ const REFS=[['binance','바이낸스'],['bybit','Bybit'],['okx','OKX'],['gate','
 async function loadFX(){try{const d=await j('https://open.er-api.com/v6/latest/USD');FX=d.rates.KRW;FXT=d.time_last_update_unix*1000}catch(e){}}
 /* 한글 이름은 하루 동안 저장해 두고 재사용 (업비트 초당 요청 제한을 덜 쓰려고) */
 async function loadNames(){try{const c=JSON.parse(localStorage.getItem('kimp-names')||'null');if(c&&Date.now()-c.t<864e5){Object.assign(names,c.n);return}
-  const d=await j('https://api.upbit.com/v1/market/all');for(const m of d)if(m.market.startsWith('KRW-'))names[m.market.slice(4)]=m.korean_name;localStorage.setItem('kimp-names',JSON.stringify({t:Date.now(),n:names}));await new Promise(r=>setTimeout(r,400))}catch(e){}}
-async function loadUpbit(){const d=await j('https://api.upbit.com/v1/ticker/all?quote_currencies=KRW');up={};for(const t of d)up[t.market.slice(4)]={p:t.trade_price,c:t.signed_change_rate*100,v:t.acc_trade_price_24h}}
+  await OD.upbitSlot();const d=await j('https://api.upbit.com/v1/market/all');for(const m of d)if(m.market.startsWith('KRW-'))names[m.market.slice(4)]=m.korean_name;localStorage.setItem('kimp-names',JSON.stringify({t:Date.now(),n:names}));await new Promise(r=>setTimeout(r,400))}catch(e){}}
+/* 업비트 시세는 사이트 공용 창구(OD.upbitAll)로 받아요: 업비트가 브라우저 요청을 10초에 1번만 받아서 화면·탭끼리 나눠 써요 */
+async function loadUpbit(){const o=await OD.upbitAll(9e3);if(o.t===upT)return;upT=o.t;up={};for(const [k,v] of Object.entries(o.m))up[k]={p:v[0],c:v[1],v:v[2]}}
+let upT=0;
 async function loadBithumb(){try{const d=await j('https://api.bithumb.com/public/ticker/ALL_KRW');bt={};for(const [k,v] of Object.entries(d.data||{}))if(v&&v.closing_price)bt[k]={p:Number(v.closing_price),v:Number(v.acc_trade_value_24H)}}catch(e){}}
 async function loadRef(){
   ref={};
@@ -194,7 +196,7 @@ function render(){
   const f=rs.filter(r=>(!q||r.s.includes(q)||r.n.includes(q))&&Math.abs(r.kimp)>=KMIN);
   f.sort((a,b)=>{const x=a[sortK],y=b[sortK];if(sortK==='s')return sortD*String(x).localeCompare(String(y));return sortD*((x??-1e18)-(y??-1e18))});
   const mx=Math.max(1,...f.map(r=>Math.abs(r.kimp)));
-  $('#rows').innerHTML=f.length?f.map(r=>`<tr class="${Math.abs(r.kimp)>=5?'hot':''} ${locked(r.s)?'lock':''}"><td class="l nm">${OD.coinIcon(r.s,20)} <b>${esc(r.s)}</b><small>${esc(r.n)}</small></td><td>${krw(r.up)}</td><td class="hide-sm">${krw(r.g)}</td><td>${kp(r.kimp)}<span class="kbar" style="width:${(Math.abs(r.kimp)/mx*40).toFixed(0)}px;background:${r.kimp>=0?'var(--long)':'var(--blue)'}"></span></td><td>${kp(r.bk)}</td><td class="ws">${wcell(r.s)}</td><td class="hide-sm">${kp(r.c)}</td><td>${won(r.v)}</td></tr>`).join(''):'<tr><td colspan="8" class="l nm">조건에 맞는 코인이 없어요.</td></tr>';
+  $('#rows').innerHTML=f.length?f.map(r=>`<tr class="${Math.abs(r.kimp)>=5?'hot':''} ${locked(r.s)?'lock':''}"><td class="l nm">${OD.coinIcon(r.s,20)} <b>${esc(r.s)}</b><small>${esc(r.n)}</small></td><td>${krw(r.up)}</td><td class="hide-sm">${krw(r.g)}</td><td>${kp(r.kimp)}<span class="kbar" style="width:${(Math.abs(r.kimp)/mx*40).toFixed(0)}px;background:${r.kimp>=0?'var(--long)':'var(--blue)'}"></span></td><td>${kp(r.bk)}</td><td class="ws">${wcell(r.s)}</td><td class="hide-sm">${kp(r.c)}</td><td>${won(r.v)}</td></tr>`).join(''):`<tr><td colspan="8" class="l nm">${rs.length?'조건에 맞는 코인이 없어요.':'시세 받는 중… (업비트는 10초에 한 번 받아요)'}</td></tr>`;
   // summary
   const btc=rs.find(r=>r.s==='BTC'),eth=rs.find(r=>r.s==='ETH');
   const tk=up.USDT&&FX?(up.USDT.p/FX-1)*100:null;
@@ -283,15 +285,15 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();A={th:Number(
 
 /* loop */
 /* 업비트가 요청을 막아도(429) 마지막 값은 그대로 두고, 빗썸·해외 가격은 계속 갱신 */
-let wait=8000,lastOk=0,upOk=0,fails=0;
+let wait=10000,lastOk=0,upOk=0,fails=0;
 const hms=t=>{const d=new Date(t);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
-function stat(note){$('#stat').textContent=`업비트·빗썸 vs ${REFS.find(r=>r[0]===REF)[1]} 현물 · ${lastOk?hm(lastOk)+' 갱신':'불러오는 중'} · 8초마다 자동 갱신`+(note?' · '+note:'')}
+function stat(note){$('#stat').textContent=`업비트·빗썸 vs ${REFS.find(r=>r[0]===REF)[1]} 현물 · ${lastOk?hm(lastOk)+' 갱신':'불러오는 중'} · 10초마다 자동 갱신 (업비트가 브라우저 요청을 10초에 1번만 받아요)`+(note?' · '+note:'')}
 async function tick(){
   const [u,b,r]=await Promise.allSettled([loadUpbit(),loadBithumb(),loadRef()]);
   if(u.status==='fulfilled'){upOk=Date.now();fails=0}else fails++;
   if(r.status==='fulfilled'&&upOk){lastOk=Date.now();render()}
   const lim=u.status==='rejected'&&u.reason?.message==='429';
-  wait=lim?Math.min(60000,(upOk?8000:1500)*2**Math.min(fails-1,3)):u.status==='rejected'?10000:8000;
+  wait=lim?Math.min(60000,10000*2**Math.min(fails-1,2)):u.status==='rejected'?15000:10000;
   if(u.status==='rejected')stat(upOk?`업비트 값은 ${hms(upOk)} 기준 (${lim?'요청 제한으로 잠시 대기':'불러오기 실패'})`:(lim?'업비트 시세 받는 중…':'업비트 불러오기 실패: '+u.reason?.message));
   else stat(r.status==='rejected'?'해외 가격 불러오기 실패':'');
   setTimeout(tick,wait);
