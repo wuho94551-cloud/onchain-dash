@@ -12,8 +12,11 @@ async function j(u, n = 0) { const r = await fetch(u, { headers: UA });
   if (r.status === 429 && n < 2) { await new Promise(f => setTimeout(f, 1500 * (n + 1))); return j(u, n + 1); } /* 업비트 초당 제한: 잠깐 쉬고 다시 */ if (!r.ok) throw new Error(u.split('?')[0] + ' HTTP ' + r.status); return r.json(); }
 const fmt = n => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : a >= 1 ? n.toFixed(2) : n.toPrecision(4); };
 
+/* CONFIG는 Text(JSON 문자열)로 넣지만 JSON 종류로 넣어도 읽어요. 형식이 틀리면 _bad에 이유를 남김 */
+function cfgOf(env) { try { return env.CONFIG && typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); } catch (e) { return { _bad: e.message }; } }
 async function tg(env, cfg, text) {
-  if (!env.TG_TOKEN || !cfg.chat) throw new Error('TG_TOKEN 또는 chat id 없음');
+  if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
+  if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
   const r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ chat_id: cfg.chat, text, disable_web_page_preview: true })
@@ -265,8 +268,10 @@ const GT = { dep: '0xf5dd9317b9e63ac316ce44acc85f670b54b339cfa3e9076e1dd55065b92
 /* 거래소마다 다른 체인 이름 → 같은 체인 (게이트 TON·GRAM, 쿠코인 ton·ton2처럼 한 체인이 두 이름으로 나오기도 함) */
 const GCANON = [['bsc', /^(bsc|bep20|bep-20|bnb ?smart ?chain|binance ?smart ?chain)$/i], ['ton', /^(ton\d?|gram|the ?open ?network|toncoin)$/i], ['ethereum', /^(eth|erc20|erc-20|ethereum)$/i],
   ['arbitrum', /^(arb|arbevm|arbitrum|arbitrum ?one|arbi)$/i], ['base', /^(base|baseevm)$/i], ['optimism', /^(op|opeth|optimism)$/i], ['polygon', /^(matic|polygon|polygon ?pos|pol)$/i],
-  ['solana', /^(sol|solana|spl)$/i], ['tron', /^(trx|trc20|trc-20|tron)$/i], ['avalanche', /^(avax|avax_c|avaxc|avax ?c-chain|avalanche( ?c-chain)?)$/i]];
-const GCN = { bsc: 'BSC', ton: 'TON', ethereum: 'ETH', arbitrum: 'Arbitrum', base: 'Base', optimism: 'Optimism', polygon: 'Polygon', solana: 'Solana', tron: 'Tron', avalanche: 'Avalanche' };
+  ['solana', /^(sol|solana|spl)$/i], ['tron', /^(trx|trc20|trc-20|tron)$/i], ['avalanche', /^(avax|avax_c|avaxc|avax ?c-chain|avalanche( ?c-chain)?)$/i],
+  ['zksync', /^(zksera|zksync|zksync ?era|zksyncera)$/i], ['linea', /^(linea|lineaeth)$/i], ['blast', /^(blast|blasteth)$/i], ['mantle', /^(mantle|mnt)$/i], ['scroll', /^(scroll|scrolleth)$/i], ['berachain', /^(bera|berachain)$/i], ['sonic', /^sonic$/i]];
+const GCN = { bsc: 'BSC', ton: 'TON', ethereum: 'ETH', arbitrum: 'Arbitrum', base: 'Base', optimism: 'Optimism', polygon: 'Polygon', solana: 'Solana', tron: 'Tron', avalanche: 'Avalanche',
+  zksync: 'zkSync', linea: 'Linea', blast: 'Blast', mantle: 'Mantle', scroll: 'Scroll', berachain: 'Berachain', sonic: 'Sonic' };
 const gcanon = s => { s = String(s || '').trim(); for (const [k, re] of GCANON) if (re.test(s)) return k; return null; };
 /* DexScreener: 체인마다 주소를 모아 한 번에 (30개까지). 토큰마다 유동성이 가장 큰 풀 */
 async function gdexAll(L) { const by = {}, P = {}, E = {};
@@ -369,29 +374,109 @@ async function checkGap(env, cfg, out, errs) {
   if (dirty && !env.DRY) await env.STATE.put('gapst', JSON.stringify(ST));
 }
 
-/* ---- 거래소 중계 /cx (지금은 쿠코인만): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
+/* ---- 막힌 거래소 갭이 열리면 알림 (2026-12-17): 사이트 '갭 찾기 → 거래소끼리'에서 "열리면 알림"으로 /cxw 에 올린 목록(앞의 6개).
+   무료 플랜은 실행당 바깥 요청이 50개라, 체인 갭이 쉬는 홀수 분에만 두 개씩 돌아가며 봐요 (실행당 바깥 요청 많아야 10개).
+   키 없이 보이는 입출금 상태(게이트·빗썸·비트겟·쿠코인)로 사이트와 같은 방식으로 길을 판단하고(싼 곳 출금 + 비싼 곳 입금이 같은 체인),
+   막혔던 길이 열리면 그때 가격 차와 함께, 다시 막히면 한 번 더 알려요. 상태를 못 읽은 회차는 건너뛰어요(잘못된 "열림" 방지).
+   KV는 상태가 바뀔 때만 써요 ---- */
+const XNM = { binance: '바이낸스', okx: 'OKX', bybit: 'Bybit', gate: '게이트', bitget: '비트겟', kucoin: '쿠코인', upbit: '업비트', bithumb: '빗썸' };
+const BGX = 'https://api.bitget.com/api/v2/spot', KCX = 'https://api.kucoin.com/api';
+/* 체인 열쇠: 아는 체인은 gcanon, 코인 자기 체인은 native, 나머지는 소문자 이름 (사이트의 ckey와 같아요) */
+const xkey = (n, sym) => { const c = gcanon(n); if (c) return c; const s = String(n || '').toLowerCase().replace(/[^a-z0-9]/g, ''), b = String(sym || '').toLowerCase();
+  return !s || s === b || s === b + 'chain' || s === b + 'mainnet' || s === b + 'network' ? 'native' : s; };
+const xtru = v => v === true || v === 'true' || v === 1 || v === '1';
+/* 체인별 [{k, n, d 입금, w 출금}]. 키가 있어야 보이는 곳(바이낸스·OKX·Bybit·업비트)은 null */
+async function xStatus(x, s) {
+  if (x === 'gate') { const r = await fetch(`https://api.gateio.ws/api/v4/spot/currencies/${s}`, { headers: UA }); if (r.status === 400 || r.status === 404) return []; if (!r.ok) throw new Error('게이트 HTTP ' + r.status);
+    const d = await r.json(); return (d.chains || []).map(c => ({ k: xkey(c.name, s), n: c.name, d: !c.deposit_disabled, w: !c.withdraw_disabled })); }
+  if (x === 'bithumb') { const d = await j(`https://api.bithumb.com/public/assetsstatus/multichain/${s}`); if (d.status && d.status !== '0000') return [];
+    return [].concat(d.data || []).map(c => ({ k: xkey(c.net_type, s), n: c.net_type, d: c.deposit_status == 1, w: c.withdrawal_status == 1 })); }
+  if (x === 'kucoin') { const d = await j(`${KCX}/v3/currencies/${s}`); if (d.code !== '200000') return [];
+    return (d.data?.chains || []).map(c => ({ k: gcanon(c.chainId) || xkey(c.chainName, s), n: c.chainName, d: !!c.isDepositEnabled, w: !!c.isWithdrawEnabled })); }
+  if (x === 'bitget') { const d = await j(`${BGX}/public/coins?coin=${s}`); if (d.code !== '00000') throw new Error('비트겟 ' + (d.msg || '응답 오류'));
+    const c = (d.data || []).find(y => String(y.coin).toUpperCase() === s); return (c?.chains || []).map(h => ({ k: xkey(h.chain, s), n: h.chain, d: xtru(h.rechargeable), w: xtru(h.withdrawable) })); }
+  return null; }
+/* 살 값(싼 곳 매도 호가)과 팔 값(비싼 곳 매수 호가). 업비트·빗썸은 최근 체결가를 그 거래소의 테더 원화 가격으로 나눠요 */
+async function xPrice(x, s) { const bk = (b, a) => ({ buy: a > 0 ? a : null, sell: b > 0 ? b : null });
+  if (x === 'binance') { const d = await j(`https://data-api.binance.vision/api/v3/ticker/bookTicker?symbol=${s}USDT`); return bk(+d.bidPrice, +d.askPrice); }
+  if (x === 'okx') { const t = (await j(`https://www.okx.com/api/v5/market/ticker?instId=${s}-USDT`)).data?.[0]; if (!t) throw new Error('OKX 마켓 없음'); return bk(+t.bidPx, +t.askPx); }
+  if (x === 'bybit') { const t = (await j(`https://api.bybit.com/v5/market/tickers?category=spot&symbol=${s}USDT`)).result?.list?.[0]; if (!t) throw new Error('Bybit 마켓 없음'); return bk(+t.bid1Price, +t.ask1Price); }
+  if (x === 'gate') { const t = (await j(`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${s}_USDT`))[0]; if (!t) throw new Error('게이트 마켓 없음'); return bk(+t.highest_bid, +t.lowest_ask); }
+  if (x === 'bitget') { const t = (await j(`${BGX}/market/tickers?symbol=${s}USDT`)).data?.[0]; if (!t) throw new Error('비트겟 마켓 없음'); return bk(+t.bidPr, +t.askPr); }
+  if (x === 'kucoin') { const t = (await j(`${KCX}/v1/market/orderbook/level1?symbol=${s}-USDT`)).data; if (!t) throw new Error('쿠코인 마켓 없음'); return bk(+t.bestBid, +t.bestAsk); }
+  if (x === 'upbit') { const d = await j(`https://api.upbit.com/v1/ticker?markets=KRW-USDT,KRW-${s}`), u = d.find(y => y.market === 'KRW-USDT')?.trade_price, t = d.find(y => y.market === 'KRW-' + s);
+    if (!(u > 0) || !t) throw new Error('업비트 마켓 없음'); const p = t.trade_price / u; return { buy: p, sell: p, last: 1 }; }
+  if (x === 'bithumb') { const [a, b] = await Promise.all([j(`https://api.bithumb.com/public/ticker/${s}_KRW`), j('https://api.bithumb.com/public/ticker/USDT_KRW')]), v = +a.data?.closing_price, u = +b.data?.closing_price;
+    if (!(u > 0) || !(v > 0)) throw new Error('빗썸 마켓 없음'); const p = v / u; return { buy: p, sell: p, last: 1 }; }
+  throw new Error('모르는 거래소 ' + x); }
+/* 길: open(같은 체인으로 출금·입금 다 열림) · half(한쪽만 보이는데 그쪽은 열림) · shut(보이는 쪽이 막힘) · unk */
+function xRoute(it, sc, sx) { const lab = c => GCN[c.k] || (c.k === 'native' ? it.s + ' 체인' : c.n);
+  if (!sc && !sx) return { st: 'unk' };
+  if (sc && sx) { const on = []; for (const a of sc) { if (!a.w) continue; if (sx.some(y => y.k === a.k && y.d)) on.push(lab(a)); }
+    return on.length ? { st: 'open', on: [...new Set(on)] } : { st: 'shut' }; }
+  if (sc) { const w = sc.filter(c => c.w); return w.length ? { st: 'half', on: [...new Set(w.map(lab))], side: XNM[it.c] + ' 출금', other: XNM[it.x] + ' 입금' } : { st: 'shut' }; }
+  const d = sx.filter(c => c.d); return d.length ? { st: 'half', on: [...new Set(d.map(lab))], side: XNM[it.x] + ' 입금', other: XNM[it.c] + ' 출금' } : { st: 'shut' }; }
+const xp = v => v >= 1 ? v.toFixed(4) : v >= 1e-4 ? v.toPrecision(4) : v.toFixed(12).replace(/0+$/, '');
+async function checkCxw(env, cfg, out, errs) {
+  if (!env.STATE || cfg.cxw === false) return; const now = Date.now(), min = Math.floor(now / 60e3); if (!env.FORCE_CXW && min % 2 === 0) return;
+  const L = JSON.parse(await env.STATE.get('cxw') || '[]').filter(it => it && it.id && it.s && XNM[it.c] && XNM[it.x]).slice(0, 6); if (!L.length) return;
+  const ST = JSON.parse(await env.STATE.get('cxwst') || '{}'); let dirty = false;
+  for (const k of Object.keys(ST)) if (!L.find(it => it.id === k)) { delete ST[k]; dirty = true; } // 목록에서 빠진 것
+  const N = Math.max(1, Math.min(6, +cfg.cxwN || 2)), chunks = Math.ceil(L.length / N), ci = Math.floor(min / 2) % chunks, part = env.FORCE_CXW ? L : L.slice(ci * N, ci * N + N);
+  const SC = new Map(), PC = new Map(), once_ = (M, k, f) => { if (!M.has(k)) M.set(k, f().then(v => ({ v }), e => ({ e: e.message }))); return M.get(k); };
+  for (const it of part) { try {
+    const s = String(it.s).toUpperCase(), [a, b] = await Promise.all([once_(SC, it.c + '|' + s, () => xStatus(it.c, s)), once_(SC, it.x + '|' + s, () => xStatus(it.x, s))]);
+    if (a.e || b.e) { errs.push(`cxw ${s} 상태 ${a.e || b.e}`); continue; } // 못 읽은 회차는 건너뜀
+    const r = xRoute(it, a.v, b.v), o = ST[it.id], prev = o ? o.st : it.st0 === 'shut' ? 'shut' : null;
+    if (prev && prev !== r.st) {
+      const [pc, px] = await Promise.all([once_(PC, it.c + '|' + s, () => xPrice(it.c, s)), once_(PC, it.x + '|' + s, () => xPrice(it.x, s))]);
+      const C = XNM[it.c], X = XNM[it.x], g = pc.v?.buy > 0 && px.v?.sell > 0 ? (px.v.sell / pc.v.buy - 1) * 100 : null;
+      const gt = g == null ? '지금 가격 차는 못 읽었어요' : `지금 가격 차 ${g >= 0 ? '+' : ''}${g.toFixed(1)}% (${C} $${xp(pc.v.buy)} → ${X} $${xp(px.v.sell)}${pc.v.last || px.v.last ? ', 원화 마켓은 최근 체결가' : ''})`;
+      if (r.st === 'open') out.push(`🔓 ${s} ${C}→${X} 길이 열렸어요 (${r.on.join('·')}) · ${gt}`);
+      else if (r.st === 'half' && prev === 'shut') out.push(`🔓 ${s} ${r.side}이 열렸어요 (${r.on.join('·')}) · ${r.other}은 키 없이 못 봐요 · ${gt}`);
+      else if (r.st === 'shut') out.push(`🔒 ${s} ${C}→${X} 길이 다시 막혔어요 · ${gt}`); }
+    if (prev !== r.st) { ST[it.id] = { st: r.st, t: now }; dirty = true; }
+  } catch (e) { errs.push('cxw ' + it.s + ' ' + e.message); } }
+  if (dirty && !env.DRY) await env.STATE.put('cxwst', JSON.stringify(ST));
+}
+
+/* ---- 거래소 중계 /cx (쿠코인·비트겟): 브라우저에서 CORS로 막힌 공개 API를 대신 읽어 줌. SITE_KEY 필요 ---- */
 const KC = 'https://api.kucoin.com/api';
 const kj = u => fetch(u, { headers: UA }).then(r => r.json()).catch(() => null);
 async function kcOne(sym) { const [c, t] = await Promise.all([kj(`${KC}/v3/currencies/${sym}`), kj(`${KC}/v1/market/orderbook/level1?symbol=${sym}-USDT`)]);
   if (!c) throw new Error('쿠코인 응답 없음'); const ch = c.code === '200000' ? c.data?.chains || [] : [];
   return { listed: ch.length > 0, chains: ch.map(h => ({ chainName: h.chainName, chainId: h.chainId, isDepositEnabled: !!h.isDepositEnabled, isWithdrawEnabled: !!h.isWithdrawEnabled, contractAddress: h.contractAddress || '' })),
     price: t?.data?.price ?? null, bid: t?.data?.bestBid ?? null, ask: t?.data?.bestAsk ?? null }; }
+/* 6번째 = 출금 수수료(코인 개수, 쿠코인은 최소 수수료), 7번째 = 출금량에 붙는 비율 (사이트 '갭 찾기' 실제 호가 계산용, 2026-12-17) */
+const fee = v => v == null || v === '' || !isFinite(+v) || +v < 0 ? null : +v;
 async function kcAll() { const c = await kj(`${KC}/v3/currencies`); if (!c || c.code !== '200000') throw new Error('쿠코인 목록 응답 없음');
-  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.currency, x.chains.map(h => [h.chainName, h.chainId, h.isDepositEnabled ? 1 : 0, h.isWithdrawEnabled ? 1 : 0, h.contractAddress || ''])]) }; }
+  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.currency, x.chains.map(h => [h.chainName, h.chainId, h.isDepositEnabled ? 1 : 0, h.isWithdrawEnabled ? 1 : 0, h.contractAddress || '', fee(h.withdrawalMinFee ?? h.withdrawMinFee), fee(h.withdrawFeeRate)])]) }; }
+const BG = 'https://api.bitget.com/api/v2/spot';
+const tru = v => v === true || v === 'true' ? 1 : 0;
+async function bgAll() { const c = await kj(`${BG}/public/coins`); if (!c || c.code !== '00000') throw new Error('비트겟 목록 응답 없음');
+  return { t: Date.now(), all: (c.data || []).filter(x => (x.chains || []).length).map(x => [x.coin, x.chains.map(h => [h.chain, h.chain, tru(h.rechargeable), tru(h.withdrawable), h.contractAddress || '', fee(h.withdrawFee), fee(h.extraWithdrawFee)])]) }; }
+async function bgTickers() { const c = await kj(`${BG}/market/tickers`); if (!c || c.code !== '00000') throw new Error('비트겟 시세 응답 없음');
+  return { t: Date.now(), tk: (c.data || []).filter(x => /USDT$/.test(x.symbol || '') && +x.lastPr > 0).map(x => [x.symbol.slice(0, -4), +x.lastPr, +x.bidPr || null, +x.askPr || null, +x.usdtVolume || +x.quoteVolume || 0]) }; }
+/* 호가창 (위에서 100단계): { t, a 매도 [[가격, 수량]], b 매수 } */
+const bookOf = d => ({ a: (d.asks || []).map(r => [+r[0], +r[1]]), b: (d.bids || []).map(r => [+r[0], +r[1]]) });
+async function kcBook(sym) { const c = await kj(`${KC}/v1/market/orderbook/level2_100?symbol=${sym}-USDT`); if (!c || c.code !== '200000' || !c.data) throw new Error('쿠코인 호가 응답 없음 ' + (c?.msg || ''));
+  return { t: +c.data.time || Date.now(), ...bookOf(c.data) }; }
+async function bgBook(sym) { const c = await kj(`${BG}/market/orderbook?symbol=${sym}USDT&type=step0&limit=100`); if (!c || c.code !== '00000' || !c.data) throw new Error('비트겟 호가 응답 없음 ' + (c?.msg || ''));
+  return { t: +c.data.ts || Date.now(), ...bookOf(c.data) }; }
 async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); if (!c || c.code !== '200000') throw new Error('쿠코인 시세 응답 없음');
   return { t: c.data?.time || Date.now(), tk: (c.data?.ticker || []).filter(x => x.symbol?.endsWith('-USDT') && +x.last > 0).map(x => [x.symbol.slice(0, -5), +x.last, +x.buy || null, +x.sell || null, +x.volValue || 0]) }; }
 
 /* ---- 투매 반등 (2026-12-14): 과매도 반등 페이지·트레이딩뷰 '몽타 올인원 v3.1'과 같은 규칙으로, 사이트를 닫아도 A·A+를 텔레그램으로 알림.
    · 평소: 15분봉이 마감되는 분(매시 0·15·30·45분)에 비트코인 봉 2개만 받아 시장 투매(24시간 −7% 이하 또는 마감 4시간 RSI 25 이하)를 확인
    · 투매 중(최근 2시간 안에 한 번이라도 켜짐):
-     ① 4시간봉이 바뀌면 마감 뒤 5분부터 거래대금 상위 120종목의 4시간봉을 25개씩 나눠 받아, 4시간 RSI 35 이하·7일 −25% 이하인 후보를 KV에 적음
-     ② 15분봉 마감 뒤 0~4분에 후보의 15분봉을 25개씩(4시간봉이 함께 마감된 봉이면 12개씩, 4시간봉도 같이) 받아 신호를 확인
+     ① 4시간봉이 바뀌면 마감 뒤 5분부터 거래대금 상위 120종목의 4시간봉을 20개씩 나눠 받아, 4시간 RSI 35 이하·7일 −25% 이하인 후보를 KV에 적음
+     ② 15분봉 마감 뒤 0~4분에 후보의 15분봉을 20개씩(4시간봉이 함께 마감된 봉이면 10개씩, 4시간봉도 같이) 받아 신호를 확인 (한 봉에 후보 100개, 4시간 마감 봉은 50개까지. 지갑을 많이 감시하면 한 분에 받는 수가 줄어듦)
         A = 시장 투매 2시간 이상 + 4시간 RSI 30 이하 + 7일 −30% 이하 + 양봉·직전 봉 고가 돌파·직전 봉 RSI 30 이하 + 몸통 ATR 이상 + 저점 직후(최근 48봉 최저가가 0~1봉 전)
         A+ = A 가운데 마감 4시간봉 RSI가 그 전 4시간봉보다 3 이상 떨어진 경우. B(초입·약한 캔들·늦은 신호)는 알리지 않음
-   · 무료 플랜은 한 번 실행에 요청 50개까지라, 투매 확인에 요청을 10개 넘게 쓴 분에는 급등 준비·시장 훑기를 한 번 쉼
+   · 무료 플랜은 한 번 실행에 요청 50개까지라, 투매 확인은 한 분에 22개를 넘지 않게 나누고, 10개 넘게 쓴 분에는 급등 준비·시장 훑기를 한 번 쉼 (체인 갭·거래소 길 감시·텔레그램 보내기 몫을 남김)
    · KV 쓰기는 투매가 켜지고 꺼질 때, 후보를 적을 때(4시간에 4번), 알림을 보낼 때만. CONFIG에 flush:false면 끔
    · 거래대금 순위는 사이트처럼 코인 무기한 선물끼리만 매김 (금·은·주식·지수 선물은 뺌. 거래소 정보는 하루 한 번 받아 KV flcoin에 적어 둠) ---- */
-const FL = { GRET: -7, GRSI: 25, GMIN: 8, FR4: 30, FD7: -30, SL: 2, TP: 6, FRESH: 1, LOWN: 48, FAST: 3, TOP: 120, NR4: 35, ND7: -25, CE: 25, CT: 25, CT2: 12 };
+const FL = { GRET: -7, GRSI: 25, GMIN: 8, FR4: 30, FD7: -30, SL: 2, TP: 6, FRESH: 1, LOWN: 48, FAST: 3, TOP: 120, NR4: 35, ND7: -25, CE: 20 };
 const FAPI = 'https://fapi.binance.com', M15 = 9e5, H4MS = 144e5;
 /* 트레이딩뷰 ta.rsi / ta.atr 와 같은 방식(첫 값은 단순 평균, 이후 와일더 평활) — 사이트 과매도 반등 페이지와 같은 코드 */
 function wrsi(c, n = 14) { const r = new Array(c.length).fill(NaN); let g = 0, l = 0; for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], G = d > 0 ? d : 0, L = d < 0 ? -d : 0;
@@ -431,6 +516,8 @@ async function checkFlush(env, cfg, out, errs) {
   const now = Date.now(), min = Math.floor(now / 60e3), m15 = env.DRY ? 0 : min % 15, b4 = Math.floor(now / H4MS) * H4MS, all = env.SLICE === 'all';
   let st = {}; try { st = JSON.parse(await env.STATE.get('flush') || '{}') } catch (e) {}
   let req = 0, dirty = false, G = null; const res = { req: 0 };
+  /* 한 분에 받을 코인 수: 실행당 요청 50개에서 다른 확인(지갑 주소·체인마다 1개, 김프 3개, 시세·알림선·체인 갭·거래소 길·텔레그램)이 쓸 몫을 남김. 보통 20개, 지갑을 많이 보면 줄어듦 (최소 8개) */
+  const bud = Math.max(8, Math.min(FL.CE, 32 - (cfg.wallets || []).length - (cfg.kimp > 0 ? 3 : 0)));
   const gate = async () => { if (!G) { G = await flushGate(now); req += 2 } return G };
   if (m15 === 0 || (st.on && m15 <= 4)) { await gate();
     if (G.recent !== !!st.on) { st.on = G.recent; dirty = true; if (!G.recent) st.e = null }
@@ -439,20 +526,20 @@ async function checkFlush(env, cfg, out, errs) {
       logEv({ k: 'gate-on', b: 'BTC', s: 'BTCUSDT', r24: r2(G.r24), r4: r2(G.r4) }); } }
   res.gate = G ? { on: G.on, recent: G.recent, age: G.age, r24: r2(G.r24), r4: r2(G.r4) } : { on: !!st.on, cached: true };
   if (!st.on) { if (dirty && !env.DRY) await env.STATE.put('flush', JSON.stringify(st)); res.req = req; return res; }
-  /* ① 후보 목록: 4시간봉이 바뀌었으면 처음부터 다시 (15분봉 마감 뒤 5~14분에 25개씩, 미리보기는 한 번에 전부) */
+  /* ① 후보 목록: 4시간봉이 바뀌었으면 처음부터 다시 (15분봉 마감 뒤 5~14분에 20개씩, 미리보기는 한 번에 전부) */
   const E = st.e && st.e.b4 === b4 ? st.e : null, fresh = !!(E && E.i >= E.top.length);
   if ((m15 >= 5 || all) && !fresh) {
     const e = E || { b4, top: null, i: 0, near: [] };
     if (!e.top) { const fc = await flushCoins(env, now), coin = fc.set, TK = await j(`${FAPI}/fapi/v1/ticker/24hr`); req += fc.req + 1;
       e.top = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && (!coin || coin.has(x.symbol)) && !/^(BTCDOM|DEFI|FOOTBALL|BLUEBIRD)USDT$/.test(x.symbol) && now - x.closeTime < 6 * 36e5 && !STABLE_RE.test(x.symbol.replace(/USDT$/, '')) && !(+x.lastPrice > .98 && +x.lastPrice < 1.02 && +x.lowPrice > 0 && (+x.highPrice - +x.lowPrice) / +x.lowPrice < .01))
         .sort((a, b) => +b.quoteVolume - +a.quoteVolume).slice(0, FL.TOP).map(x => x.symbol); }
-    const part = all ? e.top.slice(e.i) : e.top.slice(e.i, e.i + FL.CE);
+    const part = all ? e.top.slice(e.i) : e.top.slice(e.i, e.i + bud);
     const got = await Promise.all(part.map(s => flushH4(s, now).then(v => v && { s, ...v }).catch(() => null))); req += part.length; e.i += part.length;
     for (const v of got) if (v && v.r4 <= FL.NR4 && v.ref > 0 && (v.c4 / v.ref - 1) * 100 <= FL.ND7) e.near.push({ s: v.s, r4: r2(v.r4), d4: r2(v.d4), ref: v.ref, ct4: v.ct4 });
     e.near.sort((a, b) => a.r4 - b.r4); st.e = e; dirty = true; }
   /* ② 15분봉 신호: 마감 뒤 0~4분에 후보를 나눠 확인. 방금 마감된 봉이 4시간봉 마감과 겹치거나 후보 목록이 이전 4시간봉 것이면 4시간봉도 다시 받음 */
   if ((m15 <= 4 || all) && st.e && st.e.near.length) { await gate();
-    const bar = Math.floor(now / M15) * M15, barCt = bar - 1, needH4 = bar % H4MS === 0 || st.e.b4 !== b4, per = needH4 ? FL.CT2 : FL.CT;
+    const bar = Math.floor(now / M15) * M15, barCt = bar - 1, needH4 = bar % H4MS === 0 || st.e.b4 !== b4, per = needH4 ? Math.floor(bud / 2) : bud;
     const part = all ? st.e.near : st.e.near.slice(m15 * per, m15 * per + per), sig = [];
     if (G.on && G.ct === barCt && part.length) {
       await Promise.all(part.map(async x => { try {
@@ -476,17 +563,41 @@ async function checkFlush(env, cfg, out, errs) {
   res.req = req; res.near = st.e ? st.e.near.length : 0; res.scanned = st.e ? st.e.i + '/' + (st.e.top ? st.e.top.length : 0) : null; return res;
 }
 
-async function run(env) {
-  const cfg = typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); const out = [], errs = []; SRCS = {};
+async function run(env, cron = false) {
+  const cfg = cfgOf(env); const out = [], errs = []; SRCS = {};
   EVQ = [];
   let scan = null, flush = null;
   try { flush = await checkFlush(env, cfg, out, errs); } catch (e) { errs.push('flush ' + e.message); }
   const busy = !!(flush && flush.req >= 10) && !env.DRY; /* 투매 확인에 요청을 많이 쓴 분에는 급등 준비·시장 훑기를 쉼 (무료 플랜 요청 50개 한도) */
-  for (const f of [checkPrice, checkKimp, checkWallets, busy ? null : checkSignals, checkLines, checkWeekly, checkGap]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  for (const f of [checkPrice, checkKimp, checkWallets, busy ? null : checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
   if (!busy) try { scan = await checkScan(env, cfg, out); } catch (e) { errs.push('scan ' + e.message); }
   const ev = EVQ.slice(); let logged = 0; try { logged = await flushLog(env, cfg); } catch (e) { errs.push('siglog ' + e.message); }
-  if (out.length && !env.DRY) await tg(env, cfg, out.join('\n'));
+  let sendErr = null;
+  if (out.length && !env.DRY) { try { await tg(env, cfg, out.join('\n')); } catch (e) { sendErr = e.message; errs.push('텔레그램 ' + e.message); } }
+  /* 살아 있다는 기록: 1분마다 읽고, 15분 넘었을 때만 씀 (무료 KV 쓰기 하루 1,000번 아끼려고). 사이트 '폰 알림'과 /health가 읽음 */
+  if (cron && env.STATE && !env.DRY) { try { const hb = JSON.parse(await env.STATE.get('hb') || 'null'); if (!hb || Date.now() - hb.t >= 15 * 60e3 || (errs.length && !(hb.errs || []).length)) await env.STATE.put('hb', JSON.stringify({ t: Date.now(), n: out.length, errs: errs.slice(0, 6).map(e => String(e).slice(0, 160)) })); } catch (e) {} }
+  if (sendErr) throw new Error(sendErr);
   return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev, scan, flush };
+}
+
+/* ---- 설정 점검 /health: 값은 보여 주지 않고 있음/없음만. SITE_KEY가 맞으면(x-key 헤더) 최근 오류와 감시 수까지. ?json=1 이면 JSON ---- */
+async function health(req, env, cfg, u) {
+  const keyOk = !!env.SITE_KEY && req.headers.get('x-key') === env.SITE_KEY;
+  let hb = null, gap = null, cxw = null;
+  if (env.STATE) { try { hb = JSON.parse(await env.STATE.get('hb') || 'null'); } catch (e) {} if (keyOk) { try { gap = JSON.parse(await env.STATE.get('gap') || '[]').length; cxw = JSON.parse(await env.STATE.get('cxw') || '[]').length; } catch (e) {} } }
+  const age = hb ? Math.max(0, Math.round((Date.now() - hb.t) / 60e3)) : null;
+  const o = { v: 4, tg: !!env.TG_TOKEN, config: env.CONFIG == null || env.CONFIG === '' ? false : cfg._bad ? 'bad' : true, chat: !!cfg.chat, kv: !!env.STATE, siteKey: !!env.SITE_KEY, keyOk,
+    cron: hb ? (age <= 20 ? 'ok' : 'stale') : 'none', lastRun: hb ? hb.t : null, gap, cxw, errs: keyOk && hb ? hb.errs || [] : undefined };
+  o.ok = o.tg && o.config === true && o.chat && o.kv && o.cron === 'ok';
+  if (u.searchParams.has('json')) return jsn(o);
+  const L = ['온체인 데스크 워커 상태', '',
+    o.tg ? '✅ 봇 토큰(TG_TOKEN) 있음' : '❌ 봇 토큰(TG_TOKEN) 없음: 워커 → Settings → Variables and Secrets에 Secret으로 넣어요',
+    !o.config ? '❌ CONFIG 없음: 폰 알림 페이지 2번의 설정값을 Text로 넣어요' : o.config === 'bad' ? '❌ CONFIG를 읽을 수 없어요 (JSON 형식 오류): 설정값을 다시 복사해서 통째로 붙여 넣어요' : o.chat ? '✅ CONFIG와 chat id 있음' : '❌ CONFIG에 chat id가 없어요: 폰 알림 페이지 1번 칸에 chat id를 넣고 설정값을 다시 복사해 넣어요',
+    o.kv ? '✅ KV 저장소(STATE) 연결됨' : '❌ KV 저장소 없음: Settings → Bindings에 KV namespace를 STATE라는 이름으로 넣어요',
+    o.siteKey ? '✅ SITE_KEY 있음' : '– SITE_KEY 없음 (사이트와 연결할 때만 필요해요)',
+    o.cron === 'ok' ? `✅ 1분마다 돌고 있어요 (마지막 기록 ${age}분 전, 15분마다 남겨요)` : o.cron === 'stale' ? `❌ 마지막 실행 기록이 ${age}분 전이에요: Settings → Trigger Events의 Cron이 * * * * * 인지 확인해요` : o.kv ? '⏳ 아직 실행 기록이 없어요: Trigger Events에 Cron * * * * * 를 넣었는지 확인해요 (넣고 1~2분 뒤에 생겨요)' : '– KV가 없어서 실행 기록을 남길 수 없어요',
+    '', o.ok ? '모두 갖춰졌어요. 주소 뒤에 /test 를 붙여 열면 텔레그램으로 테스트 메시지가 와요.' : '❌ 표시를 고친 뒤 Deploy하고 이 주소를 다시 열어 보세요.'];
+  return txt(L.join('\n'));
 }
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'content-type,x-key' };
@@ -494,13 +605,14 @@ const txt = (s, status = 200) => new Response(s, { status, headers: { 'content-t
 const jsn = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 export default {
   run, // 사이트의 '폰 알림' 페이지가 미리보기에 씀
-  async scheduled(ev, env, ctx) { ctx.waitUntil(run(env)); },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(run(env, true)); },
   async fetch(req, env) {
-    const u = new URL(req.url); const cfg = JSON.parse(env.CONFIG || '{}');
+    const u = new URL(req.url); const cfg = cfgOf(env);
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+      if (u.pathname === '/health') return health(req, env, cfg, u);
       /* 사이트에서 쓰는 저장 API: 비밀값 SITE_KEY 가 맞아야 함 */
-      if (u.pathname === '/lines' || u.pathname === '/journal' || u.pathname === '/gap') {
+      if (u.pathname === '/lines' || u.pathname === '/journal' || u.pathname === '/gap' || u.pathname === '/cxw') {
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
         if (!env.STATE) return jsn({ error: 'KV(STATE)가 연결되지 않았어요' }, 500);
         const k = u.pathname.slice(1);
@@ -522,18 +634,23 @@ export default {
         const since = +u.searchParams.get('since') || 0, L = env.STATE ? JSON.parse(await env.STATE.get('siglog') || '[]') : [];
         return jsn(since ? L.filter(e => e.t > since) : L);
       }
-      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세) */
+      if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세), &book=1&sym=EVAA (호가창 100단계). ex=bitget은 all·tk·book */
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
-        if (u.searchParams.get('ex') !== 'kucoin') return jsn({ error: '지금은 ex=kucoin 만 돼요' }, 400);
+        const ex = u.searchParams.get('ex'), sym = (u.searchParams.get('sym') || '').toUpperCase(), symOk = /^[A-Z0-9]{1,20}$/.test(sym);
+        if (ex === 'bitget') { if (u.searchParams.get('all')) return jsn(await bgAll()); if (u.searchParams.get('tk')) return jsn(await bgTickers());
+          if (u.searchParams.get('book')) return symOk ? jsn(await bgBook(sym)) : jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
+          return jsn({ error: 'ex=bitget은 all=1, tk=1, book=1만 돼요' }, 400); }
+        if (ex !== 'kucoin') return jsn({ error: 'ex는 kucoin 또는 bitget' }, 400);
         if (u.searchParams.get('all')) return jsn(await kcAll());
         if (u.searchParams.get('tk')) return jsn(await kcTickers());
-        const sym = (u.searchParams.get('sym') || '').toUpperCase(); if (!/^[A-Z0-9]{1,20}$/.test(sym)) return jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
+        if (!symOk) return jsn({ error: 'sym은 영문·숫자 20자까지' }, 400);
+        if (u.searchParams.get('book')) return jsn(await kcBook(sym));
         return jsn(await kcOne(sym));
       }
       if (u.pathname === '/weekly') { const out = []; await checkWeekly({ ...env, FORCE_WEEKLY: true }, cfg, out); if (out.length) await tg(env, cfg, out.join('\n')); return txt(out.join('\n') || '보낼 내용이 없어요'); }
       if (u.pathname === '/test') { await tg(env, cfg, '✅ 온체인 데스크 알림 연결됐어요.'); return txt('텔레그램으로 테스트 메시지를 보냈어요.'); }
       if (u.pathname === '/run') return new Response(JSON.stringify(await run(env), null, 1), { headers: { 'content-type': 'application/json; charset=utf-8' } });
-      return txt('온체인 데스크 알림 워커. /test = 테스트 메시지, /run = 지금 한 번 확인');
+      return txt('온체인 데스크 알림 워커. /health = 설정 점검, /test = 테스트 메시지, /run = 지금 한 번 확인');
     } catch (e) { return txt('오류: ' + e.message, 500); }
   }
 };

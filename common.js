@@ -901,7 +901,13 @@ const binSym=s=>{if(BIN_ALIAS[s])return BIN_ALIAS[s];const k=symScale(s);return 
 /* 시간별 체결·미결제약정 묶음: 바이낸스 선물 1시간 봉(시장가 매수·매도) + 바이비트 미결제약정·롱숏 계정 비율.
    바이낸스 선물에 없는 코인만 Gate.io로 대체. 행 모양은 Gate contract_stats와 같게 맞춤(time=구간 시작 초, 크기는 코인 개수, 가격은 코인 1개 기준) */
 let BYQ2=0;const byPace=async()=>{const t=Math.max(Date.now(),BYQ2);BYQ2=t+160;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
-async function fjson(u){for(let n=0;;n++){let r;try{if(u.includes('api.bybit.com'))await byPace();r=await fetch(u)}catch(e){if(e&&e.binBlock)throw e;if(n<3){await new Promise(x=>setTimeout(x,1500*2**n));continue}throw new Error('요청 제한')}
+/* 응답(헤더)이 ms 안에 안 오면 끊어요: 응답 없는 곳 하나가 페이지 갱신을 붙잡지 않게. 큰 목록의 본문 내려받기는 끊지 않음 */
+async function tfetch(u,o={},ms=15000){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
+  try{return await fetch(u,{...o,signal:ac.signal})}catch(e){if(ac.signal.aborted){const x=new Error(`응답 없음 (${Math.round(ms/1000)}초)`);x.net=true;x.timeout=true;throw x}throw e}finally{clearTimeout(tm)}}
+/* 브라우저에서는 요청 제한(CORS 헤더 없는 429)과 접속 차단·네트워크 끊김이 똑같이 '연결 실패'로 보여서 둘 다 적어요 */
+const NETMSG='연결 실패 (요청 제한이거나 접속 차단)';
+async function fjson(u){let to=0;for(let n=0;;n++){let r;try{if(u.includes('api.bybit.com'))await byPace();r=await tfetch(u)}catch(e){if(e&&e.binBlock)throw e;if(e&&e.timeout){if(to++<1)continue;throw e}
+    if(n<3){await new Promise(x=>setTimeout(x,1500*2**n));continue}const x=new Error(NETMSG);x.net=true;throw x}
   if(BINRE.test(u)&&(r.status===429||r.status===418)){const b=binBlock(),e=new Error(b?binBlockMsg(b):'HTTP '+r.status);e.binBlock=true;e.status=r.status;throw e}
   if((r.status===429||r.status>=500)&&n<3){await new Promise(x=>setTimeout(x,1500*(n+1)));continue}if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}}
 const GQM={};let GQP=null;const gateMult=async g=>{if(!GQP)GQP=fjson('https://api.gateio.ws/api/v4/futures/usdt/contracts').then(cs=>{for(const c of cs)GQM[c.name]=+c.quanto_multiplier||1}).catch(()=>{GQP=null});await GQP;return GQM[g]};
@@ -1013,5 +1019,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupAt,candScan,candLast,candLog,SETUP,SETUP_AT,circMap,setupCalc,autoRead,readHTML,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
