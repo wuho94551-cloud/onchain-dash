@@ -81,7 +81,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <p>적정 제한 시간은 검증한 값이 없어요. 일지에 보유 시간이 쌓이면 내 매매에서 찾아야 해요. 과거 통계라 앞으로도 같다는 보장은 없어요.</p>
   </details>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -96,8 +96,9 @@ const num=k=>{const v=F[k].value.trim();return v===''||!isFinite(+v)?null:+v};
 const px=v=>{if(v==null||!isFinite(v))return'–';const a=Math.abs(v);return a>=1000?v.toFixed(1):a>=1?v.toFixed(3):v.toPrecision(4)};
 const pct=(v,d=2)=>v==null||!isFinite(v)?'–':v.toFixed(d)+'%';
 let D=null;
-async function load(base){const BS=await OD.binSet(),sym=OD.binSym(base+'USDT');
-  if(BS&&!BS.has(sym))throw new Error(base+'은(는) 바이낸스 USDT 선물에 없어요');
+async function load(base){const sym=await OD.binFind(base);
+  if(sym==='')throw new Error(base+'은(는) 바이낸스 USDT 선물에 없어요');
+  if(sym==null){if(OD.binBlock())throw Object.assign(new Error('바이낸스가 요청을 잠시 막았어요. 풀리면 알아서 다시 받아요'),{binBlock:true});throw new Error('바이낸스에 연결하지 못했어요. 잠시 뒤 다시 눌러 주세요')}
   const [t,k5,kd]=await Promise.all([OD.fjson(`${FAPI}/fapi/v1/ticker/24hr?symbol=${sym}`),OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=5m&limit=13`),OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=1d&limit=9`)]);
   const B=k5.slice(0,-1).slice(-12);/* 끝난 봉 12개 = 직전 1시간 */
   const rng=B.reduce((a,k)=>a+(+k[2]-+k[3])/+k[4],0)/B.length*100;
@@ -110,6 +111,13 @@ function calc(d){const side=F.side.value,dir=side==='S'?-1:1,risk=num('risk'),tp
   const rows=[2,3,4].map(k=>{const sl=d.rng*k;return{k,sl,stop:d.price*(1-dir*sl/100),size:risk?risk/((sl+feeSL)/100):null,
     need:tp?(sl+feeSL)/(tp+sl)*100:null,needM:tp?(sl+feeSL)/((tp-feeTPm)+(sl+feeSL))*100:null}});
   return{side,dir,risk,tp,fin,ft,fm,feeSL,feeTPm,feeTPt,rows,tpPx:tp?d.price*(1+dir*tp/100):null}}
+/* 연구 조합: 이 코인이 지금 급등·급락 조합에 들어 있으면 그 조합의 3일 뒤 성적을 고른 방향과 견줘서 보여줌. 성적이 약한 조합은 방향 근거로 쓰지 않음 */
+function setupNote(d,c){const R=d.R;if(!R)return d.rd?'<div class="note mu">연구 조합에 드는 코인인지 확인하는 중…</div>':'';
+  if(R.none)return R.wait?`<div class="note mu">연구 조합에 드는 코인인지 확인하지 못했어요. ${esc(R.none)}</div>`:'';
+  const k=R.M&&R.M.k,S=k&&OD.SETUP[k],z=S&&OD.setupNow(k);if(!z)return'';
+  const my=c.side==='S'?'숏':'롱',on=(S.fam==='L')===(c.side!=='S'),more='<a href="./study.html">연구 보기</a>';
+  if(z.weak)return`<div class="note"><b>지금 '${esc(S.n)}' 조합에 들어 있지만, 성적이 약해서 방향 근거로 쓰기 어려워요.</b> ${esc(z.txt)}. ${esc(S.d)}. ${more}</div>`;
+  return`<div class="note${on?'':' warn'}"><b>지금 '${esc(S.n)}' 조합이고, 고른 방향(${my})은 연구 결과와 ${on?'같은 쪽':'반대쪽'}이에요.</b> ${esc(z.txt)}. ${esc(S.d)}. 3일 뒤 결과라서 몇 분에서 몇 시간짜리 매매에는 그대로 들어맞지 않아요.${S.fam==='H'&&c.side==='S'?' 일부는 몇 배로 튀어서 손절 없는 숏은 크게 잃을 수 있어요.':''} ${more}</div>`}
 function draw(){if(!D)return;const d=D,c=calc(d),sn=d.r24<0?'급락':'급등',ul=OD.unlockBig(d.base,d.price/OD.symScale(d.sym)),usd=v=>v==null?'–':'$'+v.toLocaleString('en-US',{maximumFractionDigits:v>=100?0:1});
   const kp=[['현재가',px(d.price),d.sym],['24시간 변동',`<span class="${d.r24>0?'up':d.r24<0?'dn':''}">${d.r24>0?'+':''}${d.r24.toFixed(2)}%</span>`,''],
     ['거래대금 배수',d.vr==null?'–':d.vr.toFixed(1)+'배','24시간 ÷ 그 전 7일 하루 평균'],['5분봉 평균 폭',pct(d.rng),'직전 1시간, 고가−저가'],
@@ -117,6 +125,7 @@ function draw(){if(!D)return;const d=D,c=calc(d),sn=d.r24<0?'급락':'급등',ul
     ['왕복 수수료',pct(c.feeSL),(F.ent.value==='m'?'지정가 진입':'시장가 진입')+' + 시장가 청산']];
   let h=`<div class="kp">${kp.map(([a,b,x])=>`<div><small>${a}</small><b>${b}</b><i>${x}</i></div>`).join('')}</div>`;
   if(d.surge)h+=`<div class="note warn"><b>${sn} 상태예요.</b> 과거 기록에서 이 상태의 코인은 15분·1시간 방향에 쏠림이 없었고, 1% 손절은 방향이 맞아도 1시간 안에 절반 넘게 걸렸어요. 손절을 넓게 두고 그만큼 물량을 줄이는 쪽이 계산에 맞아요.</div>`;
+  h+=setupNote(d,c);
   if(ul)h+=`<div class="note"><b>큰 언락이 있어요.</b> ${esc(OD.unlockTxt(ul))}. <a href="./unlock.html">언락 달력</a></div>`;
   if(d.rng*2<c.feeSL*3)h+=`<div class="note">지금 이 코인은 5분봉 폭(${pct(d.rng)})이 수수료(${pct(c.feeSL)})에 비해 작아요. 짧게 먹고 나오는 매매는 수수료가 대부분을 가져가요.</div>`;
   h+=`<h2 class="s">손절 폭별 물량과 필요 승률</h2><p class="sub">${c.risk?`손절에 닿았을 때 수수료까지 합쳐 ${usd(c.risk)}를 잃도록 맞춘 물량이에요.`:'잃어도 되는 금액을 넣으면 물량이 나와요.'} ${c.tp?`익절 목표 ${pct(c.tp)} (${px(c.tpPx)}) 기준 필요 승률이에요.`:'익절 목표를 넣으면 필요 승률이 나와요.'}</p>
@@ -129,9 +138,13 @@ function draw(){if(!D)return;const d=D,c=calc(d),sn=d.r24<0?'급락':'급등',ul
   $('#out').innerHTML=h;
   const b=$('#tmgo');if(b)b.onclick=()=>{const L=LS.get('od-plan-tm',[]);L.unshift({id:Date.now().toString(36),sym:d.base,side:c.side,why,p:d.price,t:Date.now(),due:Date.now()+tl*60e3});LS.set('od-plan-tm',L.slice(0,20));drawTm();OD.toast(`${d.base} 제한 시간 ${tl}분 시작`,why)}}
 function save(){for(const k of ['side','risk','tp','ent','fm','ft','tl'])P[k]=F[k].value;LS.set('od-plan',P)}
-async function run(){const base=F.sym.value.trim().toUpperCase().replace(/USDT$/,'');if(!base)return;$('#go').disabled=true;$('#stat').textContent='시세 받는 중…';
-  try{D=await load(base);save();draw();$('#stat').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' 기준';history.replaceState(null,'','#'+base)}
-  catch(e){$('#stat').textContent='실패: '+e.message}finally{$('#go').disabled=false}}
+let again='';/* 막혀서 못 받은 것: 'run' 시세부터, 'read' 연구 조합만. 풀리면 그것만 다시 받음 */
+async function read(d){if(!d)return;d.rd=1;draw();let R=null;try{R=await OD.autoRead(d.base)}catch(e){R={base:d.base,wait:1,none:'잠시 뒤 다시 눌러 주세요.'}}
+  if(D!==d)return;d.rd=0;d.R=R;if(R.wait)again='read';draw()}
+async function run(){const base=F.sym.value.trim().toUpperCase().replace(/USDT$/,'');if(!base)return;$('#go').disabled=true;again='';$('#stat').textContent='시세 받는 중…';
+  try{D=await load(base);save();read(D);$('#stat').innerHTML=esc(new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' 기준 · ')+`<a href="${esc(OD.chartUrl(D.sym))}" target="od-chart" title="${OD.CHARTTIP}">차트 사이트에서 보기</a>`;history.replaceState(null,'','#'+base)}
+  catch(e){if(e&&e.binBlock)again='run';$('#stat').textContent='실패: '+e.message}finally{$('#go').disabled=false}}
+addEventListener('od-bin-up',()=>{if(again==='run')run();else if(again==='read'){again='';read(D)}});
 F.addEventListener('submit',e=>{e.preventDefault();run()});
 F.addEventListener('input',e=>{if(e.target.name!=='sym'&&D){save();draw()}});
 /* 제한 시간 목록 */

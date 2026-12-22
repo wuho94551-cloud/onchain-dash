@@ -196,7 +196,7 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -298,14 +298,16 @@ async function loadCVD(){
   const ct=C.sym+'_USDT';
   try{
     let by=null;for(const s of [C.sym+'USDT','1000'+C.sym+'USDT','10000'+C.sym+'USDT','1000000'+C.sym+'USDT',C.sym+'1000USDT']){try{const r=await j(`https://api.bybit.com/v5/market/tickers?category=linear&symbol=${s}`);if(r.result?.list?.length){by={s,t:r.result.list[0]};break}}catch(e){}}
-    const bsyms=by?[OD.binSym(by.s)]:[C.sym+'USDT','1000'+C.sym+'USDT'];let K=null,bs=null;
-    for(const s of bsyms){try{const r=await j(`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${TF}&limit=200`);if(Array.isArray(r)&&r.length){K=r;bs=s;break}}catch(e){}}
+    /* 바이낸스가 요청을 막은 동안은 Gate로 바꾸지 않고 기다려요(풀리면 다시 불러요). 연결이 안 될 때만 Gate로 대신하고 그렇게 적어요 */
+    const BS=await OD.binSet(),bsyms=[by?OD.binSym(by.s):'',await OD.binFind(C.sym)].filter((s,i,a)=>s&&a.indexOf(s)===i&&(!BS||BS.has(s)));let K=null,bs=null,net=!BS;
+    for(const s of bsyms){try{const r=await OD.fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=${TF}&limit=200`);if(Array.isArray(r)&&r.length){K=r;bs=s;break}}catch(e){if(e&&e.binBlock)throw e;if(!e||e.status!==400)net=true}}
+    if(!K&&net&&OD.binBlock())throw Object.assign(new Error(''),{binBlock:true});
     const [gs,gi,tp,lq]=await Promise.allSettled([K?Promise.reject():j(`https://api.gateio.ws/api/v4/futures/usdt/contract_stats?contract=${ct}&interval=${TF}&limit=200`),K?Promise.reject():j('https://api.gateio.ws/api/v4/futures/usdt/contracts/'+ct),
       bs?j(`https://fapi.binance.com/futures/data/topLongShortPositionRatio?symbol=${bs}&period=${TF}&limit=1`):Promise.reject(),OD.okxLiq(C.sym,24,10)]);
     const sc=bs?OD.symScale(bs):1;
     let cum=0,cumU=0;const pts=[];let liqL=0,liqS=0,src,mp;
     if(K){src='바이낸스 선물';for(const k of K){const d=(2*+k[9]-+k[5])*sc;cum+=d;cumU+=2*+k[10]-+k[7];pts.push([k[0],cum])}mp=+K.at(-1)[4]/sc}
-    else if(gs.status==='fulfilled'&&gs.value.length){src='Gate.io 선물';const mult=gi.status==='fulfilled'?Number(gi.value.quanto_multiplier)||1:1;for(const r of gs.value){const d=((r.long_taker_size||0)-(r.short_taker_size||0))*mult;cum+=d;cumU+=d*(Number(r.mark_price)||0);pts.push([r.time*1000,cum])}mp=Number(gs.value.at(-1).mark_price)||C.price||0}
+    else if(gs.status==='fulfilled'&&gs.value.length){src=net?'Gate.io 선물, 바이낸스 연결 안 됨':'Gate.io 선물';const mult=gi.status==='fulfilled'?Number(gi.value.quanto_multiplier)||1:1;for(const r of gs.value){const d=((r.long_taker_size||0)-(r.short_taker_size||0))*mult;cum+=d;cumU+=d*(Number(r.mark_price)||0);pts.push([r.time*1000,cum])}mp=Number(gs.value.at(-1).mark_price)||C.price||0}
     else throw new Error('바이낸스·Gate.io 모두 데이터 없음');
     const LQ=lq.status==='fulfilled'?lq.value:null,hasLiq=!!LQ;if(LQ)for(const r of LQ.rows){liqL+=r.L;liqS+=r.S}
     chart(box,[{pts,color:'var(--acc)',name:'CVD',area:true}],(v,f)=>num(v)+(f?' '+C.sym:''),dfmt);
@@ -320,8 +322,9 @@ async function loadCVD(){
       [`롱 청산 ${LQ?Math.round(LQ.hours)+'시간':''} (OKX)`,hasLiq?usd(liqL):'–'],[`숏 청산 ${LQ?Math.round(LQ.hours)+'시간':''} (OKX)`,hasLiq?usd(liqS):'–'],
       ['상위 트레이더 롱/숏 (바이낸스)',top!=null?top.toFixed(2):'–']
     ].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
-  }catch(e){empty('#f-cvd',`이 코인(${esc(C.sym)})의 선물 체결 데이터를 불러오지 못했어요 (${esc(e.message)})`)}
+  }catch(e){cvdBlk=!!(e&&e.binBlock);empty('#f-cvd',cvdBlk?'바이낸스가 요청을 잠시 막아서 CVD를 아직 못 받았어요. 풀리면 알아서 다시 받아요.':`이 코인(${esc(C.sym)})의 선물 체결 데이터를 불러오지 못했어요 (${esc(e.message)})`)}
 }
+let cvdBlk=false;addEventListener('od-bin-up',()=>{if(cvdBlk&&C){cvdBlk=false;loadCVD()}});
 
 let CH=null;
 

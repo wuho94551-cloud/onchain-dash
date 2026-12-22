@@ -86,7 +86,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <th class="l">코인</th><th>가격</th><th>24시간</th><th title="Bybit 무기한 선물 현재 펀딩비 (8시간 기준이 아닌 코인도 있어요)">펀딩비</th><th title="Bybit 미결제약정(달러)과 24시간 변화">미결제약정 · 24h</th><th title="업비트 원화 가격 ÷ (해외 가격 × 환율) − 1">김프</th><th title="Binance 현물 캔들의 시장가 매수 − 매도. 현물에 없는 코인은 선물. 칸마다 어느 쪽인지 적어요. 24시간 / 최근 4시간">CVD 24h / 4h</th><th class="l" title="빗썸·게이트 입금/출금 가능 여부">입출금</th><th class="l"></th>
   </tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">불러오는 중…</td></tr></tbody></table></div>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -117,8 +117,8 @@ async function load(){
         // OI 24h change
         if(r.t){try{const o=await j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${r.t.symbol}&intervalTime=1h&limit=25`);const L=o.result.list;if(L.length>=25)r.doi=(+L[0].openInterest/+L[24].openInterest-1)*100}catch(e){}}
         // Binance spot price + CVD (fallback futures)
-        for(const [api,lab] of [['https://data-api.binance.vision/api/v3','현물'],['https://fapi.binance.com/fapi/v1','선물']]){
-          try{const k=await j(`${api}/klines?symbol=${r.b}USDT&interval=1h&limit=24`);if(!k.length)continue;let a=0,b4=0;k.forEach((x,i)=>{const d=2*x[10]-x[7];a+=d;if(i>=k.length-4)b4+=d});r.cvd=a;r.cvd4=b4;r.cvdm=lab;r.bp=+k.at(-1)[4];r.vol=k.reduce((s,x)=>s+ +x[7],0);break}catch(e){}}
+        r.no='none';for(const [api,lab] of [['https://data-api.binance.vision/api/v3','현물'],['https://fapi.binance.com/fapi/v1','선물']]){
+          try{const s=lab==='선물'?await OD.binFind(r.b):r.b+'USDT';if(s==='')continue;const k=await j(`${api}/klines?symbol=${s||r.b+'USDT'}&interval=1h&limit=24`);if(!k.length)continue;let a=0,b4=0;k.forEach((x,i)=>{const d=2*x[10]-x[7];a+=d;if(i>=k.length-4)b4+=d});r.cvd=a;r.cvd4=b4;r.cvdm=lab;r.bp=+k.at(-1)[4];r.vol=k.reduce((s,x)=>s+ +x[7],0);if(lab==='선물')r.bp/=OD.symScale(s||'');break}catch(e){if(e&&e.binBlock)r.no='blk';else if(!/HTTP 400/.test(e&&e.message))r.no='net'}}
       })]);
     $('#pg').style.width='90%';
     for(const r of R){const ref=r.bp??r.p;r.kimp=up[r.b]&&fx&&ref?(up[r.b]/(ref*fx)-1)*100:null;
@@ -128,7 +128,7 @@ async function load(){
     $('#rows').innerHTML=R.map(r=>`<tr><td class="l"><b style="display:inline-flex;align-items:center;gap:8px">${OD.coinIcon(r.b,22)}<a href="./coin.html#${encodeURIComponent(r.b)}">${esc(r.b)}</a></b>${OD.unlockTag(r.b,r.p)}</td>
       <td data-l="가격">${px(r.p)}</td><td data-l="24시간">${pc(r.c)}</td><td data-l="펀딩비">${r.fr==null?'<span class="mu">–</span>':pc(r.fr,4)}</td>
       <td data-l="미결제약정 · 24h">${usd(r.oiv)} ${pc(r.doi,1)}</td><td data-l="김프">${pc(r.kimp)}</td>
-      <td data-l="CVD 24h / 4h" title="${esc(r.cvdm?'Binance '+r.cvdm:'')}">${r.cvd==null?'<span class="mu">Binance 없음</span>':`<small class="mk">${esc(r.cvdm)}</small> <span class="${r.cvd>=0?'up':'dn'}">${usd(r.cvd)}</span> / <span class="${r.cvd4>=0?'up':'dn'}">${usd(r.cvd4)}</span>${bar(r.cvd,r.vol)}`}</td>
+      <td data-l="CVD 24h / 4h" title="${esc(r.cvdm?'Binance '+r.cvdm:'')}">${r.cvd==null?`<span class="mu">${r.no==='blk'?'막힘, 풀리면 다시':r.no==='net'?'못 받음':'Binance 없음'}</span>`:`<small class="mk">${esc(r.cvdm)}</small> <span class="${r.cvd>=0?'up':'dn'}">${usd(r.cvd)}</span> / <span class="${r.cvd4>=0?'up':'dn'}">${usd(r.cvd4)}</span>${bar(r.cvd,r.vol)}`}</td>
       <td class="l ws" data-l="입출금">${ws('빗',r.wb)}${ws('게',r.wg)}</td>
       <td class="l go"><a href="./watch.html#${encodeURIComponent(r.b)}">호가</a><a href="./cvd.html#${encodeURIComponent(r.b)}">CVD</a><a href="#" data-ch="${esc(r.b)}">차트</a><button type="button" class="rm" data-rm="${esc(r.b)}" title="관심 해제" aria-label="${esc(r.b)} 관심 해제">✕</button></td></tr>`).join('');
     const d=new Date();$('#stat').textContent=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} 갱신 · ${R.length}개 · 1분마다 자동`+(R.some(r=>!r.t)?' · 일부 코인은 Bybit 선물이 없어 가격·펀딩·OI가 비어요':'');
@@ -139,7 +139,7 @@ $('#rows').addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');i
 OD.picker($('#add'),s=>{const b=String(s).toUpperCase().replace(/USDT$/,'');if(!OD.isFav(b))OD.toggleFav(b);load()},{searchLabel:'추가하기'});
 $('#re').addEventListener('click',load);
 window.addEventListener('od-fav',()=>load());OD.unlockRefresh();
-setInterval(()=>{if(!document.hidden)load()},60e3);
+setInterval(()=>{if(!document.hidden)load()},60e3);addEventListener('od-bin-up',()=>load());
 load();
 }
 </script>

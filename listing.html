@@ -83,7 +83,7 @@ details .tbl{margin-top:10px;max-height:460px}
   </details>
   <details><summary>과거 160건 하나씩 보기</summary><div class="tbl"><table><thead><tr><th class="l">원화 거래 시작</th><th class="l">코인</th><th>숏 진입가</th><th>손절 폭</th><th>펀딩비</th><th>결과</th><th>R</th></tr></thead><tbody id="all"></tbody></table></div></details>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -104,7 +104,7 @@ let W=null,busy=false;const mod=async()=>W||(W=(await import('./worker/odesk-ale
 const STATE={get:async k=>localStorage.getItem('od-ul-'+k),put:async(k,v)=>{try{localStorage.setItem('od-ul-'+k,v)}catch(e){}}};
 /* 업비트는 브라우저 요청을 10초에 1번만 받아서 차례를 기다리고, 원화 시세는 다른 화면이 받아 둔 값을 같이 써요 */
 const GET=async u=>{if(/\/v1\/ticker\?/.test(u)){const o=await OD.upbitAny(60e3);return u.split('markets=')[1].split(',').map(m=>({market:m,trade_price:(o.m[m.slice(4)]||[])[0]}))}
-  if(!u.includes('api.upbit.com'))return OD.fjson(u);await OD.upbitSlot();const r=await OD.tfetch(u);if(r.status===429)OD.upbitHold(20e3);if(!r.ok)throw new Error('업비트 HTTP '+r.status);return r.json()};
+  if(!u.includes('api.upbit.com'))return OD.binTry(()=>OD.fjson(u));await OD.upbitSlot();const r=await OD.tfetch(u);if(r.status===429)OD.upbitHold(20e3);if(!r.ok)throw new Error('업비트 HTTP '+r.status);return r.json()};
 const P=Object.assign({risk:(LS.get('od-os',{})||{}).risk||(LS.get('od-plan',{})||{}).risk||''},LS.get('od-ul',{}));$('#risk').value=P.risk;
 const usd=v=>'$'+(v>=100?Math.round(v).toLocaleString('en-US'):v.toFixed(1)),risk=()=>+P.risk>0?+P.risk:0;
 /* 들어가기 전에 볼 상자: c = {st, s, k, e, hi, sl, sp, lev, fr, nf} */

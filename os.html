@@ -99,7 +99,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -140,6 +140,8 @@ function atr(h,l,c,n=14){const r=new Array(c.length).fill(NaN);let a=0;for(let i
   if(i<n){a+=tr;if(i===n-1){a/=n;r[i]=a}}else{a=(a*(n-1)+tr)/n;r[i]=a}}return r}
 const cols=K=>({t:K.map(k=>+k[0]),o:K.map(k=>+k[1]),h:K.map(k=>+k[2]),l:K.map(k=>+k[3]),c:K.map(k=>+k[4]),v:K.map(k=>+k[5]),ct:K.map(k=>+k[6])});
 const closed=K=>K.filter(k=>+k[6]<Date.now());
+/* 바이낸스가 막히면 풀릴 때까지 기다렸다가 받던 데서 이어서 */
+const get=u=>OD.binTry(()=>OD.fjson(u));
 let H4C=LS.get('od-os-h4',null),busy=false,GATE=null;if(H4C&&H4C.v!==2)H4C=null;
 /* 코인 조건: 4시간 RSI 30 이하 + 7일 수익률 -25% 이하. A+는 여기에 4시간 RSI가 그 전 4시간봉보다 3 이상 떨어져야 함 */
 const qual=x=>x.r4<=FR4&&fin(x.d7)&&x.d7<=FD7;
@@ -148,9 +150,9 @@ const h4d=x=>x.h4&&x.h4.r&&x.h4.r.length>1&&x.h4.r.at(-2)!=null?x.h4.r.at(-1)-x.
 async function scanH4(force){const top=+$('#top').value,bar=Math.floor(Date.now()/H4)*H4;
   if(!force&&H4C&&H4C.bar===bar&&H4C.top===top)return H4C;
   const coin=await OD.memo('bin-coin-set',6*36e5,async()=>(await OD.fjson(`${FAPI}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null);
-  const TK=(await OD.fjson(`${FAPI}/fapi/v1/ticker/24hr`)).filter(x=>x.symbol.endsWith('USDT')&&(!coin||coin.has(x.symbol))&&!OD.isStable(x)).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,top);
+  const TK=(await get(`${FAPI}/fapi/v1/ticker/24hr`)).filter(x=>x.symbol.endsWith('USDT')&&(!coin||coin.has(x.symbol))&&!OD.isStable(x)).sort((a,b)=>+b.quoteVolume-+a.quoteVolume).slice(0,top);
   const R=[];let i=0,done=0;
-  await Promise.all([0,1,2].map(async()=>{while(i<TK.length){const x=TK[i++];try{const K=closed(await OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${x.symbol}&interval=4h&limit=99`));
+  await Promise.all([0,1,2].map(async()=>{while(i<TK.length){const x=TK[i++];try{const K=closed(await get(`${FAPI}/fapi/v1/klines?symbol=${x.symbol}&interval=4h&limit=99`));
       const C=cols(K),r=rsi(C.c),n=C.c.length;R.push({sym:x.symbol,r4:r[n-1],d7:n>=43?(C.c[n-1]/C.c[n-43]-1)*100:NaN,h4:{ct:C.ct.slice(-52),r:r.slice(-52).map(v=>Math.round(v*100)/100),c:C.c.slice(-52)},px:+x.lastPrice,ch:+x.priceChangePercent,qv:+x.quoteVolume})}catch(e){if(e&&e.binBlock)throw e}
       done++;$('#stat').textContent=`4시간봉 받는 중 ${done}/${TK.length}`;await sleep(150)}}));
   H4C={v:2,bar,top,at:Date.now(),R:R.filter(x=>fin(x.r4)).sort((a,b)=>a.r4-b.r4)};
@@ -165,7 +167,7 @@ function gateSeries(B,Hc){const r4=rsi(Hc.c),n=B.c.length,ON=new Array(n).fill(0
     if(r24<=GRET||b4<=GRSI){if(i-lastOn>96)start=i;lastOn=i;ON[i]=1;AGE[i]=i-start}}
   const on=n>0&&ON[n-1]===1;let recent=false;for(let i=Math.max(0,n-8);i<n;i++)if(ON[i])recent=true;
   return{ix,ON,AGE,BIG,on,recent,age:on?AGE[n-1]:-1,start:on?B.t[start]:null,r24,r4:b4,vol,z:r24/vol,big:n>0&&BIG[n-1]===1}}
-async function gate(){const [a,b]=await Promise.all([OD.fjson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=1000`),OD.fjson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=4h&limit=300`)]);
+async function gate(){const [a,b]=await Promise.all([get(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=1000`),get(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=4h&limit=300`)]);
   return gateSeries(cols(closed(a)),cols(closed(b)))}
 /* 3) 15분봉 신호. 투매 반등(fa·fb)은 트레이딩뷰 v3.3 지표와 같은 규칙, 나머지(zone·conf·stop·exit)는 예전 이중 과매도 신호로 참고만 함 */
 function signals(K,h4,G){const C=cols(K),n=C.c.length,r=rsi(C.c),A=atr(C.h,C.l,C.c),E=[];let lastLE=null,need=false,p4=-1;
@@ -189,14 +191,15 @@ function signals(K,h4,G){const C=cols(K),n=C.c.length,r=rsi(C.c),A=atr(C.h,C.l,C
 /* 최근 1시간(4봉) 안에 강한 반등 캔들이 함께 나온 코인 수 (등급에는 안 쓰고 참고로만 보여줌) */
 function cluster(W){const M=new Map();for(const x of W)if(x.s)for(const e of x.s.E)if(isF(e.k)&&e.body>=1){let s=M.get(e.t);if(!s)M.set(e.t,s=new Set());s.add(x.sym)}
   for(const x of W)if(x.s)for(const e of x.s.E)if(isF(e.k)){const u=new Set();for(let d=0;d<4;d++){const s=M.get(e.t-d*MS);if(s)for(const y of s)u.add(y)}e.n4=u.size}}
-async function run(manual){if(busy)return;busy=true;$('#go').disabled=true;
+let failed=false;
+async function run(manual){if(busy)return;busy=true;failed=false;$('#go').disabled=true;$('#stat').textContent='시세 받는 중…';
   try{const h=await scanH4(manual&&(!H4C||Date.now()-H4C.at>36e5));const W=h.R.filter(x=>x.r4<=NEAR);
     $('#stat').textContent='비트코인으로 시장 투매 여부 확인 중…';const G=GATE=await gate();
     const seen=LS.get('od-os-seen',{}),now=Date.now(),L=LS.get('od-os-log',[]);
     if(G.on&&G.age<=4){const id='gate|'+G.start;if(!seen[id]){seen[id]=now;OD.notify('시장 투매 시작',`비트코인 24시간 ${G.r24.toFixed(1)}% · 4시간 RSI ${G.r4.toFixed(1)} · 첫 2시간의 신호는 B로만 봐요`,{side:'dn',href:'./os.html',from:'과매도 반등'})}}
     if(G.recent){$('#stat').textContent='15분봉 신호 확인 중…';
       for(const x of W)x.s=null;let q=0;
-      await Promise.all([0,1,2].map(async()=>{while(q<W.length){const x=W[q++];try{const K=closed(await OD.fjson(`${FAPI}/fapi/v1/klines?symbol=${x.sym}&interval=15m&limit=99`));x.s=signals(K,x.h4,G)}catch(e){if(e&&e.binBlock)throw e}await sleep(150)}}));
+      await Promise.all([0,1,2].map(async()=>{while(q<W.length){const x=W[q++];try{const K=closed(await get(`${FAPI}/fapi/v1/klines?symbol=${x.sym}&interval=15m&limit=99`));x.s=signals(K,x.h4,G)}catch(e){if(e&&e.binBlock)throw e}await sleep(150)}}));
       cluster(W);
       for(const x of W){if(!x.s)continue;const base=bs(x.sym),ft=new Set(x.s.E.filter(e=>isF(e.k)).map(e=>e.t));
         for(const e of x.s.E){const id=`${x.sym}|15m|${e.k}|${e.t}`;if(seen[id])continue;seen[id]=now;if(now-e.ct>2*MS||e.k==='zone'||(!isF(e.k)&&ft.has(e.t)))continue;
@@ -205,7 +208,8 @@ async function run(manual){if(busy)return;busy=true;$('#go').disabled=true;
     else for(const x of W)x.s=null;
     for(const k in seen)if(now-seen[k]>3*864e5)delete seen[k];LS.set('od-os-seen',seen);LS.set('od-os-log',L.slice(0,500));
     await fill();draw(h,W,G);$('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${h.R.length}종목 · 시장 투매 ${G.on?'켜짐':'꺼짐'}`}
-  catch(e){$('#stat').textContent='실패: '+(e&&e.message||e)}finally{busy=false;$('#go').disabled=false}}
+  catch(e){failed=true;$('#stat').textContent='실패: '+(e&&e.message||e)}finally{busy=false;$('#go').disabled=false}}
+addEventListener('od-bin-up',()=>{if(failed)run(false)});
 /* 4) 기록된 신호의 결과 채우기: 다음 봉 시가 진입. 투매 반등은 손절 최근 저점 바로 아래·익절 ATR 6배·96봉
       (2026-12-22 전 기록은 저점 값이 없어 손절 ATR 2배, 2026-12-14 전 기록은 익절도 4배), 참고 신호는 손절·익절 ATR 2배·24봉.
       손절·익절에 닿았거나 제한 시간이 지나야 결과가 확정되므로, 그 전에는 30분에 한 번만 다시 확인. x.o = s 손절, t 익절, h 시간 */

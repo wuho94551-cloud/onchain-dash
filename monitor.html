@@ -60,7 +60,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="bar2"><input id="add" placeholder="코인 추가 (예: SOL)" autocomplete="off" spellcheck="false"><button type="button" class="ghost" id="addb" style="min-height:36px">추가</button><span class="sub" id="stat" style="margin:0">불러오는 중…</span></div>
   <div class="grid" id="grid"></div>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -88,9 +88,9 @@ async function load(){if(busy)return;busy=true;$('#stat').textContent='새로 �
   try{TK=await tickers();const L=list();let i=0;
     await Promise.all([0,1,2].map(async()=>{while(i<L.length){const b=L[i++],x=find(b);if(!x){D.set(b,{err:'선물 없음'});continue}
       const sc=OD.symScale(x.symbol),t={p:+x.lastPrice/sc,c24:+x.price24hPcnt*100,fr:+x.fundingRate*100,vol:+x.turnover24h};const d={t};
-      try{const fs=await OD.flowStats({sym:x.symbol,base:b,scale:sc,hours:48});const st=fs.st,cut=Date.now()/1000-24*3600;
+      try{const fs=await OD.flowStats({sym:x.symbol,base:b,scale:sc,hours:48,wait:1});const st=fs.st,cut=Date.now()/1000-24*3600;
         d.cvd=st.filter(r=>r.time>=cut).reduce((s,r)=>s+(r.buy_usd||0)-(r.sell_usd||0),0);d.cs=fs.cs.slice(-48);
-        const o=fs.oi||[];if(o.length>24){const a=o.at(-1)[1],p=o.at(-25)[1];if(p>0)d.doi=(a/p-1)*100}}catch(e){d.err='CVD 실패'}
+        const o=fs.oi||[];if(o.length>24){const a=o.at(-1)[1],p=o.at(-25)[1];if(p>0)d.doi=(a/p-1)*100}}catch(e){d.err=e&&e.binBlock?'바이낸스가 막혀서 CVD를 못 받음':'CVD를 못 받음'}
       try{const q=await OD.okxLiq(b,1,3);if(q){const cut=Date.now()-3600e3;let L1=0,S1=0;for(const [tt,l,s] of q.ev||[])if(tt>=cut){L1+=l;S1+=s}d.liq=L1+S1;d.lL=L1;d.lS=S1}}catch(e){}
       D.set(b,d);draw()}}));
     const n=new Date(),p=v=>String(v).padStart(2,'0');$('#stat').textContent=`${p(n.getHours())}:${p(n.getMinutes())} 갱신 · ${L.length}개 · 1분마다`}
