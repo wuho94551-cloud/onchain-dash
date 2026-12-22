@@ -74,7 +74,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px}.arow label{width:100%}.hide-sm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=34">
+<link rel="stylesheet" href="./theme.css?v=35">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -147,7 +147,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="./common.js?v=57"></script>
+<script src="./common.js?v=58"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -164,20 +164,25 @@ let sortK='kimp',sortD=-1,q='';const hist=[];
 const REFS=[['binance','바이낸스'],['bybit','Bybit'],['okx','OKX'],['gate','Gate']];
 
 async function loadFX(){try{const d=await j('https://open.er-api.com/v6/latest/USD');FX=d.rates.KRW;FXT=d.time_last_update_unix*1000}catch(e){}}
-/* 한글 이름은 하루 동안 저장해 두고 재사용 (업비트 초당 요청 제한을 덜 쓰려고) */
-async function loadNames(){try{const c=JSON.parse(localStorage.getItem('kimp-names')||'null');if(c&&Date.now()-c.t<864e5){Object.assign(names,c.n);return}
-  await OD.upbitSlot();const d=await j('https://api.upbit.com/v1/market/all');for(const m of d)if(m.market.startsWith('KRW-'))names[m.market.slice(4)]=m.korean_name;localStorage.setItem('kimp-names',JSON.stringify({t:Date.now(),n:names}));await new Promise(r=>setTimeout(r,400))}catch(e){}}
+/* 위쪽 분위기 줄이 하루 안에 받아 둔 환율이 있으면 새 환율이 올 때까지 그걸 써요 */
+try{const c=JSON.parse(localStorage.getItem('od-fx')||'null');if(c&&c.v>0&&Date.now()-c.t<864e5)FX=c.v}catch(e){}
+/* 한글 이름은 하루 동안 저장해 두고 재사용. 오래된 이름도 먼저 쓰고, 새 목록은 시세 다음 차례에 받아서 표에 채워요 (업비트는 요청을 10초에 1번만 받아요) */
+async function loadNames(){let c=null;try{c=JSON.parse(localStorage.getItem('kimp-names')||'null')}catch(e){}if(c&&c.n)Object.assign(names,c.n);if(c&&Date.now()-c.t<864e5)return;
+  try{await OD.upbitSlot();const d=await j('https://api.upbit.com/v1/market/all');for(const m of d)if(m.market.startsWith('KRW-'))names[m.market.slice(4)]=m.korean_name;localStorage.setItem('kimp-names',JSON.stringify({t:Date.now(),n:names}));if(lastOk)render()}catch(e){}}
 /* 업비트 시세는 사이트 공용 창구(OD.upbitAll)로 받아요: 업비트가 브라우저 요청을 10초에 1번만 받아서 화면·탭끼리 나눠 써요 */
-async function loadUpbit(){const o=await OD.upbitAll(9e3);if(o.t===upT)return;upT=o.t;up={};for(const [k,v] of Object.entries(o.m))up[k]={p:v[0],c:v[1],v:v[2]}}
-let upT=0;
+let upT=0; /* 지금 화면에 쓰는 업비트 값을 받은 시각 */
+const setUp=o=>{if(o.t===upT)return;upT=o.t;up={};for(const [k,v] of Object.entries(o.m))up[k]={p:v[0],c:v[1],v:v[2]}};
+async function loadUpbit(){setUp(await OD.upbitAll(9e3))}
 async function loadBithumb(){try{const d=await j('https://api.bithumb.com/public/ticker/ALL_KRW');bt={};for(const [k,v] of Object.entries(d.data||{}))if(v&&v.closing_price)bt[k]={p:Number(v.closing_price),v:Number(v.acc_trade_value_24H)}}catch(e){}}
-async function loadRef(){
-  ref={};
-  if(REF==='binance'){const d=await j('https://data-api.binance.vision/api/v3/ticker/price');for(const t of d)if(t.symbol.endsWith('USDT'))ref[t.symbol.slice(0,-4)]=Number(t.price)}
-  else if(REF==='bybit'){const d=await j('https://api.bybit.com/v5/market/tickers?category=spot');for(const t of d.result.list)if(t.symbol.endsWith('USDT'))ref[t.symbol.slice(0,-4)]=Number(t.lastPrice)}
-  else if(REF==='okx'){const d=await j('https://www.okx.com/api/v5/market/tickers?instType=SPOT');for(const t of d.data)if(t.instId.endsWith('-USDT'))ref[t.instId.slice(0,-5)]=Number(t.last)}
-  else{const d=await j('https://api.gateio.ws/api/v4/spot/tickers');for(const t of d)if(t.currency_pair.endsWith('_USDT'))ref[t.currency_pair.slice(0,-5)]=Number(t.last)}
+/* 다 받은 뒤에 한 번에 바꿔서, 받는 동안 표가 비지 않게. 그사이 기준 거래소를 바꿨으면 늦게 온 값은 버려요 */
+async function loadRef(){const X=REF,m={};
+  if(X==='binance'){const d=await j('https://data-api.binance.vision/api/v3/ticker/price');for(const t of d)if(t.symbol.endsWith('USDT'))m[t.symbol.slice(0,-4)]=Number(t.price)}
+  else if(X==='bybit'){const d=await j('https://api.bybit.com/v5/market/tickers?category=spot');for(const t of d.result.list)if(t.symbol.endsWith('USDT'))m[t.symbol.slice(0,-4)]=Number(t.lastPrice)}
+  else if(X==='okx'){const d=await j('https://www.okx.com/api/v5/market/tickers?instType=SPOT');for(const t of d.data)if(t.instId.endsWith('-USDT'))m[t.instId.slice(0,-5)]=Number(t.last)}
+  else{const d=await j('https://api.gateio.ws/api/v4/spot/tickers');for(const t of d)if(t.currency_pair.endsWith('_USDT'))m[t.currency_pair.slice(0,-5)]=Number(t.last)}
+  if(X===REF){ref=m;refOk=true}
 }
+let refOk=false;
 function rate(){return useUSDT&&up.USDT?up.USDT.p:FX}
 function rows(){
   const R=rate();if(!R)return[];
@@ -210,7 +215,9 @@ function render(){
     ['프리미엄 / 역프',`${pos} / ${rs.length-pos}`,''],
     ['환율 (USD/KRW)',FX?krw(FX):'–',FXT?`${new Date(FXT).toLocaleDateString('ko-KR')} 기준`:'']
   ].map(([l,v,r])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="r">${r||'&nbsp;'}</div></div>`).join('');
-  if(btc){hist.push([Date.now(),btc.kimp,tk]);if(hist.length>2000)hist.shift();draw()}
+  /* 추이와 알림은 방금 받은 업비트 값으로만 (지난 값으로 먼저 그린 화면은 빼고) */
+  if(Date.now()-upT>60e3)return;
+  if(btc&&Date.now()-(hist.at(-1)?.[0]||0)>4e3){hist.push([Date.now(),btc.kimp,tk]);if(hist.length>2000)hist.shift();draw()}
   checkAlerts(rs);
 }
 
@@ -238,9 +245,9 @@ const kro=new ResizeObserver(draw);kro.observe(svg);
 /* controls */
 function seg(id,opts,cur,cb){const el=$(id);const r=()=>{el.innerHTML=opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(cur())}">${l}</button>`).join('')};r();
   el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cb(b.dataset.v);r()})}
-seg('#ref',REFS,()=>REF,async v=>{REF=v;store.set('kimp-ref',v);$('#stat').textContent='기준 거래소 바꾸는 중…';try{await loadRef()}catch(e){}render();stat()});
+seg('#ref',REFS,()=>REF,async v=>{REF=v;store.set('kimp-ref',v);$('#stat').textContent='기준 거래소 바꾸는 중…';ref={};try{await loadRef()}catch(e){}if(!paint())render();stat()});
 seg('#kmin',[[0,'전체'],[2,'±2%+'],[3,'±3%+'],[5,'±5%+']],()=>KMIN,v=>{KMIN=Number(v);store.set('kimp-min',v);render()});
-$('#usdt').checked=useUSDT;$('#usdt').addEventListener('change',e=>{useUSDT=e.target.checked;store.set('kimp-usdt',useUSDT?'1':'0');render()});
+$('#usdt').checked=useUSDT;$('#usdt').addEventListener('change',e=>{useUSDT=e.target.checked;store.set('kimp-usdt',useUSDT?'1':'0');if(paint())stat();else render()});
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toUpperCase();render()});
 head();
 
@@ -285,20 +292,25 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();A={th:Number(
 
 /* loop */
 /* 업비트가 요청을 막아도(429) 마지막 값은 그대로 두고, 빗썸·해외 가격은 계속 갱신 */
-let wait=10000,lastOk=0,upOk=0,fails=0;
+let wait=10000,lastOk=0,fails=0;
 const hms=t=>{const d=new Date(t);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':')};
 function stat(note){$('#stat').textContent=`업비트·빗썸 vs ${REFS.find(r=>r[0]===REF)[1]} 현물 · ${lastOk?hm(lastOk)+' 갱신':'불러오는 중'} · 10초마다 자동 갱신 (업비트가 브라우저 요청을 10초에 1번만 받아요)`+(note?' · '+note:'')}
-async function tick(){
-  const [u,b,r]=await Promise.allSettled([loadUpbit(),loadBithumb(),loadRef()]);
-  if(u.status==='fulfilled'){upOk=Date.now();fails=0}else fails++;
-  if(r.status==='fulfilled'&&upOk){lastOk=Date.now();render()}
+const paint=()=>{if(!upT||!refOk||!rate())return false;lastOk=Date.now();render();return true};
+/* 첫 화면은 기다리지 않아요: 업비트 새 값은 10초까지 걸릴 수 있어서, 이 기기에 10분 안에 받아 둔 값이 있으면 해외 가격이 오는 대로 그걸로 먼저 그려요 */
+const first=()=>{if(!lastOk&&paint())stat(Date.now()-upT>15e3?`업비트 값은 ${hms(upT)} 기준, 새 값 받는 중`:'')};
+async function tick(){if(!FX)loadFX().then(first);
+  const U=loadUpbit().then(first),O=Promise.allSettled([loadBithumb(),loadRef()]).then(x=>{first();return x[1]});
+  const [u,{value:r}]=await Promise.allSettled([U,O]);
+  if(u.status==='fulfilled')fails=0;else fails++;
+  if(r.status==='fulfilled')paint();
   const lim=u.status==='rejected'&&u.reason?.message==='429';
   wait=lim?Math.min(60000,10000*2**Math.min(fails-1,2)):u.status==='rejected'?15000:10000;
-  if(u.status==='rejected')stat(upOk?`업비트 값은 ${hms(upOk)} 기준 (${lim?'요청 제한으로 잠시 대기':'불러오기 실패'})`:(lim?'업비트 시세 받는 중…':'업비트 불러오기 실패: '+u.reason?.message));
-  else stat(r.status==='rejected'?'해외 가격 불러오기 실패':'');
+  if(u.status==='rejected')stat(upT?`업비트 값은 ${hms(upT)} 기준 (${lim?'요청 제한으로 잠시 대기':'불러오기 실패'})`:(lim?'업비트 시세 받는 중…':'업비트 불러오기 실패: '+u.reason?.message));
+  else stat(r.status==='rejected'?'해외 가격 불러오기 실패':rate()?'':'환율을 받지 못했어요. "테더 가격 기준으로 계산"을 켜면 볼 수 있어요');
   setTimeout(tick,wait);
 }
-Promise.all([loadFX(),loadNames()]).then(tick);
+{const c=OD.upbCache();if(c&&Date.now()-c.t<10*60e3)setUp(c)}
+tick();loadNames();if(FX)loadFX(); /* 환율이 아직 없으면 tick이 받아요 */
 setInterval(loadFX,3600e3);
 }
 document.getElementById('a-fav')?.addEventListener('click',()=>{const f=OD.favs();const i=document.getElementById('a-coins');i.value=f.length?f.join(', '):i.value;if(!f.length)OD.toast('관심 코인이 없어요','코인 선택 창이나 코인 분석·호가 감시·CVD에서 ☆를 눌러 추가하세요.',{ms:5000})});

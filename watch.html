@@ -63,7 +63,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
 .chk input{min-height:auto;width:18px;height:18px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=34">
+<link rel="stylesheet" href="./theme.css?v=35">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -124,7 +124,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
   </div>
 </section>
 
-<script src="./common.js?v=57"></script>
+<script src="./common.js?v=58"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -136,7 +136,7 @@ const px=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):n>=1?n.t
 const p2=n=>String(n).padStart(2,'0');const hms=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds())};const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 async function j(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 
-let BIN=null,CH=null,SYM=null,BASE=null,socks=[],bids=new Map(),asks=new Map(),walls=new Map(),exec=new Map(),iceSeen=new Map(),cvdP=new Map(),cvdS=new Map(),start=0,lastPx=0,ms=null,vp=null;
+let BIN=null,CH=null,SYM=null,BASE=null,socks=[],bids=new Map(),asks=new Map(),walls=new Map(),exec=new Map(),iceSeen=new Map(),cvdP=new Map(),cvdS=new Map(),TV={s:0,p:0},start=0,lastPx=0,ms=null,vp=null;
 $('#snd').checked=store.get('w-snd')==='1';$('#snd').addEventListener('change',e=>store.set('w-snd',e.target.checked?'1':'0'));
 let actx=null;function beep(f){if(!$('#snd').checked)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.setValueAtTime(.07,actx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.3);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.3)}catch(e){}}
 const LOG=[];
@@ -171,7 +171,7 @@ function drawLadder(m,th){
 /* trades: CVD + execution per level + iceberg */
 function onTrade(t,spot){
   const p=+t.p,v=+t.v*p,buy=t.S==='Buy',min=Math.floor(+t.T/60e3)*60e3;
-  const M=spot?cvdS:cvdP;M.set(min,(M.get(min)||0)+(buy?v:-v));
+  const M=spot?cvdS:cvdP;M.set(min,(M.get(min)||0)+(buy?v:-v));TV[spot?'s':'p']+=v;
   if(spot)return;lastPx=p;
   const k=(buy?'A':'B')+p;exec.set(k,(exec.get(k)||0)+v);
   const w=walls.get(k)||null,book=buy?asks:bids,vis=(book.get(p)||0)*p;
@@ -262,13 +262,20 @@ function renderMS(){
   $('#ms').innerHTML=it.join('');
   verdict();
 }
+/* 현물·선물 CVD 판단은 거래가 쌓인 뒤에만: 연 지 3분이 지나고, 그쪽 체결(TV)이 5만 달러를 넘고, 순매수나 순매도가 그 체결의 5% 이상일 때.
+   몇백 달러 체결을 보고 "현물이 끌고 감"이라고 하지 않으려고 */
+const MINT=180e3,MINV=5e4,MINR=.05,lean=(net,k)=>TV[k]>=MINV&&Math.abs(net)>=TV[k]*MINR?Math.sign(net):0;
+function cvdRead(c){const left=MINT-(Date.now()-start);if(BIN&&!BIN.spot)return'바이낸스 현물에 없는 코인';if(left>0)return`${Math.ceil(left/60e3)}분 뒤부터 판단해요`;
+  if(TV.s<MINV)return`체결 ${usd(TV.s)}, 판단하기엔 적어요`;const s=lean(c.s,'s'),p=lean(c.p,'p');
+  return s>0&&c.p<=c.s?'현물이 끌고 감':p>0&&s<0?'선물만 매수, 현물은 매도':s<0?'현물은 매도 우위':s>0?'현물도 매수, 선물이 더 큼':'뚜렷한 쏠림 없음'}
 function verdict(){
   if(!vp)return;const sum=M=>{let x=0;for(const v of M.values())x+=v;return x};const c={s:sum(cvdS),p:sum(cvdP)};
   const bw=[...walls.values()].filter(w=>w.side==='B').reduce((s,w)=>s+w.last,0),aw=[...walls.values()].filter(w=>w.side==='A').reduce((s,w)=>s+w.last,0);
   const ice=LOG.filter(l=>l.kind.includes('아이스버그')&&l.side==='B').length,pull=LOG.filter(l=>l.kind==='매도벽 철거').length;
+  const tone=(v,k)=>['dn','','up'][lean(v,k)+1];
   const cells=[
-    ['현물 CVD (연 뒤부터)',`<span class="${c.s>=0?'up':'dn'}">${usd(c.s)}</span>`,c.s>0&&c.p<=c.s?'현물이 끌고 감':c.p>0&&c.s<=0?'선물만 매수, 현물은 매도':''],
-    ['선물 CVD (연 뒤부터)',`<span class="${c.p>=0?'up':'dn'}">${usd(c.p)}</span>`,''],
+    ['현물 CVD (연 뒤부터)',`<span class="${tone(c.s,'s')}">${usd(c.s)}</span>`,cvdRead(c)],
+    ['선물 CVD (연 뒤부터)',`<span class="${tone(c.p,'p')}">${usd(c.p)}</span>`,`체결 ${usd(TV.p)} 중`],
     ['호가 벽 (±3%)',`<span class="B">${usd(bw)}</span> / <span class="A">${usd(aw)}</span>`,'매수벽 / 매도벽'],
     ['흡수·철거 신호',`${ice} / ${pull}`,'매수 아이스버그 / 매도벽 철거'],
     ['구조',ms&&ms.bull&&ms.bull.mss?'<span class="B">스윕 후 상승 MSS</span>':ms&&ms.bull?'스윕 후 MSS 대기':'신호 없음',''],
@@ -281,7 +288,7 @@ async function startWatch(q){
   if(!sym){$('#stat').textContent=`바이낸스·Bybit 무기한 선물에 ${q}가 없어요.`;return}
   /* 바이낸스 선물에 있으면 바이낸스, 없으면 Bybit. 현물은 바이낸스 현물에 있을 때만 */
   BIN=null;try{const BS=await OD.binSet(),f=OD.binSym(sym);if(BS&&BS.has(f)){let spot=false;const sp=OD.symBase(sym)+'USDT';try{const r=await j(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sp}`);spot=!!r.price}catch(e){}BIN={f,s:sp,spot}}}catch(e){}
-  SYM=sym;BASE=q;bids.clear();asks.clear();walls.clear();exec.clear();iceSeen.clear();cvdP.clear();cvdS.clear();LOG.length=0;start=Date.now();vp=null;ms=null;
+  SYM=sym;BASE=q;bids.clear();asks.clear();walls.clear();exec.clear();iceSeen.clear();cvdP.clear();cvdS.clear();TV={s:0,p:0};LOG.length=0;start=Date.now();vp=null;ms=null;
   $('#log').innerHTML='<div class="sub">감시 시작. 이상 징후가 생기면 여기에 기록돼요.</div>';
   $('#sym').innerHTML=OD.coinIcon(q,30)+' '+q.replace(/[<>&"']/g,'');OD.coinLinks($('#clinks'),q,'watch');document.title=q+' 호가 감시 · 온체인 데스크';store.set('w-sym',q);try{history.replaceState(null,'','#'+q)}catch(e){}
   $('#stat').textContent=(BIN?`바이낸스 ${BIN.f} 호가 1000단계·선물${BIN.spot?'/현물':''} 체결`:`Bybit ${sym} 호가 200단계·현물/선물 체결`)+` 실시간 감시 · ${hm(start)}부터`;$('#lgS').textContent='현물 ('+(BIN?(BIN.spot?'바이낸스':'없음'):'Bybit')+')';$('#lgP').textContent='선물 ('+(BIN?'바이낸스':'Bybit')+')';

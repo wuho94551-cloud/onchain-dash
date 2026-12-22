@@ -65,7 +65,7 @@ table.ov tbody tr{cursor:pointer}
 .tag{font-size:12px;color:var(--mute);font-family:var(--sans)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=34">
+<link rel="stylesheet" href="./theme.css?v=35">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -109,7 +109,7 @@ table.ov tbody tr{cursor:pointer}
   <div class="sig" id="sigbox">계산 중…</div>
 
   <h2>가격 차와 브릿지 뒤 <em>(이 기기에서 기록)</em></h2>
-  <p class="sub">세로축은 로그 눈금의 비율이에요. "가격 차"는 비싼 쪽 ÷ 싼 쪽, "브릿지 뒤"는 싼 쪽에서 비싼 쪽으로 넘길 때 교환비를 곱한 값, "슬리피지까지"는 가장 많이 남는 규모에서 DEX 매수·매도와 고정 비용까지 뺀 값이에요. 1보다 크면 남고, 작으면 손해예요. 끌어서 넘기고 휠·두 손가락으로 확대해요.</p>
+  <p class="sub">세로축은 로그 눈금의 비율이에요. "가격 차"는 비싼 쪽 ÷ 싼 쪽, "브릿지 뒤"는 싼 쪽에서 비싼 쪽으로 넘길 때 교환비를 곱한 값, "슬리피지까지"는 가장 많이 남는 규모에서 DEX 매수·매도와 고정 비용까지 뺀 값이에요. 1보다 크면 남고, 작으면 손해예요. 끌어서 넘기고, Ctrl(맥은 ⌘)+휠이나 두 손가락, 아래 시간 축 끌기로 확대해요.</p>
   <div class="lw" id="c1"><div class="cv"></div><div class="rd"></div><div class="emp">페이지를 켜 두면 30초마다 점이 쌓여요</div></div>
   <div class="leg" id="lg1"></div>
   <h2 style="margin-top:18px;font-size:18px">브릿지 교환비</h2>
@@ -225,7 +225,7 @@ table.ov tbody tr{cursor:pointer}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=57"></script>
+<script src="./common.js?v=58"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
