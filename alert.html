@@ -39,6 +39,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px;margin:16px 0}
 .grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .grid label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
+.grid label.ck input{flex:none;width:20px;height:20px}
 .grid input[type=checkbox]{min-height:0;width:18px;height:18px}
 textarea{width:100%;min-height:150px;font:13px/1.45 var(--mono);color:var(--ink);background:transparent;border:1px solid var(--line);padding:10px}
 ol.steps{padding-left:20px}ol.steps li{margin:10px 0;font-size:15px}
@@ -104,6 +105,9 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <label>SITE_KEY<input id="wkey" type="password" autocomplete="off" placeholder="Cloudflare에 넣은 값과 같게"></label>
     <label class="ck"><input type="checkbox" id="wkly" checked> 매주 월요일 오전 9시 주간 리포트 받기</label>
     <label class="ck"><input type="checkbox" id="cnd" checked> 반등 후보가 뜨면 알림 (급락 + 거래량 3배 + 현물 매도 우위, 15분마다 확인)</label>
+    <label class="ck"><input type="checkbox" id="fls" checked> 투매 반등 A+ 알림 (시장 투매 때만, 15분봉 마감마다 확인. 24시간 뒤 결과도 알려 줘요. 과매도 반등 페이지와 같은 규칙)</label>
+    <label class="ck"><input type="checkbox" id="fla"> 투매 반등 A(참고)도 받기 (검증 성적이 A+보다 낮아서 기본은 꺼 둬요)</label>
+    <label>투매 반등 1회 손실 한도 (USDT) · 넣으면 알림에 물량을 계산해 줘요<input id="flr" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 10"></label>
   </div>
   <div class="ctl"><button type="button" id="wsave">저장하고 연결 확인</button><button type="button" class="ghost" id="whb">워커 상태 보기</button><button type="button" class="ghost" id="wkgen">SITE_KEY 새로 만들기</button><span class="sub" id="wst" style="margin:0"></span></div>
   <div id="whl" aria-live="polite"></div>
@@ -131,6 +135,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <li>24시간 변동·펀딩비: Bybit USDT 무기한 선물. 같은 방향으로 기준만큼 더 움직일 때마다 다시 알려요 (10%면 10, 20, 30%…).</li>
     <li>김프: 업비트 원화 가격 ÷ (Bybit 현물 가격 × open.er-api.com 환율) − 1. 업비트에 원화 마켓이 있는 코인만.</li>
     <li>지갑: Blockscout(Base·Ethereum·Arbitrum·Polygon) 토큰 이동. 받는 쪽이 거래소로 태그된 주소면 🚨 거래소 입금으로 보내요. 처음 1분은 기준점만 저장하고 그 뒤 이동부터 알려요.</li>
+    <li>투매 반등: 평소에는 15분마다 비트코인만 확인해요. 비트코인 24시간 −7% 이하이거나 4시간 RSI 25 이하인 시장 투매 때만 거래대금 상위 120종목을 나눠 받아, 과매도 반등 페이지와 같은 규칙의 A+(4시간 RSI가 급락한 코인에서 저점 직후 나온 강한 반등 캔들)를 15분봉 마감 뒤 몇 분 안에 손절·익절 가격, 레버리지 상한과 함께 알려요. 투매가 시작될 때와 A+가 나올 수 있게 되는 때(투매 2시간째)도 한 번씩 알리고, 보낸 신호는 24시간 뒤 결과를 알려 줘요. 그동안은 무료 플랜 요청 한도 때문에 급등 준비·시장 훑기를 몇 분씩 쉬어요.</li>
     <li>무료 플랜은 하루 10만 번 실행까지라 1분마다 돌려도 충분해요.</li>
     <li>봇 토큰은 Cloudflare 비밀값에만 있고, 이 사이트나 코드에는 들어가지 않아요.</li>
   </ul></details>
@@ -142,7 +147,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
 const $=id=>document.getElementById(id),K='od-tg';
 const S=JSON.parse(localStorage.getItem(K)||'{}');
 for(const k of ['chat','coins','move','fund','kimp','cool','sgn','sgk','sgh'])if(S[k]!=null)$(k).value=S[k];
-if(S.wal!=null)$('wal').checked=S.wal;if(S.wkly!=null)$('wkly').checked=S.wkly;if(S.cnd!=null)$('cnd').checked=S.cnd;if(S.sgi!=null)$('sgi').checked=S.sgi;if(S.win!=null)$('win').checked=S.win;
+if(S.wal!=null)$('wal').checked=S.wal;if(S.wkly!=null)$('wkly').checked=S.wkly;if(S.cnd!=null)$('cnd').checked=S.cnd;if(S.fls!=null)$('fls').checked=S.fls;if(S.fla!=null)$('fla').checked=S.fla;{const o=k=>{try{return+JSON.parse(localStorage.getItem(k)||'{}').risk||0}catch(e){return 0}},r=S.flr!=null?S.flr:o('od-os')||o('od-plan')||'';$('flr').value=r}if(S.sgi!=null)$('sgi').checked=S.sgi;if(S.win!=null)$('win').checked=S.win;
 if(!S.coins)$('coins').value=(OD.favs()||[]).join(', ');
 const wallets=()=>JSON.parse(localStorage.getItem('od-wallets')||'[]');
 function cfg(){
@@ -152,10 +157,11 @@ function cfg(){
   if($('win').checked)c.walletIn=true;
   if(!$('wkly').checked)c.weekly=false;
   if(!$('cnd').checked)c.cand=false;
+  if(!$('fls').checked)c.flush=false;else{if($('fla').checked)c.flushA=true;if(n('flr'))c.flushRisk=n('flr')}
   const sn=Math.min(30,n('sgn'));if(sn)c.sig={n:sn,k:Math.min(5,Math.max(1,n('sgk')||3)),hold:Math.max(6,n('sgh')||72),inv:$('sgi').checked,P:OD.sigP()};
   return c}
 function upd(){
-  localStorage.setItem(K,JSON.stringify({chat:$('chat').value,coins:$('coins').value,move:$('move').value,fund:$('fund').value,kimp:$('kimp').value,cool:$('cool').value,wal:$('wal').checked,win:$('win').checked,sgn:$('sgn').value,sgk:$('sgk').value,sgh:$('sgh').value,sgi:$('sgi').checked,wkly:$('wkly').checked,cnd:$('cnd').checked}));
+  localStorage.setItem(K,JSON.stringify({chat:$('chat').value,coins:$('coins').value,move:$('move').value,fund:$('fund').value,kimp:$('kimp').value,cool:$('cool').value,wal:$('wal').checked,win:$('win').checked,sgn:$('sgn').value,sgk:$('sgk').value,sgh:$('sgh').value,sgi:$('sgi').checked,wkly:$('wkly').checked,cnd:$('cnd').checked,fls:$('fls').checked,fla:$('fla').checked,flr:$('flr').value}));
   $('wn').textContent=wallets().length;$('cfg').value=JSON.stringify(cfg())}
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',upd));upd();
 {const w=OD.workerCfg()||JSON.parse(localStorage.getItem('od-worker')||'{}');$('wurl').value=w.url||'';$('wkey').value=w.key||''}
@@ -211,7 +217,7 @@ $('fav').onclick=()=>{$('coins').value=(OD.favs()||[]).join(', ');upd()};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('cfg').value);OD.toast('설정값을 복사했어요')}catch(e){$('cfg').select();OD.toast('복사가 막혀 있어요. 선택된 글자를 직접 복사해 주세요')}};
 $('pvb').onclick=async()=>{
   const b=$('pvb');b.disabled=true;$('pvs').textContent='확인 중…';
-  try{const m=await import('./worker/odesk-alert.js?v=20');const mem=new Map();
+  try{const m=await import('./worker/odesk-alert.js?v=21');const mem=new Map();
     const r=await m.default.run({DRY:true,SLICE:'all',SINCE:Date.now()-864e5,CONFIG:cfg(),STATE:{get:async k=>mem.get(k),put:async(k,v)=>mem.set(k,v),delete:async k=>mem.delete(k)}});
     $('pv').textContent=r.out.length?r.out.join('\n'):'지금은 조건에 맞는 알림이 없어요.';
     $('pvs').textContent=`${new Date().toLocaleTimeString('ko-KR')} 기준 ${r.count}건`+(r.errs.length?` · 오류: ${r.errs.join(', ')}`:'');

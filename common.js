@@ -827,7 +827,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=5;
+var WORKER_V=6;
 /* ---- 차트 조작: 휠·세로로 끌기는 페이지 스크롤로 넘기고, 확대는 Ctrl(맥은 ⌘)+휠·두 손가락·아래 시간 축 끌기로 ----
    (Lightweight Charts 기본값은 차트 위 휠이 차트를 확대해서 페이지가 안 내려가요) */
 const CHART_NAV={handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:true}};

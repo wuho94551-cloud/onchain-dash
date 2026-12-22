@@ -1,5 +1,5 @@
 /* 온체인 데스크 폰 알림 워커 (Cloudflare Workers, 무료 플랜)
-   - 1분마다(cron) 시세·펀딩비·김프·지갑·급등 준비 신호를 확인해서 조건이 맞으면 텔레그램으로 보냄
+   - 1분마다(cron) 시세·펀딩비·김프·지갑·급등 준비 신호·투매 반등(A+)을 확인해서 조건이 맞으면 텔레그램으로 보냄
    - 필요한 설정 (Cloudflare 대시보드 → 워커 → Settings)
      · Secret   TG_TOKEN : 텔레그램 봇 토큰 (BotFather에서 받음)
      · Variable CONFIG   : (v5부터는 없어도 돼요) 사이트 '폰 알림'에서 저장하면 KV에 들어가고 그걸 먼저 써요
@@ -19,15 +19,17 @@ async function loadCfg(env) {
   if (env.STATE && !env.DRY) { try { const v = await env.STATE.get('cfg'); if (v) { const o = JSON.parse(v); if (o && typeof o === 'object') return { ...o, _src: 'site' }; } } catch (e) {} }
   const c = cfgOf(env); return { ...c, _src: env.CONFIG == null || env.CONFIG === '' ? '' : 'cloudflare' };
 }
-const WORKER_V = 5;
+const WORKER_V = 6; /* 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
 async function tg(env, cfg, text) {
   if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
   if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
-  const r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, {
+  /* 텔레그램은 한 메시지에 4,096자까지라, 길면 줄 단위로 나눠 보냄 (많아야 4개) */
+  const P = ['']; for (const l of String(text).split('\n')) { if (P.at(-1) && P.at(-1).length + l.length > 3900) P.push(''); P[P.length - 1] += (P.at(-1) ? '\n' : '') + l.slice(0, 3900); }
+  for (const t of P.slice(0, 4)) { const r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/sendMessage`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ chat_id: cfg.chat, text, disable_web_page_preview: true })
+    body: JSON.stringify({ chat_id: cfg.chat, text: t, disable_web_page_preview: true })
   });
-  if (!r.ok) throw new Error('telegram HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200));
+  if (!r.ok) throw new Error('telegram HTTP ' + r.status + ' ' + (await r.text()).slice(0, 200)); }
 }
 /* 같은 키는 coolMin 분 안에 한 번만 */
 async function once(env, key, coolMin) {
@@ -472,19 +474,143 @@ async function bgBook(sym) { const c = await kj(`${BG}/market/orderbook?symbol=$
 async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); if (!c || c.code !== '200000') throw new Error('쿠코인 시세 응답 없음');
   return { t: c.data?.time || Date.now(), tk: (c.data?.ticker || []).filter(x => x.symbol?.endsWith('-USDT') && +x.last > 0).map(x => [x.symbol.slice(0, -5), +x.last, +x.buy || null, +x.sell || null, +x.volValue || 0]) }; }
 
+/* ---- 투매 반등 (v3.2, 2026-12-22): 과매도 반등 페이지·트레이딩뷰 '몽타 올인원 v3.2'와 같은 규칙으로, 사이트를 닫아도 A+(매매 후보)를 텔레그램으로 알림.
+   · 평소: 15분봉이 마감되는 분(매시 0·15·30·45분)에 비트코인 봉 2개만 받아 시장 투매(24시간 −7% 이하 또는 마감 4시간 RSI 25 이하)를 확인
+   · 투매 중(최근 2시간 안에 한 번이라도 켜짐):
+     ① 4시간봉이 바뀌면 마감 뒤 5분부터 거래대금 상위 120종목의 4시간봉을 20개씩 나눠 받아, 4시간 RSI 35 이하·7일 −15% 이하인 후보를 KV에 적음
+     ② 15분봉 마감 뒤 0~4분에 후보의 15분봉을 20개씩 받아 신호를 확인. 4시간 RSI 조건은 다음 4시간봉까지 그대로라, 이미 채운 후보만 7일 −25% 이하인 코인부터 거래대금 순으로 봄
+        (늦게 들어갈수록 검증 수익이 줄어서, 될 만한 코인을 앞에 둠. 4시간봉이 함께 마감된 봉이면 후보 전부를 4시간봉과 같이 10개씩)
+        A+ = 시장 투매 2시간 이상 + 4시간 RSI 30 이하이고 그 전 4시간봉보다 3 이상 하락 + 7일 −25% 이하 + 양봉·직전 봉 고가 돌파·직전 봉 RSI 30 이하 + 몸통 ATR 이상 + 저점 직후(최근 48봉 최저가가 0~1봉 전)
+        A(참고) = 4시간 RSI 급락만 빠진 신호. 검증 성적이 낮아서 CONFIG에 flushA:true일 때만 알림. B(초입·약한 캔들·늦은 신호)는 알리지 않음
+     손절 = 최근 48봉 저점에서 ATR 0.1배 아래(종가와는 최소 ATR 0.8배), 익절 = ATR 6배, 최대 24시간. CONFIG에 flushRisk(1회 손실 한도, 달러)가 있으면 물량도 계산해 줌
+     ③ A+가 나올 수 있게 되는 때(투매 2시간째)에 후보 목록과 함께 준비하라고 한 번 알림
+   · 알린 신호는 KV fldue:<봉>:<분>에 적어 두고, 24시간 뒤 손절·익절에 닿았는지 확인해 결과를 알림 (siglog에 k:'flush-end')
+   · 무료 플랜은 한 번 실행에 요청 50개까지라, 투매 확인은 한 분에 22개를 넘지 않게 나누고, 10개 넘게 쓴 분에는 급등 준비·시장 훑기를 한 번 쉼 (체인 갭·거래소 길 감시·텔레그램 보내기 몫을 남김. 지갑을 많이 감시하면 한 분에 받는 수가 줄어듦)
+   · KV 쓰기는 투매가 켜지고 꺼질 때, 후보를 적을 때(4시간에 6번쯤), 알림을 보낼 때만. CONFIG에 flush:false면 끔
+   · 거래대금 순위는 사이트처럼 코인 무기한 선물끼리만 매김 (금·은·주식·지수 선물은 뺌. 거래소 정보는 하루 한 번 받아 KV flcoin에 적어 둠) ---- */
+const FL = { GRET: -7, GRSI: 25, GMIN: 8, FR4: 30, FD7: -25, SBUF: .1, SMIN: .8, TP: 6, HOLD: 24, FRESH: 1, LOWN: 48, FAST: 3, TOP: 120, NR4: 35, ND7: -15, CE: 20, SHOW: 8 };
+/* 레버리지 상한: 손절 폭에 25% 여유와 유지증거금 약 2%를 더해, 손절에 닿기 전에 청산되지 않을 만한 값으로 어림 (사이트 levCap과 같음) */
+const flStop = (lo, c, a) => Math.min(lo - FL.SBUF * a, c - FL.SMIN * a), flLev = sp => Math.max(1, Math.floor(100 / (sp * 1.25 + 2)));
+const FAPI = 'https://fapi.binance.com', M15 = 9e5, H4MS = 144e5;
+/* 트레이딩뷰 ta.rsi / ta.atr 와 같은 방식(첫 값은 단순 평균, 이후 와일더 평활) — 사이트 과매도 반등 페이지와 같은 코드 */
+function wrsi(c, n = 14) { const r = new Array(c.length).fill(NaN); let g = 0, l = 0; for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], G = d > 0 ? d : 0, L = d < 0 ? -d : 0;
+  if (i <= n) { g += G; l += L; if (i < n) continue; g /= n; l /= n } else { g = (g * (n - 1) + G) / n; l = (l * (n - 1) + L) / n } r[i] = l === 0 ? 100 : g === 0 ? 0 : 100 - 100 / (1 + g / l) } return r }
+function watr(h, l, c, n = 14) { const r = new Array(c.length).fill(NaN); let a = 0; for (let i = 0; i < c.length; i++) { const tr = i ? Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) : h[i] - l[i];
+  if (i < n) { a += tr; if (i === n - 1) { a /= n; r[i] = a } } else { a = (a * (n - 1) + tr) / n; r[i] = a } } return r }
+const kcols = (K, now) => { K = (Array.isArray(K) ? K : []).filter(k => +k[6] < now); return { t: K.map(k => +k[0]), o: K.map(k => +k[1]), h: K.map(k => +k[2]), l: K.map(k => +k[3]), c: K.map(k => +k[4]), ct: K.map(k => +k[6]) } };
+const fpx = v => { if (v == null || !isFinite(v)) return '–'; const a = Math.abs(v); return a >= 1000 ? v.toFixed(1) : a >= 1 ? v.toFixed(3) : v.toPrecision(4) };
+const kst = t => new Date(t + 9 * 36e5).toISOString().slice(11, 16);
+/* 시장 투매 게이트: 사이트 gateSeries와 같은 계산. 마지막 마감 15분봉 기준 켜짐 여부, 이번 투매가 시작된 봉부터의 봉 수(age) */
+async function flushGate(now) {
+  const [a, b] = await Promise.all([j(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=499`), j(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=4h&limit=99`)]);
+  const B = kcols(a, now), H = kcols(b, now), r4 = wrsi(H.c), n = B.c.length, ON = new Array(n).fill(0); let p4 = -1, lastOn = -1e9, start = -1, r24 = NaN, b4 = NaN;
+  for (let i = 0; i < n; i++) { const t = B.ct[i]; while (p4 + 1 < H.ct.length && H.ct[p4 + 1] <= t) p4++;
+    r24 = i >= 96 ? (B.c[i] / B.c[i - 96] - 1) * 100 : NaN; b4 = p4 >= 0 ? r4[p4] : NaN;
+    if (r24 <= FL.GRET || b4 <= FL.GRSI) { if (i - lastOn > 96) start = i; lastOn = i; ON[i] = 1 } }
+  const on = n > 0 && ON[n - 1] === 1; let recent = false; for (let i = Math.max(0, n - 8); i < n; i++) if (ON[i]) recent = true;
+  return { on, recent, age: on ? n - 1 - start : -1, start: on ? B.t[start] : null, r24, r4: b4, ct: n ? B.ct[n - 1] : 0 };
+}
+/* 코인의 마감 4시간봉 값: RSI, 직전 4시간봉 대비 RSI 변화, 7일(4시간봉 42개) 전 종가 */
+async function flushH4(sym, now) { const H = kcols(await j(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=99`), now), r = wrsi(H.c), n = H.c.length;
+  if (n < 44) return null; return { r4: r[n - 1], d4: r[n - 1] - r[n - 2], ref: H.c[n - 43], c4: H.c[n - 1], ct4: H.ct[n - 1] } }
+/* 코인 무기한 선물 목록 (사이트와 같이 거래소 정보의 underlyingType이 COIN·무기한·거래 중인 것). 거래대금 상위에 금·은·주식 선물이 40개 넘게 섞여 있어서 거름.
+   거래소 정보는 1.2MB라 하루 한 번만 받고, 통째로 파싱하지 않고 종목별로 잘라 필요한 값만 읽음 (CPU 시간 절약). 못 받으면 전에 적어 둔 목록, 그것도 없으면 거르지 않음 */
+function coinSyms(txt) { const P = String(txt).split('{"symbol":"'), a = [];
+  for (let i = 1; i < P.length; i++) { const s = P[i], g = k => { const q = s.indexOf(`"${k}":"`); if (q < 0) return null; const b = q + k.length + 4; return s.slice(b, s.indexOf('"', b)) };
+    if (g('contractType') === 'PERPETUAL' && g('status') === 'TRADING' && g('underlyingType') === 'COIN') a.push(s.slice(0, s.indexOf('"'))) }
+  if (a.length < 100) try { return JSON.parse(txt).symbols.filter(x => x.underlyingType === 'COIN' && x.contractType === 'PERPETUAL' && x.status === 'TRADING').map(x => x.symbol) } catch (e) {}
+  return a }
+async function flushCoins(env, now) { let c = null; try { c = JSON.parse(await env.STATE.get('flcoin') || 'null') } catch (e) {}
+  const old = c && Array.isArray(c.s) && c.s.length >= 100 ? c.s : null; if (old && now - c.t < 24 * 36e5) return { set: new Set(old), req: 0 };
+  try { const r = await fetch(`${FAPI}/fapi/v1/exchangeInfo`, { headers: UA }); if (!r.ok) throw new Error('HTTP ' + r.status);
+    const s = coinSyms(await r.text()); if (s.length >= 100) { if (!env.DRY) await env.STATE.put('flcoin', JSON.stringify({ t: now, s })); return { set: new Set(s), req: 1 } } } catch (e) {}
+  return { set: old ? new Set(old) : null, req: 1 } }
+/* 24시간 전에 알린 신호의 결과. 진입은 신호 다음 봉 시가, 손절·익절은 알린 값, 수수료 0.10%를 뺌. 한 봉에서 둘 다 닿으면 손절로 봄 */
+function flushEnd(K, sl, tp) { const n = K.c.length; if (!n) return null; const e = K.o[0], z = (p, o) => { const pct = (p / e - 1) * 100 - .1; return { o, pct, R: pct / ((1 - sl / e) * 100) } };
+  for (let i = 0; i < n; i++) { if (i > 0) { if (K.o[i] <= sl) return z(K.o[i], 's'); if (K.o[i] >= tp) return z(K.o[i], 't') } if (K.l[i] <= sl) return z(sl, 's'); if (K.h[i] >= tp) return z(tp, 't') }
+  return z(K.c[n - 1], 'h') }
+/* 신호 확인(0~4분)과 겹치지 않게 5~9분에 보고, 그때 못 돌았으면 10~14분에 한 번 더 봄 */
+async function flushDue(env, now, m15, out) { if (env.DRY || m15 < 5) return 0;
+  const bar = Math.floor(now / M15) * M15 - FL.HOLD * 36e5, key = 'fldue:' + bar + ':' + m15 % 5; let L = null; try { L = JSON.parse(await env.STATE.get(key) || 'null') } catch (e) {}
+  if (!Array.isArray(L) || !L.length) return 0;
+  await env.STATE.delete(key); const NM = { s: '손절', t: '익절', h: '24시간 지남' };
+  const R = await Promise.all(L.map(async x => { try { return { ...x, r: flushEnd(kcols(await j(`${FAPI}/fapi/v1/klines?symbol=${x.s}&interval=15m&startTime=${bar}&limit=96`), now), x.sl, x.tp) } } catch (e) { return x } }));
+  out.push(`⏰ 어제 ${kst(bar)} 투매 반등 신호의 24시간 결과 (수수료 뺌)\n${R.map(x => `${x.b}${x.g === 'A+' ? '' : ' (A 참고)'} ${x.r ? `${x.r.pct > 0 ? '+' : ''}${x.r.pct.toFixed(1)}% ${NM[x.r.o]}` : '24시간 지남'}`).join(' · ')}${R.some(x => !x.r || x.r.o === 'h') ? '\n24시간이 지난 코인을 아직 들고 있다면 정리할 시간이에요. 더 들고 가도 검증 성적은 나아지지 않았어요.' : ''}`);
+  for (const x of R) if (x.r) logEv({ k: 'flush-end', g: x.g, b: x.b, s: x.s, bar, o: x.r.o, pct: r2(x.r.pct), R: r2(x.r.R) });
+  return L.length }
+async function checkFlush(env, cfg, out, errs) {
+  if (cfg.flush === false || !env.STATE) return null;
+  const now = Date.now(), min = Math.floor(now / 60e3), m15 = env.DRY ? 0 : min % 15, b4 = Math.floor(now / H4MS) * H4MS, all = env.SLICE === 'all';
+  let st = {}; try { st = JSON.parse(await env.STATE.get('flush') || '{}') } catch (e) {}
+  let req = await flushDue(env, now, m15, out), dirty = false, G = null; const res = { req: 0 };
+  /* 한 분에 받을 코인 수: 실행당 요청 50개에서 다른 확인(지갑 주소·체인마다 1개, 김프 3개, 시세·알림선·체인 갭·거래소 길·텔레그램)이 쓸 몫을 남김. 보통 20개, 지갑을 많이 보거나 어제 신호의 결과를 받은 분에는 줄어듦 (최소 8개) */
+  const bud = Math.max(8, Math.min(FL.CE, 32 - (cfg.wallets || []).length - (cfg.kimp > 0 ? 3 : 0)) - req);
+  const gate = async () => { if (!G) { G = await flushGate(now); req += 2 } return G };
+  if (m15 === 0 || (st.on && m15 <= 4)) { await gate();
+    if (G.recent !== !!st.on) { st.on = G.recent; dirty = true; if (!G.recent) st.e = null }
+    if (G.on && G.age <= 4 && G.start && (env.DRY || await once(env, 'flg:' + G.start, 3 * 24 * 60))) {
+      out.push(`🌊 시장 투매 시작: 비트코인 24시간 ${G.r24.toFixed(1)}% · 4시간 RSI ${isFinite(G.r4) ? G.r4.toFixed(1) : '–'}\n첫 2시간의 반등은 검증에서 손실이라 알리지 않아요. 그 뒤 깊고 빠르게 빠진 코인에서 저점 직후 강한 반등 캔들(A+)이 나오는지 15분마다 확인해 알려요.`);
+      logEv({ k: 'gate-on', b: 'BTC', s: 'BTCUSDT', r24: r2(G.r24), r4: r2(G.r4) }); } }
+  res.gate = G ? { on: G.on, recent: G.recent, age: G.age, r24: r2(G.r24), r4: r2(G.r4) } : { on: !!st.on, cached: true };
+  if (!st.on) { if (dirty && !env.DRY) await env.STATE.put('flush', JSON.stringify(st)); res.req = req; return res; }
+  /* ① 후보 목록: 4시간봉이 바뀌었으면 처음부터 다시 (15분봉 마감 뒤 5~14분에 20개씩, 미리보기는 한 번에 전부) */
+  const E = st.e && st.e.b4 === b4 ? st.e : null, fresh = !!(E && E.i >= E.top.length);
+  if ((m15 >= 5 || all) && !fresh) {
+    const e = E || { b4, top: null, i: 0, near: [] };
+    if (!e.top) { const fc = await flushCoins(env, now), coin = fc.set, TK = await j(`${FAPI}/fapi/v1/ticker/24hr`); req += fc.req + 1;
+      e.top = TK.filter(x => /USDT$/.test(x.symbol) && !/_/.test(x.symbol) && (!coin || coin.has(x.symbol)) && !/^(BTCDOM|DEFI|FOOTBALL|BLUEBIRD)USDT$/.test(x.symbol) && now - x.closeTime < 6 * 36e5 && !STABLE_RE.test(x.symbol.replace(/USDT$/, '')) && !(+x.lastPrice > .98 && +x.lastPrice < 1.02 && +x.lowPrice > 0 && (+x.highPrice - +x.lowPrice) / +x.lowPrice < .01))
+        .sort((a, b) => +b.quoteVolume - +a.quoteVolume).slice(0, FL.TOP).map(x => x.symbol); }
+    const part = all ? e.top.slice(e.i) : e.top.slice(e.i, e.i + bud);
+    const got = await Promise.all(part.map(s => flushH4(s, now).then(v => v && { s, ...v }).catch(() => null))); req += part.length; e.i += part.length;
+    for (const v of got) if (v && v.r4 <= FL.NR4 && v.ref > 0 && (v.c4 / v.ref - 1) * 100 <= FL.ND7) e.near.push({ s: v.s, k: e.top.indexOf(v.s), r4: r2(v.r4), d4: r2(v.d4), d7: r2((v.c4 / v.ref - 1) * 100), ref: v.ref, ct4: v.ct4 });
+    e.near.sort((a, b) => (a.d7 > FL.FD7) - (b.d7 > FL.FD7) || a.k - b.k); st.e = e; dirty = true; }
+  /* ② 15분봉 신호: 마감 뒤 0~4분에 후보를 나눠 확인. 방금 마감된 봉이 4시간봉 마감과 겹치거나 후보 목록이 이전 4시간봉 것이면 4시간봉도 다시 받음 */
+  if ((m15 <= 4 || all) && st.e && st.e.near.length) { await gate();
+    const bar = Math.floor(now / M15) * M15, barCt = bar - 1, needH4 = bar % H4MS === 0 || st.e.b4 !== b4, per = needH4 ? Math.floor(bud / 2) : bud, wantA = cfg.flushA === true;
+    const fast = st.e.near.filter(x => x.r4 <= FL.FR4 && x.d4 <= -FL.FAST), pool = needH4 ? st.e.near : wantA ? st.e.near.filter(x => x.r4 <= FL.FR4) : fast;
+    const part = all ? pool : pool.slice(m15 * per, m15 * per + per), sig = [];
+    /* ③ 다음 봉부터 A+가 나올 수 있으면 (투매 1시간 45분 이상) 후보와 함께 한 번 알림 */
+    if (m15 === 0 && G.on && G.ct === barCt && G.age >= FL.GMIN - 1 && !needH4 && fast.length && (env.DRY || await once(env, 'flr:' + G.start, 3 * 24 * 60)))
+      out.push(`👀 투매 ${(G.age / 4).toFixed(1)}시간째, 이제 A+가 나올 수 있어요. 4시간 RSI가 급락한 후보 ${fast.length}개: ${fast.slice(0, 12).map(x => symBase(x.s)).join(', ')}${fast.length > 12 ? ' 등' : ''}\nA+ 알림이 오면 빨리 들어갈수록 좋아요. 검증에서 5분 늦으면 수익이 4분의 3, 15분 넘게 늦으면 3분의 2쯤으로 줄었어요. 1회 손실 한도와 동시에 들어갈 개수(검증은 3개)를 지금 정해 두세요.`);
+    if (G.on && G.ct === barCt && part.length) {
+      await Promise.all(part.map(async x => { try {
+        const K = kcols(await j(`${FAPI}/fapi/v1/klines?symbol=${x.s}&interval=15m&limit=99`), now); req++;
+        const h = needH4 ? await flushH4(x.s, now) : x; if (needH4) req++; if (!h || !(h.ref > 0)) return;
+        const n = K.c.length, i = n - 1; if (n < 60 || K.ct[i] !== barCt) return;
+        const r = wrsi(K.c), A = watr(K.h, K.l, K.c), c = K.c[i], o = K.o[i], d7 = (c / h.ref - 1) * 100;
+        if (!(h.r4 <= FL.FR4 && d7 <= FL.FD7 && c > o && c > K.h[i - 1] && r[i - 1] <= 30 && A[i] > 0)) return;
+        let lo = Infinity, la = 0; for (let q = Math.max(0, i - FL.LOWN + 1); q <= i; q++) if (K.l[q] < lo) { lo = K.l[q]; la = i - q }
+        const body = (c - o) / A[i], g = h.d4 <= -FL.FAST ? 'A+' : 'A'; if (!(body >= 1 && G.age >= FL.GMIN && la <= FL.FRESH) || (g === 'A' && !wantA)) return;
+        const sl = flStop(lo, c, A[i]), tp = c + FL.TP * A[i];
+        sig.push({ s: x.s, b: symBase(x.s), k: x.k ?? 999, g, c, sl, tp, sp: (1 - sl / c) * 100, up: (tp / c - 1) * 100, atr: A[i], d7, r4: h.r4, d4: h.d4, la, body });
+      } catch (e) { errs.push('flush ' + x.s + ' ' + e.message) } }));
+      if (sig.length && (env.DRY || await once(env, 'fls:' + bar + ':' + (all ? 'all' : m15), 180))) {
+        sig.sort((a, b) => (a.g === 'A+' ? 0 : 1) - (b.g === 'A+' ? 0 : 1) || a.k - b.k);
+        const lim = +cfg.flushRisk > 0 ? +cfg.flushRisk : 0, usd = v => '$' + (v >= 100 ? Math.round(v).toLocaleString('en-US') : +v.toFixed(1)), show = sig.slice(0, FL.SHOW), rest = sig.slice(FL.SHOW);
+        for (const x of show) out.push(`🌊 투매 반등 ${x.g === 'A+' ? 'A+' : 'A (참고)'} ${x.b} · 종가 ${fpx(x.c)}\n손절 ${fpx(x.sl)} (−${x.sp.toFixed(1)}%) · 익절 ${fpx(x.tp)} (+${x.up.toFixed(1)}%) · 레버리지 ${flLev(x.sp)}배 이하${lim ? ` · 물량 약 ${usd(lim / ((x.sp + .1) / 100))} (손실 한도 ${usd(lim)})` : ''}\n7일 ${x.d7.toFixed(0)}% · 4시간 RSI ${x.r4.toFixed(1)} (${x.d4 > 0 ? '+' : ''}${x.d4.toFixed(1)})`);
+        for (const x of sig) logEv({ k: 'flush', g: x.g, b: x.b, s: x.s, p: x.c, sl: +x.sl.toPrecision(6), tp: +x.tp.toPrecision(6), atr: x.atr, d7: r2(x.d7), r4: r2(x.r4), d4: r2(x.d4), la: x.la, body: r2(x.body), ga: G.age, bar });
+        out.push(`${rest.length ? `그 밖에 ${rest.length}개: ${rest.map(x => x.b + (x.g === 'A+' ? '' : '(A)')).join(', ')}\n` : ''}${kst(bar)} 마감 봉 신호 (거래대금 큰 순서). 다음 봉 시가 진입, 내일 ${kst(bar)}까지 정리 기준이에요. 손절 폭이 코인마다 다르니 물량은 손실 한도 ÷ 손절 폭으로 맞추세요. 검증 평균 A+ +2.0R, 최근 1년 +1.25R이고 매수 권유가 아니에요.`);
+        if (!env.DRY) await env.STATE.put('fldue:' + bar + ':' + m15, JSON.stringify(show.map(x => ({ s: x.s, b: x.b, g: x.g, sl: x.sl, tp: x.tp }))), { expirationTtl: 26 * 3600 }); }
+      res.sig = sig.length; } }
+  if (dirty && !env.DRY) await env.STATE.put('flush', JSON.stringify(st));
+  res.req = req; res.near = st.e ? st.e.near.length : 0; res.fast = st.e ? st.e.near.filter(x => x.r4 <= FL.FR4 && x.d4 <= -FL.FAST).length : 0; res.scanned = st.e ? st.e.i + '/' + (st.e.top ? st.e.top.length : 0) : null; return res;
+}
+
 async function run(env, cron = false) {
   const cfg = await loadCfg(env); const out = [], errs = []; SRCS = {};
   EVQ = [];
-  let scan = null;
-  for (const f of [checkPrice, checkKimp, checkWallets, checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
-  try { scan = await checkScan(env, cfg, out); } catch (e) { errs.push('scan ' + e.message); }
+  let scan = null, flush = null;
+  try { flush = await checkFlush(env, cfg, out, errs); } catch (e) { errs.push('flush ' + e.message); }
+  const busy = !!(flush && flush.req >= 10) && !env.DRY; /* 투매 확인에 요청을 많이 쓴 분에는 급등 준비·시장 훑기를 쉼 (무료 플랜 요청 50개 한도) */
+  for (const f of [checkPrice, checkKimp, checkWallets, busy ? null : checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  if (!busy) try { scan = await checkScan(env, cfg, out); } catch (e) { errs.push('scan ' + e.message); }
   const ev = EVQ.slice(); let logged = 0; try { logged = await flushLog(env, cfg); } catch (e) { errs.push('siglog ' + e.message); }
   let sendErr = null;
   if (out.length && !env.DRY) { try { await tg(env, cfg, out.join('\n')); } catch (e) { sendErr = e.message; errs.push('텔레그램 ' + e.message); } }
   /* 살아 있다는 기록: 1분마다 읽고, 15분 넘었을 때만 씀 (무료 KV 쓰기 하루 1,000번 아끼려고). 사이트 '폰 알림'과 /health가 읽음 */
   if (cron && env.STATE && !env.DRY) { try { const hb = JSON.parse(await env.STATE.get('hb') || 'null'); if (!hb || Date.now() - hb.t >= 15 * 60e3 || (errs.length && !(hb.errs || []).length)) await env.STATE.put('hb', JSON.stringify({ t: Date.now(), n: out.length, errs: errs.slice(0, 6).map(e => String(e).slice(0, 160)) })); } catch (e) {} }
   if (sendErr) throw new Error(sendErr);
-  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev, scan };
+  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev, scan, flush };
 }
 
 /* ---- 설정 점검 /health: 값은 보여 주지 않고 있음/없음만. SITE_KEY가 맞으면(x-key 헤더) 최근 오류와 감시 수까지. ?json=1 이면 JSON ---- */
