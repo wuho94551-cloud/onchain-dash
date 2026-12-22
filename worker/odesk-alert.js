@@ -1,5 +1,5 @@
 /* 온체인 데스크 폰 알림 워커 (Cloudflare Workers, 무료 플랜)
-   - 1분마다(cron) 시세·펀딩비·김프·지갑·급등 준비 신호·투매 반등(A+)을 확인해서 조건이 맞으면 텔레그램으로 보냄
+   - 1분마다(cron) 시세·펀딩비·김프·지갑·급등 준비 신호·투매 반등(A+)·업비트 원화 상장을 확인해서 조건이 맞으면 텔레그램으로 보냄
    - 필요한 설정 (Cloudflare 대시보드 → 워커 → Settings)
      · Secret   TG_TOKEN : 텔레그램 봇 토큰 (BotFather에서 받음)
      · Variable CONFIG   : (v5부터는 없어도 돼요) 사이트 '폰 알림'에서 저장하면 KV에 들어가고 그걸 먼저 써요
@@ -8,7 +8,8 @@
      · Trigger  Cron     : * * * * *
    - 브라우저로 https://<워커주소>/test 를 열면 테스트 메시지를 보냄 */
 const UA = typeof document === 'undefined' ? { 'user-agent': 'odesk-alert/1.0' } : {}; // 브라우저 미리보기에선 헤더 생략
-async function j(u, n = 0) { const r = await fetch(u, { headers: UA });
+let REQN = 0; /* 이번 실행에서 쓴 바깥 요청 수. 시장 훑기에 몇 개나 쓸 수 있는지 볼 때 씀 (무료 플랜은 실행당 50개) */
+async function j(u, n = 0) { REQN++; const r = await fetch(u, { headers: UA });
   if (r.status === 429 && n < 2) { await new Promise(f => setTimeout(f, 1500 * (n + 1))); return j(u, n + 1); } /* 업비트 초당 제한: 잠깐 쉬고 다시 */ if (!r.ok) throw new Error(u.split('?')[0] + ' HTTP ' + r.status); return r.json(); }
 const fmt = n => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : a >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : a >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : a >= 1 ? n.toFixed(2) : n.toPrecision(4); };
 
@@ -19,7 +20,7 @@ async function loadCfg(env) {
   if (env.STATE && !env.DRY) { try { const v = await env.STATE.get('cfg'); if (v) { const o = JSON.parse(v); if (o && typeof o === 'object') return { ...o, _src: 'site' }; } } catch (e) {} }
   const c = cfgOf(env); return { ...c, _src: env.CONFIG == null || env.CONFIG === '' ? '' : 'cloudflare' };
 }
-const WORKER_V = 6; /* 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
+const WORKER_V = 7; /* 7: 업비트 원화 상장 되돌림 알림, 투매 반등에 '평소 변동의 2배' 기준, 시장 훑기가 남은 요청만큼만 봄. 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
 async function tg(env, cfg, text) {
   if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
   if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
@@ -262,7 +263,7 @@ async function checkWeekly(env, cfg, out) {
 const GHOST = ['https://symbiosis.calderachain.xyz/http', 'https://mainnet-replica.symbiosis.finance'];
 async function ghrpc(batch) { const res = [];
   for (let s = 0; s < batch.length; s += 80) { const part = batch.slice(s, s + 80); let err = null, got = null;
-    for (const u of GHOST) { try { const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', ...UA }, body: JSON.stringify(part.map(([m, p], i) => ({ jsonrpc: '2.0', id: i, method: m, params: p }))) });
+    for (const u of GHOST) { try { REQN++; const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', ...UA }, body: JSON.stringify(part.map(([m, p], i) => ({ jsonrpc: '2.0', id: i, method: m, params: p }))) });
         if (!r.ok) throw new Error('HTTP ' + r.status); const d = await r.json(); if (!Array.isArray(d)) throw new Error('묶음 요청을 받지 않아요');
         const o = []; for (const x of d) o[x.id] = x; got = part.map((_, i) => o[i] && !o[i].error ? { r: o[i].result } : { e: o[i]?.error?.message || '응답 없음' }); break; } catch (e) { err = e; } }
     if (!got) throw new Error('Symbiosis RPC ' + (err?.message || '')); res.push(...got); }
@@ -395,7 +396,7 @@ const xkey = (n, sym) => { const c = gcanon(n); if (c) return c; const s = Strin
 const xtru = v => v === true || v === 'true' || v === 1 || v === '1';
 /* 체인별 [{k, n, d 입금, w 출금}]. 키가 있어야 보이는 곳(바이낸스·OKX·Bybit·업비트)은 null */
 async function xStatus(x, s) {
-  if (x === 'gate') { const r = await fetch(`https://api.gateio.ws/api/v4/spot/currencies/${s}`, { headers: UA }); if (r.status === 400 || r.status === 404) return []; if (!r.ok) throw new Error('게이트 HTTP ' + r.status);
+  if (x === 'gate') { REQN++; const r = await fetch(`https://api.gateio.ws/api/v4/spot/currencies/${s}`, { headers: UA }); if (r.status === 400 || r.status === 404) return []; if (!r.ok) throw new Error('게이트 HTTP ' + r.status);
     const d = await r.json(); return (d.chains || []).map(c => ({ k: xkey(c.name, s), n: c.name, d: !c.deposit_disabled, w: !c.withdraw_disabled })); }
   if (x === 'bithumb') { const d = await j(`https://api.bithumb.com/public/assetsstatus/multichain/${s}`); if (d.status && d.status !== '0000') return [];
     return [].concat(d.data || []).map(c => ({ k: xkey(c.net_type, s), n: c.net_type, d: c.deposit_status == 1, w: c.withdrawal_status == 1 })); }
@@ -474,7 +475,7 @@ async function bgBook(sym) { const c = await kj(`${BG}/market/orderbook?symbol=$
 async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); if (!c || c.code !== '200000') throw new Error('쿠코인 시세 응답 없음');
   return { t: c.data?.time || Date.now(), tk: (c.data?.ticker || []).filter(x => x.symbol?.endsWith('-USDT') && +x.last > 0).map(x => [x.symbol.slice(0, -5), +x.last, +x.buy || null, +x.sell || null, +x.volValue || 0]) }; }
 
-/* ---- 투매 반등 (v3.2, 2026-12-22): 과매도 반등 페이지·트레이딩뷰 '몽타 올인원 v3.2'와 같은 규칙으로, 사이트를 닫아도 A+(매매 후보)를 텔레그램으로 알림.
+/* ---- 투매 반등 (v3.3, 2026-12-22): 과매도 반등 페이지·트레이딩뷰 '몽타 올인원 v3.3'과 같은 규칙으로, 사이트를 닫아도 A+(매매 후보)를 텔레그램으로 알림.
    · 평소: 15분봉이 마감되는 분(매시 0·15·30·45분)에 비트코인 봉 2개만 받아 시장 투매(24시간 −7% 이하 또는 마감 4시간 RSI 25 이하)를 확인
    · 투매 중(최근 2시간 안에 한 번이라도 켜짐):
      ① 4시간봉이 바뀌면 마감 뒤 5분부터 거래대금 상위 120종목의 4시간봉을 20개씩 나눠 받아, 4시간 RSI 35 이하·7일 −15% 이하인 후보를 KV에 적음
@@ -483,12 +484,14 @@ async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); i
         A+ = 시장 투매 2시간 이상 + 4시간 RSI 30 이하이고 그 전 4시간봉보다 3 이상 하락 + 7일 −25% 이하 + 양봉·직전 봉 고가 돌파·직전 봉 RSI 30 이하 + 몸통 ATR 이상 + 저점 직후(최근 48봉 최저가가 0~1봉 전)
         A(참고) = 4시간 RSI 급락만 빠진 신호. 검증 성적이 낮아서 CONFIG에 flushA:true일 때만 알림. B(초입·약한 캔들·늦은 신호)는 알리지 않음
      손절 = 최근 48봉 저점에서 ATR 0.1배 아래(종가와는 최소 ATR 0.8배), 익절 = ATR 6배, 최대 24시간. CONFIG에 flushRisk(1회 손실 한도, 달러)가 있으면 물량도 계산해 줌
+     v3.3: 비트코인 24시간 하락이 최근 30일 하루 변동(표준편차)의 2배 이상이거나 비트코인 4시간 RSI가 25 이하일 때만 알림.
+        하루 변동이 큰 장(2018년)에서는 −7%가 흔해서 반등이 약했음. 2017~2019년 시험에서 빠진 신호 74건은 평균 −0.63R, 2020~2026년에는 298건 중 1건만 빠짐
      ③ A+가 나올 수 있게 되는 때(투매 2시간째)에 후보 목록과 함께 준비하라고 한 번 알림
    · 알린 신호는 KV fldue:<봉>:<분>에 적어 두고, 24시간 뒤 손절·익절에 닿았는지 확인해 결과를 알림 (siglog에 k:'flush-end')
    · 무료 플랜은 한 번 실행에 요청 50개까지라, 투매 확인은 한 분에 22개를 넘지 않게 나누고, 10개 넘게 쓴 분에는 급등 준비·시장 훑기를 한 번 쉼 (체인 갭·거래소 길 감시·텔레그램 보내기 몫을 남김. 지갑을 많이 감시하면 한 분에 받는 수가 줄어듦)
    · KV 쓰기는 투매가 켜지고 꺼질 때, 후보를 적을 때(4시간에 6번쯤), 알림을 보낼 때만. CONFIG에 flush:false면 끔
    · 거래대금 순위는 사이트처럼 코인 무기한 선물끼리만 매김 (금·은·주식·지수 선물은 뺌. 거래소 정보는 하루 한 번 받아 KV flcoin에 적어 둠) ---- */
-const FL = { GRET: -7, GRSI: 25, GMIN: 8, FR4: 30, FD7: -25, SBUF: .1, SMIN: .8, TP: 6, HOLD: 24, FRESH: 1, LOWN: 48, FAST: 3, TOP: 120, NR4: 35, ND7: -15, CE: 20, SHOW: 8 };
+const FL = { GRET: -7, GRSI: 25, GMIN: 8, FR4: 30, FD7: -25, SBUF: .1, SMIN: .8, TP: 6, HOLD: 24, FRESH: 1, LOWN: 48, FAST: 3, GZ: 2, ZN: 180, TOP: 120, NR4: 35, ND7: -15, CE: 20, SHOW: 8 };
 /* 레버리지 상한: 손절 폭에 25% 여유와 유지증거금 약 2%를 더해, 손절에 닿기 전에 청산되지 않을 만한 값으로 어림 (사이트 levCap과 같음) */
 const flStop = (lo, c, a) => Math.min(lo - FL.SBUF * a, c - FL.SMIN * a), flLev = sp => Math.max(1, Math.floor(100 / (sp * 1.25 + 2)));
 const FAPI = 'https://fapi.binance.com', M15 = 9e5, H4MS = 144e5;
@@ -497,18 +500,22 @@ function wrsi(c, n = 14) { const r = new Array(c.length).fill(NaN); let g = 0, l
   if (i <= n) { g += G; l += L; if (i < n) continue; g /= n; l /= n } else { g = (g * (n - 1) + G) / n; l = (l * (n - 1) + L) / n } r[i] = l === 0 ? 100 : g === 0 ? 0 : 100 - 100 / (1 + g / l) } return r }
 function watr(h, l, c, n = 14) { const r = new Array(c.length).fill(NaN); let a = 0; for (let i = 0; i < c.length; i++) { const tr = i ? Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1])) : h[i] - l[i];
   if (i < n) { a += tr; if (i === n - 1) { a /= n; r[i] = a } } else { a = (a * (n - 1) + tr) / n; r[i] = a } } return r }
+/* 최근 30일 하루 변동(%): 마감 4시간봉으로 잰 24시간 로그 수익률 180개의 표준편차. 봉이 모자라면 NaN (사이트 dayVol과 같음) */
+const dayVol = (c, p) => { if (p < FL.ZN + 5) return NaN; let s = 0, q = 0; for (let k = p - FL.ZN + 1; k <= p; k++) { const r = Math.log(c[k] / c[k - 6]); s += r; q += r * r } return Math.sqrt(Math.max(0, q / FL.ZN - (s / FL.ZN) ** 2)) * 100 };
 const kcols = (K, now) => { K = (Array.isArray(K) ? K : []).filter(k => +k[6] < now); return { t: K.map(k => +k[0]), o: K.map(k => +k[1]), h: K.map(k => +k[2]), l: K.map(k => +k[3]), c: K.map(k => +k[4]), ct: K.map(k => +k[6]) } };
 const fpx = v => { if (v == null || !isFinite(v)) return '–'; const a = Math.abs(v); return a >= 1000 ? v.toFixed(1) : a >= 1 ? v.toFixed(3) : v.toPrecision(4) };
 const kst = t => new Date(t + 9 * 36e5).toISOString().slice(11, 16);
 /* 시장 투매 게이트: 사이트 gateSeries와 같은 계산. 마지막 마감 15분봉 기준 켜짐 여부, 이번 투매가 시작된 봉부터의 봉 수(age) */
 async function flushGate(now) {
-  const [a, b] = await Promise.all([j(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=499`), j(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=4h&limit=99`)]);
+  const [a, b] = await Promise.all([j(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=499`), j(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=4h&limit=200`)]);
   const B = kcols(a, now), H = kcols(b, now), r4 = wrsi(H.c), n = B.c.length, ON = new Array(n).fill(0); let p4 = -1, lastOn = -1e9, start = -1, r24 = NaN, b4 = NaN;
   for (let i = 0; i < n; i++) { const t = B.ct[i]; while (p4 + 1 < H.ct.length && H.ct[p4 + 1] <= t) p4++;
     r24 = i >= 96 ? (B.c[i] / B.c[i - 96] - 1) * 100 : NaN; b4 = p4 >= 0 ? r4[p4] : NaN;
     if (r24 <= FL.GRET || b4 <= FL.GRSI) { if (i - lastOn > 96) start = i; lastOn = i; ON[i] = 1 } }
   const on = n > 0 && ON[n - 1] === 1; let recent = false; for (let i = Math.max(0, n - 8); i < n; i++) if (ON[i]) recent = true;
-  return { on, recent, age: on ? n - 1 - start : -1, start: on ? B.t[start] : null, r24, r4: b4, ct: n ? B.ct[n - 1] : 0 };
+  /* big = 이번 낙폭이 평소 변동에 비해 큰가 (z = 24시간 수익률 ÷ 최근 30일 하루 변동). 변동을 못 구하면 막지 않음 */
+  const vol = p4 >= 0 ? dayVol(H.c, p4) : NaN, z = r24 / vol, big = !(z > -FL.GZ) || b4 <= FL.GRSI;
+  return { on, recent, age: on ? n - 1 - start : -1, start: on ? B.t[start] : null, r24, r4: b4, vol, z, big, ct: n ? B.ct[n - 1] : 0 };
 }
 /* 코인의 마감 4시간봉 값: RSI, 직전 4시간봉 대비 RSI 변화, 7일(4시간봉 42개) 전 종가 */
 async function flushH4(sym, now) { const H = kcols(await j(`${FAPI}/fapi/v1/klines?symbol=${sym}&interval=4h&limit=99`), now), r = wrsi(H.c), n = H.c.length;
@@ -522,7 +529,7 @@ function coinSyms(txt) { const P = String(txt).split('{"symbol":"'), a = [];
   return a }
 async function flushCoins(env, now) { let c = null; try { c = JSON.parse(await env.STATE.get('flcoin') || 'null') } catch (e) {}
   const old = c && Array.isArray(c.s) && c.s.length >= 100 ? c.s : null; if (old && now - c.t < 24 * 36e5) return { set: new Set(old), req: 0 };
-  try { const r = await fetch(`${FAPI}/fapi/v1/exchangeInfo`, { headers: UA }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  try { REQN++; const r = await fetch(`${FAPI}/fapi/v1/exchangeInfo`, { headers: UA }); if (!r.ok) throw new Error('HTTP ' + r.status);
     const s = coinSyms(await r.text()); if (s.length >= 100) { if (!env.DRY) await env.STATE.put('flcoin', JSON.stringify({ t: now, s })); return { set: new Set(s), req: 1 } } } catch (e) {}
   return { set: old ? new Set(old) : null, req: 1 } }
 /* 24시간 전에 알린 신호의 결과. 진입은 신호 다음 봉 시가, 손절·익절은 알린 값, 수수료 0.10%를 뺌. 한 봉에서 둘 다 닿으면 손절로 봄 */
@@ -549,9 +556,9 @@ async function checkFlush(env, cfg, out, errs) {
   if (m15 === 0 || (st.on && m15 <= 4)) { await gate();
     if (G.recent !== !!st.on) { st.on = G.recent; dirty = true; if (!G.recent) st.e = null }
     if (G.on && G.age <= 4 && G.start && (env.DRY || await once(env, 'flg:' + G.start, 3 * 24 * 60))) {
-      out.push(`🌊 시장 투매 시작: 비트코인 24시간 ${G.r24.toFixed(1)}% · 4시간 RSI ${isFinite(G.r4) ? G.r4.toFixed(1) : '–'}\n첫 2시간의 반등은 검증에서 손실이라 알리지 않아요. 그 뒤 깊고 빠르게 빠진 코인에서 저점 직후 강한 반등 캔들(A+)이 나오는지 15분마다 확인해 알려요.`);
+      out.push(`🌊 시장 투매 시작: 비트코인 24시간 ${G.r24.toFixed(1)}% · 4시간 RSI ${isFinite(G.r4) ? G.r4.toFixed(1) : '–'}\n첫 2시간의 반등은 검증에서 손실이라 알리지 않아요. 그 뒤 깊고 빠르게 빠진 코인에서 저점 직후 강한 반등 캔들(A+)이 나오는지 15분마다 확인해 알려요.${G.big ? '' : `\n다만 최근 한 달은 비트코인이 하루에 ${G.vol.toFixed(1)}%쯤 움직이는 게 보통이라, 이번 낙폭은 평소의 ${(-G.z).toFixed(1)}배예요. 2배를 넘을 때만 A+를 알려요.`}`);
       logEv({ k: 'gate-on', b: 'BTC', s: 'BTCUSDT', r24: r2(G.r24), r4: r2(G.r4) }); } }
-  res.gate = G ? { on: G.on, recent: G.recent, age: G.age, r24: r2(G.r24), r4: r2(G.r4) } : { on: !!st.on, cached: true };
+  res.gate = G ? { on: G.on, recent: G.recent, age: G.age, r24: r2(G.r24), r4: r2(G.r4), z: r2(G.z), big: G.big } : { on: !!st.on, cached: true };
   if (!st.on) { if (dirty && !env.DRY) await env.STATE.put('flush', JSON.stringify(st)); res.req = req; return res; }
   /* ① 후보 목록: 4시간봉이 바뀌었으면 처음부터 다시 (15분봉 마감 뒤 5~14분에 20개씩, 미리보기는 한 번에 전부) */
   const E = st.e && st.e.b4 === b4 ? st.e : null, fresh = !!(E && E.i >= E.top.length);
@@ -570,9 +577,9 @@ async function checkFlush(env, cfg, out, errs) {
     const fast = st.e.near.filter(x => x.r4 <= FL.FR4 && x.d4 <= -FL.FAST), pool = needH4 ? st.e.near : wantA ? st.e.near.filter(x => x.r4 <= FL.FR4) : fast;
     const part = all ? pool : pool.slice(m15 * per, m15 * per + per), sig = [];
     /* ③ 다음 봉부터 A+가 나올 수 있으면 (투매 1시간 45분 이상) 후보와 함께 한 번 알림 */
-    if (m15 === 0 && G.on && G.ct === barCt && G.age >= FL.GMIN - 1 && !needH4 && fast.length && (env.DRY || await once(env, 'flr:' + G.start, 3 * 24 * 60)))
+    if (m15 === 0 && G.on && G.big && G.ct === barCt && G.age >= FL.GMIN - 1 && !needH4 && fast.length && (env.DRY || await once(env, 'flr:' + G.start, 3 * 24 * 60)))
       out.push(`👀 투매 ${(G.age / 4).toFixed(1)}시간째, 이제 A+가 나올 수 있어요. 4시간 RSI가 급락한 후보 ${fast.length}개: ${fast.slice(0, 12).map(x => symBase(x.s)).join(', ')}${fast.length > 12 ? ' 등' : ''}\nA+ 알림이 오면 빨리 들어갈수록 좋아요. 검증에서 5분 늦으면 수익이 4분의 3, 15분 넘게 늦으면 3분의 2쯤으로 줄었어요. 1회 손실 한도와 동시에 들어갈 개수(검증은 3개)를 지금 정해 두세요.`);
-    if (G.on && G.ct === barCt && part.length) {
+    if (G.on && G.big && G.ct === barCt && part.length) {
       await Promise.all(part.map(async x => { try {
         const K = kcols(await j(`${FAPI}/fapi/v1/klines?symbol=${x.s}&interval=15m&limit=99`), now); req++;
         const h = needH4 ? await flushH4(x.s, now) : x; if (needH4) req++; if (!h || !(h.ref > 0)) return;
@@ -588,39 +595,104 @@ async function checkFlush(env, cfg, out, errs) {
         sig.sort((a, b) => (a.g === 'A+' ? 0 : 1) - (b.g === 'A+' ? 0 : 1) || a.k - b.k);
         const lim = +cfg.flushRisk > 0 ? +cfg.flushRisk : 0, usd = v => '$' + (v >= 100 ? Math.round(v).toLocaleString('en-US') : +v.toFixed(1)), show = sig.slice(0, FL.SHOW), rest = sig.slice(FL.SHOW);
         for (const x of show) out.push(`🌊 투매 반등 ${x.g === 'A+' ? 'A+' : 'A (참고)'} ${x.b} · 종가 ${fpx(x.c)}\n손절 ${fpx(x.sl)} (−${x.sp.toFixed(1)}%) · 익절 ${fpx(x.tp)} (+${x.up.toFixed(1)}%) · 레버리지 ${flLev(x.sp)}배 이하${lim ? ` · 물량 약 ${usd(lim / ((x.sp + .1) / 100))} (손실 한도 ${usd(lim)})` : ''}\n7일 ${x.d7.toFixed(0)}% · 4시간 RSI ${x.r4.toFixed(1)} (${x.d4 > 0 ? '+' : ''}${x.d4.toFixed(1)})`);
-        for (const x of sig) logEv({ k: 'flush', g: x.g, b: x.b, s: x.s, p: x.c, sl: +x.sl.toPrecision(6), tp: +x.tp.toPrecision(6), atr: x.atr, d7: r2(x.d7), r4: r2(x.r4), d4: r2(x.d4), la: x.la, body: r2(x.body), ga: G.age, bar });
-        out.push(`${rest.length ? `그 밖에 ${rest.length}개: ${rest.map(x => x.b + (x.g === 'A+' ? '' : '(A)')).join(', ')}\n` : ''}${kst(bar)} 마감 봉 신호 (거래대금 큰 순서). 다음 봉 시가 진입, 내일 ${kst(bar)}까지 정리 기준이에요. 손절 폭이 코인마다 다르니 물량은 손실 한도 ÷ 손절 폭으로 맞추세요. 검증 평균 A+ +2.0R, 최근 1년 +1.25R이고 매수 권유가 아니에요.`);
+        for (const x of sig) logEv({ k: 'flush', g: x.g, b: x.b, s: x.s, p: x.c, sl: +x.sl.toPrecision(6), tp: +x.tp.toPrecision(6), atr: x.atr, d7: r2(x.d7), r4: r2(x.r4), d4: r2(x.d4), la: x.la, body: r2(x.body), ga: G.age, z: r2(G.z), bar });
+        out.push(`${rest.length ? `그 밖에 ${rest.length}개: ${rest.map(x => x.b + (x.g === 'A+' ? '' : '(A)')).join(', ')}\n` : ''}${kst(bar)} 마감 봉 신호 (거래대금 큰 순서). 다음 봉 시가 진입, 내일 ${kst(bar)}까지 정리 기준이에요. 손절 폭이 코인마다 다르니 물량은 손실 한도 ÷ 손절 폭으로 맞추세요. 검증 평균은 2020~2026년 +1.85R(승률 88%), 변동이 훨씬 컸던 2017~2019년 +0.77R(59%)이고 매수 권유가 아니에요.`);
         if (!env.DRY) await env.STATE.put('fldue:' + bar + ':' + m15, JSON.stringify(show.map(x => ({ s: x.s, b: x.b, g: x.g, sl: x.sl, tp: x.tp }))), { expirationTtl: 26 * 3600 }); }
       res.sig = sig.length; } }
   if (dirty && !env.DRY) await env.STATE.put('flush', JSON.stringify(st));
   res.req = req; res.near = st.e ? st.e.near.length : 0; res.fast = st.e ? st.e.near.filter(x => x.r4 <= FL.FR4 && x.d4 <= -FL.FAST).length : 0; res.scanned = st.e ? st.e.i + '/' + (st.e.top ? st.e.top.length : 0) : null; return res;
 }
 
+/* ---- 업비트 원화 상장 되돌림 (v7, 2026-12-22): 업비트에 원화 마켓이 새로 열리면, 거래 시작 30분 뒤에 바이낸스 선물 숏 후보로 손절·정리 시각과 함께 알림.
+   · 근거: 2022-01~2026-12 원화 상장 중 그때 이미 바이낸스 무기한 선물이 있던 160건. 시작 30분 뒤 숏, 손절 = 6시간 고점 1% 위(진입가에서 8~25%), 24시간 뒤 정리.
+     수수료 0.10%와 실제 펀딩비를 빼고 평균 +0.28R, 승률 66%. 시장이 오르내린 몫을 빼도 같음. 시작 10분~2시간 뒤에 들어가도 비슷하고, 3시간이 지나면 절반 아래
+   · 6분마다 업비트 원화 마켓 목록(요청 1개)을 KV upk와 비교해 새 코인을 찾고, 첫 1분봉으로 거래 시작 시각을 앎
+   · 바이낸스 선물이 없거나 하루가 안 된 코인, 업비트 달러 환산 가격과 3배 넘게 다른 코인(이름만 같은 다른 코인)은 뺌 (siglog에 k:'list-no'와 이유)
+   · 진행 상황은 KV upl에 두고 바뀔 때만 씀. KV는 1분쯤 옛 값을 줄 수 있어서 짝수 분에만 돎 (같은 알림을 두 번 보내지 않게)
+   · 요청을 쓴 분에는 급등 준비를 한 번 쉼 (무료 플랜은 실행당 요청 50개). CONFIG에 list:false면 끔. 물량 계산은 flushRisk(1회 손실 한도)를 같이 씀
+   · 사이트 '상장 되돌림' 페이지도 이 함수를 그대로 씀: env.LOCAL(1이면 분을 가리지 않음), env.LIST(목록을 새로 볼지), env.GET(요청 함수) ---- */
+const UL = { ENT: 30, LATE: 120, HI: 6, BUF: 1, MIN: 8, MAX: 25, HOLD: 24, FEE: .1 }, UPB = 'https://api.upbit.com/v1';
+const symUsd = v => '$' + fpx(v), pct1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+/* 원화 거래 시작 시각: 1분봉이 200개면 새 상장이 아니라 이름만 바뀐 코인이거나 한참 지난 상장. 아직 봉이 없으면 기다림 */
+async function ulStart(b, get) { let K = null; try { K = await get(`${UPB}/candles/minutes/1?market=KRW-${b}&count=200`) } catch (e) { if (!/ 404/.test(e.message)) throw e }
+  if (!Array.isArray(K) || !K.length) return { wait: 1 }; return K.length >= 200 ? { old: 1 } : { st: Date.parse(K.at(-1).candle_date_time_utc + 'Z') } }
+/* 바이낸스 선물 찾기: 1000배 표기, 업비트가 뒤에 2를 붙인 이름(MEME2 → MEME)까지. k = 선물 1개 가격이 코인 몇 개 값인지 */
+async function ulPerp(b, get) { const T = await get(`${UPB}/ticker?markets=KRW-USDT,KRW-${b}`), won = m => +(T.find(x => x.market === m) || {}).trade_price || 0, usd = won('KRW-' + b) / won('KRW-USDT');
+  const P = new Map((await get(`${FAPI}/fapi/v1/premiumIndex`)).map(x => [x.symbol, +x.markPrice])); let no = '바이낸스 선물 없음';
+  for (const n of new Set([b, /^[A-Z]{2,}2$/.test(b) ? b.slice(0, -1) : b])) for (const k of [1, 1e3, 1e4, 1e6]) { const s = (k > 1 ? k : '') + n + 'USDT', p = P.get(s) / k; if (!(p > 0)) continue;
+    if (usd > 0 && (usd / p >= 3 || p / usd >= 3)) { no = '이름만 같은 다른 코인'; continue }
+    const H = await get(`${FAPI}/fapi/v1/klines?symbol=${s}&interval=1h&limit=26`); return H.length >= 26 && +H.at(-1)[6] > Date.now() - 36e5 ? { s, k } : { no: '선물이 열린 지 하루가 안 됨' } }
+  return { no } }
+/* 지금 가격 기준 손절과 펀딩비. 6시간 고점은 5분봉으로 */
+async function ulCalc(s, get, now) { const [K, P] = await Promise.all([get(`${FAPI}/fapi/v1/klines?symbol=${s}&interval=5m&limit=73`), get(`${FAPI}/fapi/v1/premiumIndex?symbol=${s}`)]);
+  const e = +K.at(-1)[4]; let hi = 0; for (const x of K) if (+x[0] > now - UL.HI * 36e5 - 3e5) hi = Math.max(hi, +x[2]);
+  const sp = Math.min(UL.MAX, Math.max(UL.MIN, (hi * (1 + UL.BUF / 100) / e - 1) * 100)); return { e, hi, sp, sl: e * (1 + sp / 100), lev: flLev(sp), fr: +P.lastFundingRate * 100, nf: +P.nextFundingTime } }
+/* 알린 뒤 24시간의 결과: 손절에 닿았으면 손절가(갭이면 그 봉 시가), 아니면 24시간 뒤 가격. 수수료와 그동안의 펀딩비(숏은 마이너스면 냄)를 더함 */
+async function ulEnd(x, get) { const K = await get(`${FAPI}/fapi/v1/klines?symbol=${x.s}&interval=5m&startTime=${x.ta}&limit=${UL.HOLD * 12}`); if (!Array.isArray(K) || !K.length) return null;
+  let p = +K.at(-1)[4], t = +K.at(-1)[6], o = 'h'; for (let i = 0; i < K.length; i++) { const op = +K[i][1]; if (op >= x.sl || +K[i][2] >= x.sl) { p = Math.max(x.sl, op); t = +K[i][6]; o = 's'; break } }
+  let f = 0; try { for (const q of await get(`${FAPI}/fapi/v1/fundingRate?symbol=${x.s}&startTime=${x.ta}&endTime=${t}&limit=100`)) f += +q.fundingRate * 100 * ((+q.markPrice || x.e) / x.e) } catch (e) { f = NaN }
+  const pct = (1 - p / x.e) * 100 - UL.FEE + (f || 0); return { p, t, o, f, pct, R: pct / x.sp } }
+const ulSoon = x => `🇰🇷 업비트 원화 상장: ${x.b} ${kst(x.st)} 거래 시작 · ${kst(x.st + UL.ENT * 6e4)}쯤 되돌림 숏 후보로 손절과 함께 다시 알려 드려요`,
+  ulHint = { soon: '지금 따라 사지는 마세요. 과거 160번 가운데 78%가 시작 30분 뒤보다 24시간 뒤에 더 내려가 있었어요.', sig: '과거 160번 평균 +0.28R, 승률 66%. 세 번에 한 번은 지고 손절 폭만큼 잃으니 물량을 꼭 맞추세요. 매매 권유가 아니에요.' };
+const ulMsg = (x, c, cfg, now) => { const lim = +cfg.flushRisk > 0 ? +cfg.flushRisk : 0, q = lim / ((c.sp + UL.FEE) / 100);
+  return `🇰🇷 상장 되돌림 숏 후보 ${x.b} · 지금 ${symUsd(c.e)}${x.m > 1 ? ` (${x.s})` : ''}\n손절 ${symUsd(c.sl)} (+${c.sp.toFixed(1)}%) · 내일 ${kst(now)}에 정리 · 레버리지 ${c.lev}배 이하${lim ? ` · 물량 약 $${q >= 100 ? Math.round(q).toLocaleString('en-US') : q.toFixed(1)} (손실 한도 $${lim})` : ''}\n업비트 원화 거래 시작 ${Math.round((now - x.st) / 6e4)}분 뒤 · 6시간 고점 대비 ${pct1((c.e / c.hi - 1) * 100)} · 펀딩비 ${c.fr >= 0 ? '+' : '−'}${Math.abs(c.fr).toFixed(3)}% (다음 ${kst(c.nf)}${c.fr < 0 ? ', 숏이 내요' : ''})` };
+async function checkListing(env, cfg, out, errs) {
+  if (cfg.list === false || !env.STATE || env.DRY) return 0;
+  const now = Date.now(), min = Math.floor(now / 6e4); if (!env.LOCAL && min % 2) return 0;
+  const list = env.LOCAL ? !!env.LIST : min % 6 === 0, keep = []; let req = 0, n = 0, dirty = false, L = [];
+  const memo = new Map(), get = u => { if (memo.has(u)) return memo.get(u); req++; const r = (env.GET || j)(u); if (/premiumIndex$/.test(u)) memo.set(u, r); return r }; /* 선물 전체 가격은 한 번만 받음 */
+  try { L = JSON.parse(await env.STATE.get('upl') || '[]') } catch (e) {}
+  if (list) try { const cur = (await get(UPB + '/market/all')).map(x => x.market).filter(m => m.startsWith('KRW-')).map(m => m.slice(4)), old = JSON.parse(await env.STATE.get('upk') || 'null');
+    if (cur.length > 100) { const S = new Set(old || cur), add = cur.filter(b => !S.has(b)); if (!old || add.length || cur.length !== old.length) await env.STATE.put('upk', JSON.stringify(cur));
+      /* 한꺼번에 7개 넘게 늘면 지난번 목록이 잘려 왔던 것으로 보고 넘어감 */
+      if (add.length < 7) for (const b of add) if (!L.some(x => x.b === b)) { L.push({ b, t: now }); dirty = true } } } catch (e) { errs.push('업비트 목록 ' + e.message) }
+  const say = { soon: [], sig: [], end: [] }, drop = (x, why) => { dirty = true; logEv({ k: 'list-no', b: x.b, s: x.s, st: x.st, why }) };
+  for (const x of L) { if (n >= 4) { keep.push(x); continue } try {
+    if (!x.st) { if (now - x.t > 3 * 864e5) { drop(x, '사흘 안에 거래가 시작되지 않음'); continue } if (!list) { keep.push(x); continue } n++;
+      const z = await ulStart(x.b, get); if (z.wait) { keep.push(x); continue } if (z.old || now - z.st > UL.LATE * 6e4) { x.st = z.st; drop(x, '거래가 시작된 지 2시간이 지나서 발견'); continue }
+      const f = await ulPerp(x.b, get); x.st = z.st; if (f.no) { drop(x, f.no); continue } x.s = f.s; x.m = f.k; dirty = true; if (now < x.st + (UL.ENT - 3) * 6e4) say.soon.push(ulSoon(x)) }
+    if (!x.ta) { if (now < x.st + UL.ENT * 6e4) { keep.push(x); continue } if (now > x.st + UL.LATE * 6e4) { drop(x, '2시간 안에 가격을 받지 못함'); continue } n++;
+      const c = await ulCalc(x.s, get, now); say.sig.push(ulMsg(x, c, cfg, now)); x.ta = now; x.e = c.e; x.sl = +c.sl.toPrecision(6); x.sp = r2(c.sp); dirty = true; keep.push(x);
+      logEv({ k: 'list', b: x.b, s: x.s, p: c.e, sl: x.sl, sp: x.sp, hi: c.hi, fr: Math.round(c.fr * 1e4) / 1e4, st: x.st, ta: now }); continue }
+    if (now < x.ta + UL.HOLD * 36e5) { keep.push(x); continue } n++;
+    const r = await ulEnd(x, get); dirty = true; if (!r) continue; const nf = isFinite(r.f);
+    say.end.push(`⏰ 어제 ${kst(x.ta)} 상장 되돌림 숏 ${x.b}의 결과: ${pct1(r.pct)} (수수료${nf ? `와 펀딩비 ${pct1(r.f)}` : ''} 반영, 손절 폭의 ${r.R > 0 ? '+' : r.R < 0 ? '−' : ''}${Math.abs(r.R).toFixed(1)}배)\n${r.o === 's' ? `${kst(r.t)}에 손절에 닿았어요.` : '손절에 닿지 않고 24시간이 지났어요. 아직 들고 있다면 정리할 시간이에요.'}`);
+    logEv({ k: 'list-end', b: x.b, s: x.s, st: x.st, ta: x.ta, p: x.e, o: r.o, pct: r2(r.pct), R: r2(r.R), f: r2(r.f) });
+  } catch (e) { errs.push('상장 ' + x.b + ' ' + e.message); if (!x.ta || now < x.ta + (UL.HOLD + 24) * 36e5) keep.push(x); else dirty = true } }
+  for (const k of ['soon', 'sig', 'end']) if (say[k].length) out.push(say[k].join('\n') + (ulHint[k] ? '\n' + ulHint[k] : ''));
+  if (dirty) await env.STATE.put('upl', JSON.stringify(keep)); return req; }
+/* 사이트용: 같은 확인을 브라우저에서 돌리고 보낼 글과 기록을 돌려줌. calc(b) = 코인 하나를 지금 가격으로 계산 */
+const listing = { UL, async run(env, cfg = {}) { const out = [], errs = []; EVQ = []; const req = await checkListing({ ...env, LOCAL: 1 }, cfg, out, errs), ev = EVQ; EVQ = []; return { out, errs, ev, req } },
+  async calc(b, get) { const z = await ulStart(b, get), f = await ulPerp(b, get); return f.no ? { ...z, no: f.no } : { ...z, ...f, ...await ulCalc(f.s, get, Date.now()) } } };
+
 async function run(env, cron = false) {
   const cfg = await loadCfg(env); const out = [], errs = []; SRCS = {};
-  EVQ = [];
-  let scan = null, flush = null;
+  EVQ = []; REQN = 0;
+  let scan = null, flush = null, lst = 0;
   try { flush = await checkFlush(env, cfg, out, errs); } catch (e) { errs.push('flush ' + e.message); }
   const busy = !!(flush && flush.req >= 10) && !env.DRY; /* 투매 확인에 요청을 많이 쓴 분에는 급등 준비·시장 훑기를 쉼 (무료 플랜 요청 50개 한도) */
-  for (const f of [checkPrice, checkKimp, checkWallets, busy ? null : checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
-  if (!busy) try { scan = await checkScan(env, cfg, out); } catch (e) { errs.push('scan ' + e.message); }
+  if (!busy) try { lst = await checkListing(env, cfg, out, errs); } catch (e) { errs.push('상장 ' + e.message); }
+  for (const f of [checkPrice, checkKimp, checkWallets, busy || lst ? null : checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  /* 시장 훑기는 남은 요청만큼만: 코인 하나에 2개씩 쓰고 텔레그램 보낼 몫 2개를 남김 (실행당 50개를 넘으면 알림을 못 보냄) */
+  const room = env.DRY ? 12 : Math.floor((50 - REQN - 3) / 2);
+  if (!busy && room > 0) try { scan = await checkScan(env, { ...cfg, scanN: Math.min(room, Math.max(1, +cfg.scanN || 6)) }, out); } catch (e) { errs.push('scan ' + e.message); }
   const ev = EVQ.slice(); let logged = 0; try { logged = await flushLog(env, cfg); } catch (e) { errs.push('siglog ' + e.message); }
   let sendErr = null;
   if (out.length && !env.DRY) { try { await tg(env, cfg, out.join('\n')); } catch (e) { sendErr = e.message; errs.push('텔레그램 ' + e.message); } }
   /* 살아 있다는 기록: 1분마다 읽고, 15분 넘었을 때만 씀 (무료 KV 쓰기 하루 1,000번 아끼려고). 사이트 '폰 알림'과 /health가 읽음 */
   if (cron && env.STATE && !env.DRY) { try { const hb = JSON.parse(await env.STATE.get('hb') || 'null'); if (!hb || Date.now() - hb.t >= 15 * 60e3 || (errs.length && !(hb.errs || []).length)) await env.STATE.put('hb', JSON.stringify({ t: Date.now(), n: out.length, errs: errs.slice(0, 6).map(e => String(e).slice(0, 160)) })); } catch (e) {} }
   if (sendErr) throw new Error(sendErr);
-  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev, scan, flush };
+  return { count: out.length, sent: out.length > 0 && !env.DRY, out, errs, src: SRCS, logged, ev, scan, flush, lst };
 }
 
 /* ---- 설정 점검 /health: 값은 보여 주지 않고 있음/없음만. SITE_KEY가 맞으면(x-key 헤더) 최근 오류와 감시 수까지. ?json=1 이면 JSON ---- */
 async function health(req, env, cfg, u) {
   const keyOk = !!env.SITE_KEY && req.headers.get('x-key') === env.SITE_KEY;
-  let hb = null, gap = null, cxw = null;
-  if (env.STATE) { try { hb = JSON.parse(await env.STATE.get('hb') || 'null'); } catch (e) {} if (keyOk) { try { gap = JSON.parse(await env.STATE.get('gap') || '[]').length; cxw = JSON.parse(await env.STATE.get('cxw') || '[]').length; } catch (e) {} } }
+  let hb = null, gap = null, cxw = null, up = null;
+  if (env.STATE) { try { hb = JSON.parse(await env.STATE.get('hb') || 'null'); } catch (e) {} if (keyOk) { try { gap = JSON.parse(await env.STATE.get('gap') || '[]').length; cxw = JSON.parse(await env.STATE.get('cxw') || '[]').length; up = cfg.list === false ? 0 : JSON.parse(await env.STATE.get('upk') || '[]').length; } catch (e) {} } }
   const age = hb ? Math.max(0, Math.round((Date.now() - hb.t) / 60e3)) : null;
   const o = { v: WORKER_V, tg: !!env.TG_TOKEN, config: cfg._bad ? 'bad' : cfg._src ? true : false, cfgFrom: cfg._src || null, chat: !!cfg.chat, kv: !!env.STATE, siteKey: !!env.SITE_KEY, keyOk,
-    cron: hb ? (age <= 20 ? 'ok' : 'stale') : 'none', lastRun: hb ? hb.t : null, gap, cxw, errs: keyOk && hb ? hb.errs || [] : undefined };
+    cron: hb ? (age <= 20 ? 'ok' : 'stale') : 'none', lastRun: hb ? hb.t : null, gap, cxw, up, errs: keyOk && hb ? hb.errs || [] : undefined };
   o.ok = o.tg && o.config === true && o.chat && o.kv && o.cron === 'ok';
   if (u.searchParams.has('json')) return jsn(o);
   const L = ['온체인 데스크 워커 상태', '',
@@ -638,6 +710,7 @@ const txt = (s, status = 200) => new Response(s, { status, headers: { 'content-t
 const jsn = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 export default {
   run, // 사이트의 '폰 알림' 페이지가 미리보기에 씀
+  listing, // 사이트의 '상장 되돌림' 페이지가 같은 계산을 씀
   async scheduled(ev, env, ctx) { ctx.waitUntil(run(env, true)); },
   async fetch(req, env) {
     const u = new URL(req.url); const cfg = await loadCfg(env);
