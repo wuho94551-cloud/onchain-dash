@@ -124,7 +124,7 @@ ul.st li{padding:8px 0;border-bottom:1px solid var(--line)}
   </div>
 </section>
 
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -296,7 +296,7 @@ async function startWatch(q){
   connect();loadStructure().catch(e=>{$('#ms').innerHTML=`<li class="sub">구조 데이터를 불러오지 못했어요: ${esc(e.message)}</li>`});
 }
 OD.picker($('#pick'),s=>startWatch(s),{searchLabel:'감시하기'});
-setInterval(scanWalls,1000);setInterval(()=>{drawCVD();verdict()},5000);setInterval(()=>{if(SYM&&!document.hidden)loadStructure().catch(()=>{})},300e3);
+setInterval(scanWalls,1000);setInterval(()=>{drawCVD();verdict()},5000);const reMS=()=>{if(SYM&&!document.hidden)loadStructure().catch(()=>{})};setInterval(reMS,300e3);addEventListener('od-bin-up',reMS);
 setInterval(()=>{const cut=Date.now()-1800e3;if(exec.size>5000)exec.clear();for(const [k,t] of iceSeen)if(t<cut)iceSeen.delete(k)},60e3);
 const s0=decodeURIComponent(location.hash.slice(1))||store.get('w-sym')||'BTC';startWatch(s0);
 }

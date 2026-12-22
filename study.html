@@ -478,7 +478,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <p class="sub">지금 진행 중인 사례예요. 수익률은 신호 때 가격 대비 지금 가격이에요.</p>
   <div class="tbl" style="margin-top:8px"><table><thead><tr><th class="l">시각</th><th class="l">코인</th><th class="l">신호</th><th>신호 때 가격</th><th>지금까지</th><th>최고</th><th>최저</th><th title="신호 때 24시간 바이낸스 현물 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="미결제약정 수량 ÷ 유통량(CoinGecko)">OI ÷ 유통량</th><th class="l" title="24시간 동안 상위 트레이더 롱숏 비율과 전체 계정 롱숏 비율 변화">큰손 vs 전체</th></tr></thead><tbody id="rec"><tr><td colspan="10" class="l">–</td></tr></tbody></table></div>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -488,7 +488,7 @@ function seg(id,opts,cur,cb){const el=$(id);const r=()=>{el.innerHTML=opts.map((
 seg('#days',[[90,'90일'],[150,'150일'],[365,'1년']],()=>DAYS,v=>{DAYS=v;store.set('st-days',v)});
 /* 요청 간격: Bybit 0.16초(공용), 바이낸스 0.13초 */
 let BNQ=0;const bnPace=async()=>{const t=Math.max(Date.now(),BNQ);BNQ=t+130;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
-const getJ=async(u,pace)=>{for(let n=0;n<4;n++){await pace();try{return await OD.fjson(u)}catch(e){if(n===3)throw e;await new Promise(r=>setTimeout(r,2000*(n+1)))}}};
+const getJ=async(u,pace)=>{for(let n=0;n<4;n++){await pace();try{return await OD.binTry(()=>OD.fjson(u))}catch(e){if(n===3||e&&e.binBlock)throw e;/* 막히면 풀릴 때까지 기다림. 오래 막히면 연구를 멈춤 */await new Promise(r=>setTimeout(r,2000*(n+1)))}}};
 /* 저장: Cache Storage (종목마다 하나) */
 const CK='od-study-v1',ck=s=>`https://study.local/${s}`;
 async function cget(s){try{const c=await caches.open(CK);const r=await c.match(ck(s));return r?await r.json():null}catch(e){return null}}
@@ -515,7 +515,7 @@ async function series(sym,bs,ss,from,to){let c=await cget(sym);
   await cput(sym,c);return c}
 /* BTC 장세: 신호 시각 직전에 닫힌 일봉 기준 BTC 30일 수익률. +10%↑ 상승기 / −10%↓ 하락기 / 그 사이 횡보기 */
 let BTCD=[];const RG=[['u','BTC 상승기','30일 +10%↑'],['f','BTC 횡보기','30일 ±10% 안'],['d','BTC 하락기','30일 −10%↓']];
-async function loadBtc(from,to){const r=await OD.fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&startTime=${from-45*864e5}&endTime=${to}&limit=500`);BTCD=r.map(k=>[k[0]+864e5,+k[4]]).filter(x=>x[0]<=to)}
+async function loadBtc(from,to){const r=await getJ(`https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&startTime=${from-45*864e5}&endTime=${to}&limit=500`,bnPace);BTCD=r.map(k=>[k[0]+864e5,+k[4]]).filter(x=>x[0]<=to)}
 function regime(t){let lo=0,hi=BTCD.length-1,j=-1;while(lo<=hi){const m=(lo+hi)>>1;if(BTCD[m][0]<=t){j=m;lo=m+1}else hi=m-1}if(j<30)return null;const r=BTCD[j][1]/BTCD[j-30][1]-1;return r>=.1?'u':r<=-.1?'d':'f'}
 /* 신호 정의 */
 const SIG=[['oi15','횡보 중 OI 급증','OI 24시간 +15%↑'],['oi30','횡보 중 OI 급증','OI 24시간 +30%↑'],['dv3','매집 다이버전스','순매수 +3%↑'],['dv6','매집 다이버전스','순매수 +6%↑'],['vx3','거래량 폭발','평소 3배↑'],['vx5','거래량 폭발','평소 5배↑'],['two','두 가지 이상 겹침','낮은 기준 2개↑']];
@@ -633,14 +633,16 @@ async function run(){if(busy)return;busy=true;$('#go').disabled=true;const t0=Da
   try{$('#stat').textContent='종목 목록 받는 중…';
     await OD.loadTypes();const ins=await OD.fjson('https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000');
     const all=(ins.result?.list||[]).filter(x=>x.status==='Trading'&&x.quoteCoin==='USDT'&&x.contractType==='LinearPerpetual'&&OD.kindOf(x.symbol)==='코인'&&!OD.isStable(x.symbol)).map(x=>x.symbol);
-    const BS=await OD.binSet();$('#stat').textContent='현물 목록·유통량 받는 중…';
-    const SP=await OD.memo('bin-spot-syms',6*36e5,async()=>(await OD.fjson('https://api.binance.com/api/v3/ticker/price')).map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>new Set());
+    /* 목록을 못 받은 채로 돌리면 모든 코인을 '바이낸스에 없음'으로 계산하고 저장본까지 지워서, 그럴 때는 멈춤 */
+    const BS=await OD.binSet();if(!BS)throw new Error('바이낸스 종목 목록을 받지 못했어요. 잠시 뒤 다시 눌러 주세요');$('#stat').textContent='현물 목록·유통량 받는 중…';
+    const SP=await OD.memo('bin-spot-syms',36e5,async()=>(await getJ('https://api.binance.com/api/v3/ticker/price',spPace)).map(x=>x.symbol)).then(a=>new Set(a));
     const CIRC=await OD.memo('cg-circ',12*36e5,async()=>{const m={};for(let pg=1;pg<=6;pg++){const r=await OD.fjson(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${pg}`).catch(()=>[]);for(const x of r||[]){const k=String(x.symbol).toUpperCase();if(!(k in m)&&x.circulating_supply>0)m[k]=x.circulating_supply}await new Promise(r=>setTimeout(r,2500))}if(Object.keys(m).length<300)throw new Error('유통량 부족');return m}).catch(()=>({}));const to=Math.floor(Date.now()/H)*H,from=to-DAYS*24*H;
-    await loadBtc(from,to);let done=0,ok=0,bn=0,sp=0,cc=0;const EV=[],BL=[];
+    await loadBtc(from,to);let stop=null,done=0,ok=0,bn=0,sp=0,cc=0;const EV=[],BL=[];
     const work=async sym=>{const base=OD.symBase(sym),bs=BS&&BS.has(OD.binSym(sym))?OD.binSym(sym):null,ss=SP.has(base+'USDT')?base+'USDT':null,circ=CIRC[base]||null;
-      try{const c=await series(sym,bs,ss,from-9*24*H,to);const r=events(c,base,from,circ,OD.symScale(sym)||1);for(const e of r.ev){e.rg=regime(e.t);e.sym=sym}for(const b of r.bl)b.rg=regime(b.t+H);if(r.bl.length){ok++;if(bs)bn++;if(ss)sp++;if(circ)cc++}EV.push(...r.ev);BL.push(...r.bl)}catch(e){}
+      try{const c=await series(sym,bs,ss,from-9*24*H,to);const r=events(c,base,from,circ,OD.symScale(sym)||1);for(const e of r.ev){e.rg=regime(e.t);e.sym=sym}for(const b of r.bl)b.rg=regime(b.t+H);if(r.bl.length){ok++;if(bs)bn++;if(ss)sp++;if(circ)cc++}EV.push(...r.ev);BL.push(...r.bl)}catch(e){if(e&&e.binBlock)stop=e}
       done++;$('#bar').style.width=(done/all.length*100)+'%';$('#stat').textContent=`받는 중… ${done}/${all.length} · ${Math.round((Date.now()-t0)/1000)}초`};
-    let qi=0;await Promise.all([0,1,2,3].map(async()=>{while(qi<all.length)await work(all[qi++])}));
+    let qi=0;await Promise.all([0,1,2,3].map(async()=>{while(qi<all.length&&!stop)await work(all[qi++])}));
+    if(stop)throw new Error(stop.message+'. 받은 데까지는 저장해 뒀으니 풀린 뒤 다시 누르면 이어서 받아요');
     const mid=from+(to-from)/2,S={};for(const [k] of SIG)S[k]=stat(EV.filter(e=>e.k===k),mid);const base=stat(BL.map(x=>({t:x.t,f:x})),mid);
     if(!base)throw new Error('데이터가 모자라요');
     renderSplit(EV,base,mid);renderReg(EV,BL,from,to);saveSum(EV,ok,DAYS);render(S,base,{ok,all:all.length,bn,sp,cc,span:`${new Date(from).toLocaleDateString('ko-KR')} ~ ${new Date(to).toLocaleDateString('ko-KR')}`,ev:EV.filter(e=>e.f).length});
