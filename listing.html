@@ -50,7 +50,7 @@ details .tbl{margin-top:10px;max-height:460px}
   <p class="sub" style="max-width:860px">업비트에 원화로 새로 상장된 코인은 크게 뛴 뒤, 거래가 시작되고 하루 동안 대부분 다시 내려왔어요. 그 되돌림을 바이낸스 선물 숏으로 노리는 화면이에요. 1년에 60번 남짓 나오고, 세 번에 한 번은 져요.</p>
 </header>
 <section class="band" style="padding-top:0">
-  <div class="note" style="max-width:860px"><b>규칙</b> 업비트 원화 거래가 시작되고 <b>30분 뒤</b>에 숏, 손절은 최근 6시간 고점보다 1% 위(들어간 가격에서 8~25%), <b>24시간 뒤</b>에 정리. 바이낸스 선물이 이미 있던 코인만 해요.</div>
+  <div class="note" style="max-width:860px"><b>규칙</b> 업비트 원화 거래가 시작되고 <b>30분 뒤</b>에 숏, 손절은 최근 6시간 고점보다 1% 위(들어간 가격에서 8~25%), <b>24시간 뒤</b>에 정리. 바이낸스 선물이 이미 있던 코인만 해요 (폰 알림은 Bybit나 MEXC 선물만 있는 코인도 알려 줘요).</div>
   <div class="fm">
     <label>코인 (업비트 이름, 예: STRK)<input id="sym" autocomplete="off" autocapitalize="characters" placeholder="새로 상장된 코인" maxlength="15"></label>
     <label>1회 손실 한도 (USDT, 넣으면 물량을 계산해요)<input id="risk" type="number" inputmode="decimal" min="0" step="any" placeholder="예: 10"></label>
@@ -58,7 +58,7 @@ details .tbl{margin-top:10px;max-height:460px}
   <div class="act"><button type="button" id="calc">이 코인 계산</button><button type="button" class="ghost" id="scan">새 상장 확인</button><span class="sub" id="stat" style="margin:0"></span></div>
   <div id="res" aria-live="polite"></div>
   <h2 class="s">지금 진행 중인 상장</h2>
-  <p class="sub">이 페이지를 열어 둔 동안 10분마다 업비트 원화 마켓 목록을 지난번과 비교해요. 페이지를 닫아도 받으려면 <a href="./alert.html">폰 알림</a>의 워커를 새 코드(v7)로 바꿔 주세요. 그러면 텔레그램으로 시작, 진입 기준, 24시간 결과가 와요.</p>
+  <p class="sub">이 페이지를 열어 둔 동안 10분마다 업비트 원화 마켓 목록을 지난번과 비교해요. 페이지를 닫아도 받으려면 <a href="./alert.html">폰 알림</a>을 연결해 주세요. 텔레그램으로 시작, 진입 기준, 24시간 결과가 와요. 폰 알림은 바이낸스가 막혀서 Bybit(안 되면 MEXC) 선물 값으로 계산해요.</p>
   <div id="now"></div>
   <h2 class="s">신호 기록과 실제 결과</h2>
   <p class="sub">이 페이지와 연결된 알림 워커가 잡은 신호를 합쳐서 보여줘요. 수수료 0.10%와 실제 펀딩비를 뺀 값이고, R은 손절 폭 대비 손익이에요. 30건이 넘어야 판단할 만해요.</p>
@@ -76,13 +76,14 @@ details .tbl{margin-top:10px;max-height:460px}
       <li><b>펀딩비</b>: 상장 직후에는 숏이 몰려 펀딩비가 크게 마이너스인 경우가 많아요. 숏이 내는 쪽이라 24시간 동안 가운데 값 0.5%, 평균 2%, 심하면 8~20%까지 나갔어요. 위 성적은 실제 펀딩비를 뺀 값이에요. 펀딩비가 큰 코인을 거르는 건 성적에 도움이 되지 않았어요.</li>
       <li><b>미끄러짐</b>: 들어갈 때와 나올 때 0.3%씩 불리하게 체결되면 +0.23R, 0.5%씩이면 +0.20R로 줄어요. 가장 크게 진 거래는 손절 폭의 2배였어요(급등으로 손절가를 건너뛰고 펀딩비도 냄).</li>
       <li><b>따라 사기는 하지 마세요</b>: 공지가 나온 직후든 원화 거래가 시작된 뒤든, 사는 쪽은 시험한 어느 시각에서도 남는 게 없었어요. 공지 뒤 1분 안에 보통 15%쯤 이미 올라 있어요.</li>
+      <li><b>처음 보는 23건</b>: 규칙을 만들 때 쓰지 않은 원화 상장 23건(2024년 2월~2026년 9월)을 Bybit나 MEXC 선물 값으로 계산해 봤어요. 평균 +0.32R, 23번 중 15번 이겨서 160건과 거의 같았어요. 그중 18건은 그때 바이낸스 선물이 없던 코인이고, 따로 봐도 +0.34R(12번 이김)이에요. 다만 수가 적고, 가장 크게 번 한 건(+3.0R)을 빼면 +0.19R이라 확실한 증거로 보기는 일러요.</li>
       <li>같은 방법을 원화가 아닌 BTC·USDT 마켓 상장이나 새로 열린 바이낸스 선물에 쓰면 결과가 약하거나 들어가는 때에 따라 뒤집혀서 넣지 않았어요.</li>
-      <li>주의: 규칙은 이 160건을 보면서 정했어요. 따로 떼어 본 2026년만도 플러스였지만(66건 +0.27R) 완전히 독립된 검증은 아니에요. 업비트나 바이낸스가 상장 방식을 바꾸면 통하지 않게 될 수 있으니, 처음에는 아주 작은 금액으로 이 페이지의 실제 기록과 맞는지부터 확인하세요. 매매 권유가 아니에요.</li>
+      <li>주의: 규칙은 이 160건을 보면서 정했어요. 2026년만 따로 봐도(66건 +0.27R), 처음 보는 23건으로 봐도 플러스였지만 아직 수가 적어요. 업비트나 바이낸스가 상장 방식을 바꾸면 통하지 않게 될 수 있으니, 처음에는 아주 작은 금액으로 이 페이지의 실제 기록과 맞는지부터 확인하세요. 매매 권유가 아니에요.</li>
     </ul>
   </details>
   <details><summary>과거 160건 하나씩 보기</summary><div class="tbl"><table><thead><tr><th class="l">원화 거래 시작</th><th class="l">코인</th><th>숏 진입가</th><th>손절 폭</th><th>펀딩비</th><th>결과</th><th>R</th></tr></thead><tbody id="all"></tbody></table></div></details>
 </section>
-<script src="./common.js?v=61"></script>
+<script src="./common.js?v=62"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -99,7 +100,7 @@ const EX=[["AVAX",0,27405300,86.21,8.2,-2.5,-0.31,0,0],["CELO",0,27458340,3.112,
   $('#yr').innerHTML=Object.keys(Y).map(y=>row(y+'년',Y[y])).join('')+row('<b>전체</b>',EX);
   $('#all').innerHTML=[...EX].reverse().map(x=>`<tr><td class="l">${new Date(x[2]*M).toLocaleString('ko-KR',{year:'2-digit',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l">${esc(x[0])}${x[1]?` <span class="mu">(${esc(x[1])})</span>`:''}</td><td>${px(x[3])}</td><td>${x[4].toFixed(1)}%</td><td>${x[7]?sg(x[7])+'%':'0%'}</td><td>${pc(x[5])}${x[8]?' <span class="mu">손절</span>':''}</td><td>${sg(x[6],2)}</td></tr>`).join('')}
 /* 규칙과 계산은 알림 워커와 같은 코드(worker/odesk-alert.js의 listing)를 그대로 불러 써요. 진행 상황은 이 기기(localStorage)에 */
-let W=null,busy=false;const mod=async()=>W||(W=(await import('./worker/odesk-alert.js?v=23')).default.listing);
+let W=null,busy=false;const mod=async()=>W||(W=(await import('./worker/odesk-alert.js?v=24')).default.listing);
 const STATE={get:async k=>localStorage.getItem('od-ul-'+k),put:async(k,v)=>{try{localStorage.setItem('od-ul-'+k,v)}catch(e){}}};
 /* 업비트는 브라우저 요청을 10초에 1번만 받아서 차례를 기다리고, 원화 시세는 다른 화면이 받아 둔 값을 같이 써요 */
 const GET=async u=>{if(/\/v1\/ticker\?/.test(u)){const o=await OD.upbitAny(60e3);return u.split('markets=')[1].split(',').map(m=>({market:m,trade_price:(o.m[m.slice(4)]||[])[0]}))}
