@@ -993,7 +993,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=8;
+var WORKER_V=9;
 /* ---- 차트 조작: 휠·세로로 끌기는 페이지 스크롤로 넘기고, 확대는 Ctrl(맥은 ⌘)+휠·두 손가락·아래 시간 축 끌기로 ----
    (Lightweight Charts 기본값은 차트 위 휠이 차트를 확대해서 페이지가 안 내려가요) */
 const CHART_NAV={handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:true}};
@@ -1016,9 +1016,10 @@ function phPaint(){const a=document.querySelector('nav.top a.od-ph');if(!a)retur
 async function workerPut(path,body){const w=workerCfg();if(!w)return{skipped:true};const r=await fetch(w.url.replace(/\/$/,'')+path,{method:'POST',headers:{'content-type':'application/json','x-key':w.key},body:JSON.stringify(body)});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('HTTP '+r.status));return o}
 function getLines(){try{return JSON.parse(localStorage.getItem('od-lines')||'[]')}catch(e){return[]}}
 async function setLines(L){localStorage.setItem('od-lines',JSON.stringify(L));window.dispatchEvent(new Event('od-lines'));try{return await workerPut('/lines',L)}catch(e){toast('폰 알림 워커에 못 올렸어요',e.message);return{error:e.message}}}
-async function checkLinesHere(){const L=getLines();if(!L.length)return;try{const t=await j('https://api.bybit.com/v5/market/tickers?category=linear');const px={};for(const x of t.result.list){if(!x.symbol.endsWith('USDT'))continue;const b=x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,'');if(px[b]==null)px[b]=+x.lastPrice}
-  const keep=[];for(const l of L){const p=px[l.sym];if(p!=null&&(l.dir==='above'?p>=l.price:p<=l.price))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym});else keep.push(l)}
-  if(keep.length!==L.length)setLines(keep)}catch(e){}}
+/* 알림선은 폰 알림 워커와 같은 코드(worker/odesk-alert.js의 lines)로 봐요. 거래소마다 이름과 묶음 단위가 다른 코인을 거기서 맞춰요. 선이 있을 때만 불러와요 */
+let LNW=null;async function checkLinesHere(){const L=getLines();if(!L.length)return;try{LNW=LNW||(await import('./worker/odesk-alert.js?v=25')).default.lines;const{hit}=await LNW.check(L);if(!hit.length)return;
+  const now=getLines(),had=new Set(now.map(l=>l.id));for(const{l,p}of hit)if(had.has(l.id))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym});
+  const done=new Set(hit.map(h=>h.l.id));setLines(now.filter(l=>!done.has(l.id)))}catch(e){}}
 setInterval(()=>{if(!document.hidden)checkLinesHere()},60e3);setTimeout(checkLinesHere,5000);
 /* 진입 전 점검에서 건 제한 시간: 어느 페이지에서든 시간이 되면 한 번 알림 */
 function checkPlanTm(){try{const L=JSON.parse(localStorage.getItem('od-plan-tm')||'[]'),now=Date.now();let ch=false;for(const x of L){if(x.due<=now&&!x.done){const F=JSON.parse(localStorage.getItem('od-plan-tm')||'[]').find(y=>y.id===x.id);if(!F||F.done)continue;x.done=1;ch=true;notify(`${x.sym} ${x.side==='S'?'숏':'롱'} 제한 시간이 지났어요`,x.why?`근거가 아직 유효한가요? ${x.why}`:'내 방향으로 안 갔으면 나올지 정해요',{side:'dn',href:'./plan.html',from:'진입 전 점검'})}}if(ch)localStorage.setItem('od-plan-tm',JSON.stringify(L))}catch(e){}}
