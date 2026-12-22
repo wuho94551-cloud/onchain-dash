@@ -115,8 +115,8 @@ function todo(){try{const L=OD.candLog(),w=L.filter(x=>x.o3==null).length,d=L.le
 /* 지금 떠 있는 것: 폰 알림 상태, 과매도 반등 신호, 감시 중인 체인 갭, 관심 코인 언락 */
 function nowRow(){const el=$('#now');if(!el)return;const G=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},now=Date.now(),ago=t=>{const m=Math.round((now-t)/60e3);return m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
   const C=[];const [pc,pt,ps]=OD.phState();C.push(`<a href="./alert.html" title="${esc(pt)}"><i>폰 알림</i><b><span class="dot" style="background:${pc}"></span>${esc(ps)}</b><small>사이트를 꺼도 오는 알림</small></a>`);
-  const L=G('od-os-log')||[],n=L.filter(x=>now-(x.ct||x.t)<864e5).length,h4=G('od-os-h4');
-  C.push(`<a href="./os.html"><i>과매도 반등 · 24시간</i><b>${n?`신호 ${n}개`:'신호 없음'}</b><small>${h4?.at?ago(h4.at)+' 확인 · ':''}시장 투매일 때만 떠요</small></a>`);
+  const L=(G('od-os-log')||[]).filter(x=>now-(x.ct||x.t)<864e5),ap=L.filter(x=>x.k==='fa'&&x.p).length,h4=G('od-os-h4');
+  C.push(`<a href="./os.html"><i>과매도 반등 · 24시간</i><b>${ap?`매매 후보 A+ ${ap}개`:L.length?`참고 신호 ${L.length}개`:'신호 없음'}</b><small>${h4?.at?ago(h4.at)+' 확인 · ':''}시장 투매일 때만 떠요</small></a>`);
   const I=(G('od-gap')||[]).slice(0,3);const gs=I.map(it=>{const H=G('od-gap-h:'+it.id)||[],x=H[H.length-1];if(!x)return null;const R=x.R!=null?(+x.R).toFixed(3)+'×':'–',nt=x.net!=null?` · 브릿지 뒤 ${(x.net>0?'+':'')+(+x.net).toFixed(1)}%`:'';return `${esc(it.sym||it.id)} ${R}${nt}${now-x.t>2*36e5?` (${ago(x.t)})`:''}`}).filter(Boolean);
   C.push(`<a href="./gap.html"><i>체인 갭</i><b>${gs.length?gs[0]:'아직 기록 없음'}</b><small>${gs.length>1?gs.slice(1).join(' · '):gs.length?'열어 둔 동안 기록돼요':'체인 갭을 열면 이 기기에 기록돼요'}</small></a>`);
   const U=G('od-unlock-sum'),F=new Set(OD.favs()||[]);if(U&&Array.isArray(U.e)){const fu=U.e.filter(e=>F.has(e[0])&&e[1]>now&&e[1]<now+7*864e5);const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()}`};
