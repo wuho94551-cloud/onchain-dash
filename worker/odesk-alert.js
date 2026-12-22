@@ -76,14 +76,14 @@ const xname = (x, s) => { const n = s.endsWith('USDT') ? s.slice(0, -4) : s, m =
 const BYN = new Map(Object.entries(XA.bybit).map(([b, y]) => [y, b]));
 const bnOf = sy => { if (!sy.endsWith('USDT')) return ''; const y = sy.slice(0, -4), n = BNM.get(BYN.get(y) ?? bare(y)); return n && (xname('bybit', n + 'USDT') || [])[0] === y ? n : ''; };
 const xsym = (x, m) => encodeURIComponent(m) + (x === 'mexc' ? '_USDT' : x === 'kucoin' ? 'USDTM' : 'USDT');
-/* 이번 실행에서 거래소마다: ok 통한 적 있음, bad 거절한 이유, first 맨 처음 보낸 요청, err 실패한 횟수 */
-let PXS = {}, BULK = {}, MXT = 0; const REQ_MAX = 47, NOCOIN = { bybit: '10001', mexc: '1001' }; /* 텔레그램 보낼 몫을 남김 */
+/* 이번 실행에서 거래소마다: ok 통한 적 있음, bad 거절한 이유, first 맨 처음 보낸 요청, err 실패한 횟수. MXT = MEXC에 보낸 때 */
+let PXS = {}, BULK = {}, MXT = []; const REQ_MAX = 47, NOCOIN = { bybit: '10001', mexc: '1001' }; /* 텔레그램 보낼 몫을 남김 */
 async function ask(x, u, how) { /* how: 1이면 글자 그대로, 함수면 그 함수로 풂, 없으면 JSON */
   const S = PXS[x] || (PXS[x] = {}); if (!S.ok && S.first) await S.first.catch(() => {});
   if (S.bad) throw new Error(S.bad);
   const go = (async () => { for (let n = 0; ; n++) {
     if (!SITE() && REQN >= REQ_MAX) throw new Error('이번 실행의 요청 한도');
-    if (x === 'mexc') { const at = Math.max(Date.now(), MXT + 110), w = at - Date.now(); MXT = at; if (w > 0) await nap(w); } /* MEXC는 2초에 20개까지 */
+    if (x === 'mexc') { const now = Date.now(), at = Math.max(now, (MXT.at(-18) || 0) + 2050); MXT.push(at); if (at > now) await nap(at - now); } /* MEXC는 2초에 20개까지라 18개까지는 바로, 그다음은 18개 앞의 요청에서 2초가 지난 뒤에 */
     let r = null, t = '', d = null, why = '';
     try { REQN++; r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(1e4) }); t = await r.text(); if (!r.ok) why = 'HTTP ' + r.status; else if (how !== 1) d = (how || JSON.parse)(t); } catch (e) { why = e.message || '연결 실패'; }
     /* HTTP는 200인데 답 안에 오류 번호가 든 경우: 요청 제한이면 두 번, 거래소 쪽 잠깐 오류(Bybit 10016 등)면 한 번 다시 묻고 그 코인만 실패로 봄. 없는 코인(NOCOIN)이라는 답은 그대로 돌려줌 */
@@ -546,7 +546,7 @@ async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); i
    · 시세는 위 '시세 받는 곳' 순서로 받음 (워커는 MEXC부터, 사이트 미리보기는 바이낸스)
    · 평소: 15분봉이 마감되는 분(매시 0·15·30·45분)에 비트코인 봉 2개만 받아 시장 투매(24시간 −7% 이하 또는 마감 4시간 RSI 25 이하)를 확인
    · 투매 중(최근 2시간 안에 한 번이라도 켜짐):
-     ① 4시간봉이 바뀌면 마감 뒤 5분부터 거래대금 상위 120종목의 4시간봉을 20개씩 나눠 받아, 4시간 RSI 35 이하·7일 −15% 이하인 후보를 KV에 적음
+     ① 4시간봉이 바뀌면 마감 뒤 5분부터 거래대금 상위 120종목의 4시간봉을 14개씩 나눠 받아, 4시간 RSI 35 이하·7일 −15% 이하인 후보를 KV에 적음
      ② 15분봉 마감 뒤 0~4분에 후보의 15분봉을 20개씩 받아 신호를 확인. 4시간 RSI 조건은 다음 4시간봉까지 그대로라, 이미 채운 후보만 7일 −25% 이하인 코인부터 거래대금 순으로 봄
         (늦게 들어갈수록 검증 수익이 줄어서, 될 만한 코인을 앞에 둠. 4시간봉이 함께 마감된 봉이면 후보 전부를 4시간봉과 같이 10개씩)
         A+ = 시장 투매 2시간 이상 + 4시간 RSI 30 이하이고 그 전 4시간봉보다 3 이상 하락 + 7일 −25% 이하 + 양봉·직전 봉 고가 돌파·직전 봉 RSI 30 이하 + 몸통 ATR 이상 + 저점 직후(최근 48봉 최저가가 0~1봉 전)
@@ -559,7 +559,7 @@ async function kcTickers() { const c = await kj(`${KC}/v1/market/allTickers`); i
    · 무료 플랜은 한 번 실행에 요청 50개까지라, 투매 확인은 한 분에 22개를 넘지 않게 나누고, 10개 넘게 쓴 분에는 급등 준비·시장 훑기를 한 번 쉼 (체인 갭·거래소 길 감시·텔레그램 보내기 몫을 남김. 지갑을 많이 감시하면 한 분에 받는 수가 줄어듦)
    · KV 쓰기는 투매가 켜지고 꺼질 때, 후보를 적을 때(4시간에 6번쯤), 알림을 보낼 때만. CONFIG에 flush:false면 끔
    · 거래대금 순위는 사이트처럼 코인 무기한 선물끼리만 매김 (금·은·주식·지수 선물은 뺌). 워커는 바이낸스에 있는 코인(BNC)을 MEXC 거래대금으로 줄 세움 ---- */
-const FL = { GRET: -7, GRSI: 25, GMIN: 8, FR4: 30, FD7: -25, SBUF: .1, SMIN: .8, TP: 6, HOLD: 24, FRESH: 1, LOWN: 48, FAST: 3, GZ: 2, ZN: 180, TOP: 120, NR4: 35, ND7: -15, CE: 20, SHOW: 8 };
+const FL = { GRET: -7, GRSI: 25, GMIN: 8, FR4: 30, FD7: -25, SBUF: .1, SMIN: .8, TP: 6, HOLD: 24, FRESH: 1, LOWN: 48, FAST: 3, GZ: 2, ZN: 180, TOP: 120, NR4: 35, ND7: -15, CE: 20, CS: 14, SHOW: 8 };
 /* 레버리지 상한: 손절 폭에 25% 여유와 유지증거금 약 2%를 더해, 손절에 닿기 전에 청산되지 않을 만한 값으로 어림 (사이트 levCap과 같음) */
 const flStop = (lo, c, a) => Math.min(lo - FL.SBUF * a, c - FL.SMIN * a), flLev = sp => Math.max(1, Math.floor(100 / (sp * 1.25 + 2)));
 const M15 = 9e5, H4MS = 144e5;
@@ -635,12 +635,12 @@ async function flushRun(env, cfg, out, errs, st, now, m15, R0) {
   return flushScan(env, cfg, out, errs, { st, now, m15, b4, all, bud, dirty, req, gate, G, res }); }
 /* 투매 중: 후보 목록과 A+ 찾기 */
 async function flushScan(env, cfg, out, errs, { st, now, m15, b4, all, bud, dirty, req, gate, G, res }) {
-  /* ① 후보 목록: 4시간봉이 바뀌었으면 처음부터 다시 (15분봉 마감 뒤 5~14분에 20개씩, 미리보기는 한 번에 전부) */
+  /* ① 후보 목록: 4시간봉이 바뀌었으면 처음부터 다시 (15분봉 마감 뒤 5~14분에 나눠서, 미리보기는 한 번에 전부) */
   const E = st.e && st.e.b4 === b4 ? st.e : null, fresh = !!(E && E.i >= E.top.length);
   if ((m15 >= 5 || all) && !fresh) {
     const e = E || { b4, top: null, i: 0, near: [] }, made = !e.top; if (made) e.top = await flushTop(env, now);
-    /* 상위 목록을 만든 분에는 전체 시세를 읽느라 CPU를 다 써서, 봉은 다음 분부터 받음 */
-    const part = all ? e.top.slice(e.i) : made ? [] : e.top.slice(e.i, e.i + bud); res.made = made;
+    /* 상위 목록을 만든 분에는 전체 시세를 읽느라 CPU를 다 써서, 봉은 다음 분부터 14개씩. 다음 15분봉이 마감되기 전에 120개가 끝남 */
+    const part = all ? e.top.slice(e.i) : made ? [] : e.top.slice(e.i, e.i + Math.min(bud, FL.CS)); res.made = made;
     const got = await Promise.all(part.map(s => flushH4(s, now).then(v => v && { s, ...v }).catch(() => undefined)));
     /* 거래소가 막히거나 끊겨 절반 넘게 못 받았으면 넘어가지 않고 다음 분에 다시 */
     if (got.filter(v => v === undefined).length * 2 <= part.length) e.i += part.length; else { errs.push('투매 후보 4시간봉을 절반 넘게 못 받음'); got.length = 0 }
@@ -768,10 +768,10 @@ const listing = { UL, async run(env, cfg = {}) { const out = [], errs = []; EVQ 
 
 async function run(env, cron = false) {
   const cfg = await loadCfg(env); const out = [], errs = []; SRCS = {};
-  EVQ = []; REQN = 0; PXS = {}; BULK = {}; MXT = 0;
+  EVQ = []; REQN = 0; PXS = {}; BULK = {}; MXT = [];
   let flush = null, lst = 0;
   try { flush = await checkFlush(env, cfg, out, errs); } catch (e) { errs.push('flush ' + e.message); }
-  /* 투매 확인에 요청이나 CPU를 많이 쓴 분에는 가격·펀딩비·김프·급등 준비·급등락 기록·상장을 다음 분으로 미룸 (4시간봉이 바뀐 뒤가 가장 길어서 10분쯤). 지갑과 알림선은 그대로 봄 */
+  /* 투매 확인에 요청이나 CPU를 많이 쓴 분에는 가격·펀딩비·김프·급등 준비·급등락 기록·상장을 다음 분으로 미룸 (4시간봉이 바뀐 뒤가 가장 길어서 15분쯤). 지갑과 알림선은 그대로 봄 */
   const min = Math.floor(Date.now() / 6e4), busy = !!(flush && (flush.req >= 10 || flush.made)) && !env.DRY, rec = !busy && !env.DRY && min % 5 === 4; /* rec = 급등락을 적는 분. 급등 준비는 쉼 */
   if (!busy) try { lst = await checkListing(env, cfg, out, errs); } catch (e) { errs.push('상장 ' + e.message); }
   for (const f of [busy ? null : checkPrice, busy ? null : checkKimp, checkWallets, busy || lst || rec ? null : checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
