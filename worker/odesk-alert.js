@@ -621,7 +621,9 @@ async function ulPerp(b, get) { const T = await get(`${UPB}/ticker?markets=KRW-U
   const P = new Map((await get(`${FAPI}/fapi/v1/premiumIndex`)).map(x => [x.symbol, +x.markPrice])); let no = '바이낸스 선물 없음';
   for (const n of new Set([b, /^[A-Z]{2,}2$/.test(b) ? b.slice(0, -1) : b])) for (const k of [1, 1e3, 1e4, 1e6]) { const s = (k > 1 ? k : '') + n + 'USDT', p = P.get(s) / k; if (!(p > 0)) continue;
     if (usd > 0 && (usd / p >= 3 || p / usd >= 3)) { no = '이름만 같은 다른 코인'; continue }
-    const H = await get(`${FAPI}/fapi/v1/klines?symbol=${s}&interval=1h&limit=26`); return H.length >= 26 && +H.at(-1)[6] > Date.now() - 36e5 ? { s, k } : { no: '선물이 열린 지 하루가 안 됨' } }
+    const H = await get(`${FAPI}/fapi/v1/klines?symbol=${s}&interval=1h&limit=26`); if (H.length < 26) return { no: '선물이 열린 지 하루가 안 됨' };
+    /* 정산이 끝난 옛 선물도 목록과 봉에 남아 있음 (가격은 멈추고 거래량 0) */
+    if (+H.at(-1)[6] > Date.now() - 36e5 && H.slice(-4, -1).every(x => +x[5] > 0)) return { s, k }; no = '바이낸스 선물 거래가 멈춤' }
   return { no } }
 /* 지금 가격 기준 손절과 펀딩비. 6시간 고점은 5분봉으로 */
 async function ulCalc(s, get, now) { const [K, P] = await Promise.all([get(`${FAPI}/fapi/v1/klines?symbol=${s}&interval=5m&limit=73`), get(`${FAPI}/fapi/v1/premiumIndex?symbol=${s}`)]);
