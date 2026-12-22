@@ -242,8 +242,11 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
 /* ---- 설정 옮기기: 관심 코인·저장 지갑·알림 조건 등을 코드 한 줄로 내보내고 다른 기기에서 붙여넣기 ----
    API 키(업비트·Dune 등)와 캐시·알림 기록은 넣지 않아요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-upb-warn$|od-cfg-pushed$)/;
-function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}return o}
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-fx$|od-worker$|od-circ$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-cand-fill$|od-cand-fill-at$)/;
+function syncKeys(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||SKIP.test(k))continue;if(!/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|coin$|tf$)/.test(k))continue;o[k]=localStorage.getItem(k)}
+  /* 후보 기록은 최근 400건만 (코드가 너무 길어지지 않게). 빠짐없는 기록의 시작(od-cand-cov.a)도 거기에 맞춰요 */
+  try{for(const k of ['od-cand-log','od-cand-xlog']){const L=JSON.parse(o[k]||'[]');if(L.length<=400)continue;o[k]=JSON.stringify(L.slice(0,400));const c=k==='od-cand-log'&&JSON.parse(o['od-cand-cov']||'null');if(c)o['od-cand-cov']=JSON.stringify({...c,a:Math.max(c.a,L[399].t)})}}catch(e){}
+  return o}
 const b64e=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();const o=syncKeys(),code='OD1:'+b64e(JSON.stringify(o));
   const fav=JSON.parse(o['od-fav']||'[]').length,wal=JSON.parse(o['od-wallets']||'[]').length;
@@ -296,7 +299,7 @@ const GATE_FB='바이낸스 선물에 없는 코인만 Gate.io 선물 contract_s
 const UNL_SRC='큰 언락 표시용 일정(emissionsIndex, PC에서 하루 한 번)';
 const SRC_P={
   './ready.html':[['bybit','종목·가격·24시간 변동·펀딩비(tickers), 미결제약정 변화(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','CVD와 청산 추정용 1시간 봉·시장가 매수 금액(fapi/v1/klines), 미결제약정 기록(futures/data/openInterestHist, Bybit와 합산)'],['gate',GATE_FB]],
-  './':[['binF','오늘의 후보 요약과 관심 코인 판독: 24시간 시세, 1시간 봉 시장가 매수량, 미결제약정, 펀딩비, 롱숏 비율'],['binS','현물 1시간 봉 시장가 매수량'],['llama',UNL_SRC]],
+  './':[['binF','오늘의 후보 요약과 관심 코인 판독: 24시간 시세, 1시간 봉 시장가 매수량, 미결제약정, 펀딩비, 롱숏 비율, 사이트를 안 연 동안의 후보 찾기용 8시간·1시간 봉(PC만)'],['binS','현물 1시간 봉 시장가 매수량'],['','거래소 갭: 바이낸스·OKX·Bybit·게이트·비트겟(폰은 빼고)·업비트·빗썸 현물 시세와 일 봉 200일(같은 코인인지, 며칠째 벌어졌는지)'],['llama',UNL_SRC]],
   './scan.html':[['bybit','종목·가격·거래량·펀딩비(tickers, kline), 미결제약정(open-interest)'],['binF','CVD용 1시간 봉 시장가 매수량(klines)'],['gate',GATE_FB]],
   './pump.html':[['bybit','종목·가격(tickers), 1시간 봉 240개(kline), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','CVD·청산 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산), 큰손 평단용 상위 트레이더 포지션 비율·전체 계정 비율·미결제약정 기록·시장가 매수/매도 비율(futures/data)'],['gate',GATE_FB],['','확률·검증 통과 조합: 이 사이트 신호 검증 결과(기본값은 pump-default.json)']],
   './kimp.html':[['upbit','원화 시세·마켓 목록·입출금 상태'],['bithumb','원화 시세·입출금 상태'],['binS','해외 기준가(현물 ticker/price, 기본)'],['bybit','해외 기준가(선택 시)'],['okx','해외 기준가(선택 시)'],['gate','해외 기준가(선택 시), 입출금 상태(spot/currencies, 바이낸스는 개인 키 없이 입출금 상태를 안 줌)'],['fx','달러/원 환율']],
@@ -310,11 +313,11 @@ const SRC_P={
   './liqmap.html':[['bybit','종목·가격·펀딩비(tickers), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','청산 구간 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산)'],['okx','실제 청산 금액(점화 경보, liquidation-orders 최근 약 24시간)'],['gate',GATE_FB]],
   './unlock.html':[['llama','언락 일정·물량(emissionsIndex)'],['bybit','가격(tickers)']],
   './wallet.html':[['bs','체인별 지갑 잔고·거래 내역(각 체인 blockscout.com)']],
-  './cand.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉 시장가 매수량(klines), 펀딩비(premiumIndex), 미결제약정(openInterest), 결과 채우기용 1시간 봉'],['binS','현물 1시간 봉 시장가 매수량(klines)'],['cg','유통량(coins/markets, 하루 한 번)'],['llama',UNL_SRC]],
+  './cand.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉 시장가 매수량(klines), 펀딩비(premiumIndex), 미결제약정(openInterest), 결과 채우기와 사이트를 안 연 동안의 후보 찾기용 8시간·1시간 봉, 과열 코인의 롱숏 비율(futures/data)'],['binS','현물 1시간 봉 시장가 매수량(klines)'],['bybit','과열 코인의 계정 롱 비중(account-ratio)'],['bithumb','과열 코인의 원화 가격(ticker, 지난 것은 1시간 봉)'],['cg','유통량(coins/markets, 하루 한 번)'],['llama',UNL_SRC]],
   './notes.html':[['binF','기록 당시 바이낸스 선물·현물 체결(CVD 페이지), 일봉, 미결제약정, 펀딩비. 숫자는 기록 시각 기준']],
   './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
   './gap.html':[['ds','DEX 가격·유동성(tokens), 안 되면 GeckoTerminal'],['gt','지난 기록 다시 보기용 1시간·15분 봉(ohlcv)'],['ston','TON 슬리피지 견적(swap/simulate), 토큰 소수 자릿수(assets)'],['rpc','BSC 슬리피지 견적(PancakeSwap v3 QuoterV2), 지갑 토큰 이동(eth_getLogs)'],['sym','브릿지 교환비·coverage·교환·유동성 기록(Octopool 직접 조회), 풀 목록(symbiosis-js-sdk 설정, jsDelivr)'],['gate','현물 가격(tickers), 체인별 입출금(currencies)'],['bithumb','원화 가격, 체인별 입출금(assetsstatus/multichain)'],['binS','현물 호가(bookTicker)'],['okx','현물 가격'],['upbit','원화 가격'],['fx','원화 환율'],['binF','선물 마크·인덱스·펀딩비(premiumIndex, fundingInfo), 미결제약정, 인덱스 구성(constituents)'],['bybit','현물·선물 가격과 펀딩비(tickers), 펀딩 주기·상하한(instruments-info), 인덱스 구성(index-price-components)'],['cf','쿠코인 체인별 입출금·호가(폰 알림 워커가 대신 읽음)'],['tonapi','TON 지갑 기록(jettons/{토큰}/accounts/{주소}/history)'],['lwc','차트']],
-  './gapfind.html':[['gate','코인별 체인 목록·컨트랙트 주소·체인별 입출금(currencies)'],['cf','쿠코인 코인별 체인 목록·입출금(폰 알림 워커가 대신 읽음)'],['binF','선물 종목 목록(ticker/price)'],['bybit','선물 종목 목록(tickers)'],['ds','체인별 DEX 가격·유동성(tokens)'],['sym','브릿지 풀 목록(symbiosis-js-sdk 설정, jsDelivr)']],
+  './gapfind.html':[['gate','코인별 체인 목록·컨트랙트 주소·체인별 입출금(currencies)'],['cf','쿠코인 코인별 체인 목록·입출금(폰 알림 워커가 대신 읽음)'],['binF','선물 종목 목록(ticker/price)'],['bybit','선물 종목 목록(tickers)'],['ds','체인별 DEX 가격·유동성(tokens)'],['sym','브릿지 풀 목록(symbiosis-js-sdk 설정, jsDelivr)'],['','거래소끼리: 바이낸스·OKX·Bybit·게이트·비트겟·업비트·빗썸 현물 시세와 일 봉 200일(같은 코인인지, 며칠째 벌어졌는지)']],
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
   './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
   './os.html':[['binF','24시간 시세(ticker/24hr), 4시간 봉과 15분 봉(klines), 시장 투매 판단용 비트코인 15분·4시간 봉, 결과 채우기용 봉'],['llama',UNL_SRC],['','검증 수치는 2020-01~2026-11 바이낸스 USDT 무기한 900여 종목(상장폐지 포함)으로 미리 계산한 값']],
@@ -399,12 +402,16 @@ const LEAD={spot:{n:'현물 주도',tone:'dn',tip:'현물이 끌고 간 급등: 
 const leadOf=M=>!M||!SETUP[M.k]||SETUP[M.k].fam!=='H'?null:M.spotBuy?'spot':M.fcv!=null&&M.fcv>=.02?'fut':M.fcv!=null&&M.fcv<0?'futNeg':'mix';
 const leadTag=M=>{const k=typeof M==='string'?M:leadOf(M),L=LEAD[k];return L?`<span class="tg ${L.tone}" title="${L.tip}">${L.n}</span>`:''};
 const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')||'null');return c&&Array.isArray(c.R)?c:null}catch(e){return null}};
-/* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn}. 같은 코인·같은 방향(fam)은 72시간에 한 번 */
+/* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn, w 워커가 적음, f 나중에 채움}. 같은 코인·같은 방향(fam)은 72시간에 한 번. 최근 1,500건까지 */
 const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
+/* 결과를 늦게 채울 때: 그 사이 새로 적힌 기록을 지우지 않게, 저장된 기록에서 같은 줄을 찾아 값만 넣어요 */
+const candPatch=(key,A,cols,id)=>{const m=new Map(A.map(x=>[id(x),x])),L=LS.get(key,[]);for(const y of L){const x=m.get(id(y));if(x)for(const c of cols)if(x[c]!==undefined)y[c]=x[c]}LS.set(key,L);return L};
+const candSave=L=>{try{localStorage.setItem('od-cand-log',JSON.stringify(L.sort((a,b)=>b.t-a.t).slice(0,1500)))}catch(e){}};
+const candNear=(L,b,k,t)=>L.some(y=>y.b===b&&SETUP[y.k]?.fam===SETUP[k].fam&&Math.abs(y.t-t)<72*3600e3);
 /* 워커가 쌓아 둔 반등 후보 기록(/candlog)을 이 기기 기록에 합침. 같은 코인·같은 방향이 72시간 안에 있으면 건너뜀 */
 function candMerge(W){try{if(!Array.isArray(W))return 0;let L=candLog(),n=0;
-    for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0))continue;const fam=SETUP[x.k].fam;if(L.some(y=>y.b===x.b&&SETUP[y.k]?.fam===fam&&Math.abs(y.t-x.t)<72*3600e3))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1,ld:x.ld||undefined});n++}
-    if(n){L.sort((a,b)=>b.t-a.t);localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}return n}catch(e){return 0}}
+    for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0)||candNear(L,x.b,x.k,x.t))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1,ld:x.ld||undefined});n++}
+    if(n)candSave(L);return n}catch(e){return 0}}
 async function candPull(){const w=workerCfg();if(!w)return 0;try{const r=await fetch(w.url.replace(/\/+$/,'')+'/candlog',{headers:{'x-key':w.key}});if(!r.ok)return 0;return candMerge(await r.json())}catch(e){return 0}}
 /* 워커가 시장을 훑고 있으면(/scan 의 hb가 40분 안) 브라우저는 시장 전체를 훑지 않고, 워커가 최근 24시간에 적은 코인만 지금 값으로 다시 계산 */
 async function candFromWorker(onProg){const w=workerCfg();if(!w)return null;let D;try{const r=await fetch(w.url.replace(/\/+$/,'')+'/scan',{headers:{'x-key':w.key}});if(!r.ok)return null;D=await r.json()}catch(e){return null}
@@ -419,21 +426,62 @@ async function candFromWorker(onProg){const w=workerCfg();if(!w)return null;let 
   const CM=await circMap(true);if(CM)await Promise.all(R.filter(r=>r.M.k!=='vol').map(async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await binTry(()=>fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`));r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}}));
   await candExtra(R);
   const out={t:Date.now(),all:D.hb.n,chk:syms.length,R,circ:!!CM,src:'worker',hb:D.hb.t,bad};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}await regimeNow();xRecord(R);return out}
-function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
-    if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p,ld:leadOf(r.M)||undefined});ch=true}
-  if(ch)try{localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}catch(e){}}
+function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k]||candNear(L,r.base,r.M.k,now))continue;L.push({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p,ld:leadOf(r.M)||undefined});ch=true}
+  if(ch)candSave(L);const c=candCov();if(c&&now-c.t<100*60e3)LS.set('od-cand-cov',{...c,t:now})}
+/* ---- 빈 시간 채우기: 위 기록은 사이트가 열려 있을 때 본 것만 남아서 안 연 날이 비었어요. 그 시간을 바이낸스 봉으로 되짚어, 조합이 처음 걸린 1시간 봉을 찾아 넣어요.
+   1) 코인마다 8시간 봉으로 거래량과 가격이 그만큼 움직인 때가 있었는지 거르고 (넉넉히 셈해도 3배·5배와 5%가 안 되면 조합에 걸릴 수 없어요)
+   2) 있었던 코인만 1시간 봉을 받아 한 시간씩 setupCalc. 사흘이 지난 것은 결과까지 같이 채워요.
+   조건을 고정한 2026-12-03부터, 길어야 최근 30일. 차트 사이트 몫을 남기려고 1분에 한도의 4분의 1 안팎만 쓰면서 천천히.
+   od-cand-cov {a 여기부터, t 여기까지 빠짐없음} · od-cand-fill {a, b, n 처음 코인 수, q 8시간 봉을 아직 안 본 심볼, L [[심볼, 볼 시각 시작, 끝]]}: 중간에 닫아도 다음에 이어서 해요 ---- */
+const LOG0=Date.UTC(2026,11,2,15),XLOG0=Date.UTC(2026,11,6,15);
+const candCov=()=>{const c=LS.get('od-cand-cov',null);if(!(c&&c.t>0))return null;const L=candLog();/* 1,500건이 차서 옛 기록이 밀려났으면 남은 기록부터 */return L.length<1500?c:{...c,a:Math.max(c.a,L.at(-1).t)}};
+/* 빈 시간이 몇 시간인지. 한 번도 안 채웠으면 처음부터 */
+const candGap=()=>{const c=candCov(),e=Math.floor(Date.now()/36e5)*36e5,a=Math.max(LOG0,e-30*864e5,c?c.t:0);return{a,b:e,h:Math.max(0,Math.round((e-a)/36e5)),c}};
+let FILLP=null,FILLQ=null;addEventListener('pagehide',()=>{if(FILLQ)FILLQ()});
+function candFill(onProg,min=12){if(FILLP)return FILLP;const g=candGap();if(g.h<min||binBlock()||Date.now()-(+LS.get('od-cand-fill-at',0)||0)<30e3)return Promise.resolve(null);
+  /* 바이낸스가 막혀서 기다리는 동안에도 자리를 지켜요 */const hb=setInterval(()=>LS.set('od-cand-fill-at',Date.now()),10e3);
+  return FILLP=candFill0(g,onProg||(()=>{})).finally(()=>{clearInterval(hb);FILLP=FILLQ=null;try{localStorage.removeItem('od-cand-fill-at')}catch(e){}})}
+async function candFill0(g,onProg){const F='https://fapi.binance.com',H=36e5,beat=()=>LS.set('od-cand-fill-at',Date.now());beat();
+  const [SP,COIN]=await Promise.all([spotSyms(),memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol))]);
+  let S=LS.get('od-cand-fill',null),add=0,bad=0;if(!(S&&S.a===g.a&&g.b-S.b<24*H&&Array.isArray(S.q)&&Array.isArray(S.L))){const q=COIN.filter(s=>/USDT$/.test(s)&&!/_/.test(s)&&!isStable(s));S={a:g.a,b:g.b,n:q.length,q,L:[]}}
+  /* 묻는 중인 것(ask)도 남은 줄에 넣어 저장해서, 묻다가 닫아도 빠지지 않게. 닫을 때는 자리를 비워 다른 탭이 바로 이어받게. 그 사이 다른 탭이 다 채웠으면 그만둬요 */
+  const ask=new Set(),keep=()=>{const A=[...ask];LS.set('od-cand-fill',{...S,q:[...A.filter(x=>!Array.isArray(x)),...S.q],L:[...A.filter(Array.isArray),...S.L]})},
+    each=async(A,fn)=>{let k=0;await Promise.all([1,2,3].map(async()=>{while(A.length){if(LS.get('od-cand-cov',{}).t>=S.b){A.length=0;break}const x=A.shift();ask.add(x);beat();let w=1;
+      try{w=await fn(x)||1;ask.delete(x)}catch(e){ask.delete(x);if(e&&e.binBlock){A.unshift(x);keep();throw e}if(!e||e.status!==400){A.push(x);if(++bad>12){keep();throw e}}}
+      if(++k%20===0)keep();onProg(S);await new Promise(r=>setTimeout(r,w*250))}}))};
+  FILLQ=()=>{keep();try{localStorage.removeItem('od-cand-fill-at')}catch(e){}};
+  keep();onProg(S);
+  /* 1) 8시간 봉: i째 봉 안에서 끝나는 24시간은 i-3~i째 봉에 걸치고, 그 앞 7일에는 i-23~i-4째 봉이 통째로 들어가요. 24시간 전 가격은 i-3째 봉 안에 있어요 */
+  await each(S.q,async sym=>{const n=Math.ceil((S.b-S.a)/(8*H))+25,K=await binTry(()=>fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=8h&limit=${n}`));let lo=0,hi=0;
+    for(let i=3;i<K.length;i++){const t=+K[i][0],sum=(a,b)=>{let s=0;for(let j=Math.max(0,a);j<=b;j++)s+=+K[j][7];return s};if(t+8*H<=S.a||t>=S.b)continue;const v=sum(i-3,i),b=sum(i-23,i-4)/7,p=K[i-3];
+      if(v>=5e5&&(v>=3*b&&K[i][3]/p[2]<=.95||v>=5*b&&K[i][2]/p[3]>=1.05)){if(!lo)lo=t;hi=t+8*H}}
+    if(lo)S.L.push([sym,Math.max(S.a,lo),Math.min(S.b,hi)]);return n<100?1:2});
+  /* 2) 1시간 봉: 봉이 닫힌 시각마다 그때까지의 200개로 계산. 기록 시각은 그 봉이 닫힌 때라 1일 뒤·3일 뒤는 정확히 24개·72개 뒤 봉이에요 */
+  await each(S.L,async([sym,lo,hi])=>{const st=lo-200*H,n=Math.min(1000,Math.round((Math.min(S.b,hi+73*H)-st)/H)+1),base=symBase(sym);
+    const K=(await binTry(()=>fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&startTime=${st}&limit=${n}`))).filter(k=>+k[6]<Date.now()),E=[],L0=candLog().filter(x=>x.b===base);let sp;
+    for(let i=48;i<K.length;i++){const t=+K[i][6];if(t<=lo||t>hi)continue;const KS=K.slice(Math.max(0,i-199),i+1),M0=setupCalc(KS,null);if(!M0||!M0.k||M0.v24<5e5||candNear(E,base,M0.k,t)||candNear(L0,base,M0.k,t))continue;
+      if(sp===undefined)sp=SP.has(base+'USDT')?await binTry(()=>fjson(`https://api.binance.com/api/v3/klines?symbol=${base}USDT&interval=1h&startTime=${lo-30*H}&limit=${Math.min(1000,Math.round((hi-lo)/H)+32)}`).catch(e=>{if(e&&e.status===400)return null;throw e})):null;
+      const M=setupCalc(KS,sp&&sp.filter(k=>+k[0]>+K[i][0]-24*H&&+k[0]<=+K[i][0])),r=v=>Math.round((v/M.p-1)*1e5)/1e5,x={b:base,s:sym,k:M.k,t,p:M.p,f:1,ld:leadOf(M)||undefined};
+      if(K[i+24])x.o1=r(+K[i+24][4]);if(K[i+72]){const W=K.slice(i+1,i+73);x.o3=r(+K[i+72][4]);x.mx=r(Math.max(...W.map(k=>+k[2])));x.mn=r(Math.min(...W.map(k=>+k[3])))}
+      E.push(x);if(SETUP[M.k].fam==='H'&&t>=XLOG0){const R=[{sym,base,M,at:t}];await candExtra(R);xRecord(R)}}
+    if(E.length){const L=candLog();for(const x of E)if(!candNear(L,x.b,x.k,x.t)){L.push(x);add++}candSave(L)}
+    return n<100?1:n<500?2:5});
+  const c=candCov(),on=c&&c.t>=S.a;LS.set('od-cand-cov',{a:on?c.a:S.a,t:on?Math.max(c.t,S.b):S.b});try{localStorage.removeItem('od-cand-fill')}catch(e){}return{add,a:S.a,b:S.b}}
 /* 사이트에 없던 데이터 (연구 2026-12-07, study.html#s1207x): 과열 코인에만 롱숏 비율·빗썸 프리미엄을 붙임.
    dv = 바이낸스 상위 트레이더 포지션 롱 비중 − 전체 계정 롱 비중 (5분 값), ga = 전체 계정 롱 비중, gb = 바이비트 계정 롱 비중 (1시간 값),
-   pr = 빗썸 원화 값 ÷ 빗썸 테더 값 ÷ 바이낸스 선물 값 − 1 (±15% 넘게 벌어지면 다른 코인으로 보고 버림), bt = 빗썸 원화 마켓에 있나 */
+   pr = 빗썸 원화 값 ÷ 빗썸 테더 값 ÷ 바이낸스 선물 값 − 1 (±15% 넘게 벌어지면 다른 코인으로 보고 버림), bt = 빗썸 원화 마켓에 있나.
+   r.at이 있으면(빈 시간 채우기) 지금 값이 아니라 그때 값으로: 빗썸은 그때 닫힌 1시간 봉 (to는 한국 시각, 그 시각 앞의 봉까지) */
+const btAt=async(m,t)=>{const k=(await fjson(`https://api.bithumb.com/v1/candles/minutes/60?market=${m}&count=1&to=${new Date(t+1+9*36e5).toISOString().slice(0,19)}`))[0];return k&&t-Date.parse(k.candle_date_time_utc+'Z')<3*36e5?+k.trade_price:null};
 async function candExtra(R){const F='https://fapi.binance.com',HR=R.filter(r=>SETUP[r.M.k]?.fam==='H');if(!HR.length)return;
   const BT=await memo('bt-krw-mk',6*36e5,async()=>(await fjson('https://api.bithumb.com/v1/market/all?isDetails=false')).map(x=>x.market).filter(m=>/^KRW-/.test(m))).then(a=>new Set(a)).catch(()=>null);
-  const KP=new Map();if(BT){const want=['KRW-USDT',...new Set(HR.map(r=>'KRW-'+r.base))].filter(m=>BT.has(m));try{for(const x of await fjson('https://api.bithumb.com/v1/ticker?markets='+want.join(',')))KP.set(x.market,+x.trade_price)}catch(e){}}
-  const ut=KP.get('KRW-USDT'),sh=v=>{v=+v;return v>0?v/(1+v):null};let i=0;
-  await Promise.all(Array.from({length:3},async()=>{while(i<HR.length){const r=HR[i++],X={};
-    try{const [a,b]=await binTry(()=>Promise.all([fjson(`${F}/futures/data/topLongShortPositionRatio?symbol=${r.sym}&period=5m&limit=1`),fjson(`${F}/futures/data/globalLongShortAccountRatio?symbol=${r.sym}&period=5m&limit=1`)]));
+  const KP=new Map();if(BT&&HR.some(r=>!r.at)){const want=['KRW-USDT',...new Set(HR.map(r=>'KRW-'+r.base))].filter(m=>BT.has(m));try{for(const x of await fjson('https://api.bithumb.com/v1/ticker?markets='+want.join(',')))KP.set(x.market,+x.trade_price)}catch(e){}}
+  const sh=v=>{v=+v;return v>0?v/(1+v):null};let i=0;
+  await Promise.all(Array.from({length:3},async()=>{while(i<HR.length){const r=HR[i++],X={},at=r.at;
+    try{const e=at?'&endTime='+at:'',[a,b]=await binTry(()=>Promise.all([fjson(`${F}/futures/data/topLongShortPositionRatio?symbol=${r.sym}&period=5m&limit=1${e}`),fjson(`${F}/futures/data/globalLongShortAccountRatio?symbol=${r.sym}&period=5m&limit=1${e}`)]));
       const tp=sh(a?.[0]?.longShortRatio),ga=sh(b?.[0]?.longShortRatio);if(tp!=null&&ga!=null){X.dv=tp-ga;X.ga=ga}}catch(e){}
-    try{const y=await fjson(`https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=${r.sym}&period=1h&limit=1`),g=+y?.result?.list?.[0]?.buyRatio;if(g>0)X.gb=g}catch(e){}
-    if(BT){const m='KRW-'+r.base,kp=KP.get(m);if(!BT.has(m))X.bt=0;else if(kp>0&&ut>0){const pm=kp/ut*symScale(r.sym)/r.M.p-1;if(Math.abs(pm)<=.15){X.bt=1;X.pr=pm}}}
+    try{const y=await fjson(`https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=${r.sym}&period=1h&limit=1${at?`&startTime=${at-3*36e5}&endTime=${at}`:''}`),g=+y?.result?.list?.[0]?.buyRatio;if(g>0)X.gb=g}catch(e){}
+    if(BT){const m='KRW-'+r.base;let kp=KP.get(m),ut=KP.get('KRW-USDT');if(!BT.has(m))X.bt=0;else if(at)try{[kp,ut]=await Promise.all([btAt(m,at),btAt('KRW-USDT',at)])}catch(e){}
+      if(BT.has(m)&&kp>0&&ut>0){const pm=kp/ut*symScale(r.sym)/r.M.p-1;if(Math.abs(pm)<=.15){X.bt=1;X.pr=pm}}}
     r.X=X}}))}
 /* 새 데이터 조건: 연구에서 앞·뒤 두 기간 같은 방향이었던 것만. ref = [거래 수, 승률 %, 거래당 %, 앞, 뒤] (비용 0.15%·실제 펀딩 포함, 과거 통계).
    avoid = 피할 쪽(그 거래가 두 기간 모두 손실). 조건은 2026-12-07 고정: 실전 기록이 쌓이는 동안 바꾸지 않음 */
@@ -447,9 +495,9 @@ const XRULE={
 const xRules=r=>r&&r.X&&SETUP[r.M.k]?.fam==='H'?Object.keys(XRULE).filter(k=>{try{return XRULE[k].fit(r)}catch(e){return false}}):[];
 /* 새 데이터 조건 기록: {b,s,r 조건,t,p,dv,gb,pr,r24}. 같은 코인·같은 조건은 72시간에 한 번. 결과(v)는 후보 화면이 98시간 뒤 1시간 봉으로 채움 */
 const xLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-xlog')||'[]')||[]}catch(e){return[]}};
-function xRecord(R){const now=Date.now();let L=xLog(),ch=false;for(const r of R)for(const k of xRules(r)){if(L.some(x=>x.b===r.base&&x.r===k&&now-x.t<72*3600e3))continue;
-    L.unshift({b:r.base,s:r.sym,r:k,t:now,p:r.M.p,dv:r.X.dv,gb:r.X.gb,pr:r.X.pr,r24:r.M.r24});ch=true}
-  if(ch)try{localStorage.setItem('od-cand-xlog',JSON.stringify(L.slice(0,600)))}catch(e){}}
+function xRecord(R){let L=xLog(),ch=false;for(const r of R)for(const k of xRules(r)){const t=r.at||Date.now();if(L.some(x=>x.b===r.base&&x.r===k&&Math.abs(t-x.t)<72*3600e3))continue;
+    L.push({b:r.base,s:r.sym,r:k,t,p:r.M.p,dv:r.X.dv,gb:r.X.gb,pr:r.X.pr,r24:r.M.r24,f:r.at?1:undefined});ch=true}
+  if(ch)try{localStorage.setItem('od-cand-xlog',JSON.stringify(L.sort((a,b)=>b.t-a.t).slice(0,1500)))}catch(e){}}
 /* 유통량(CoinGecko 시총 상위 1500). 하루 한 번만 받아 이 기기에 저장. cachedOnly면 저장본만 */
 async function circMap(cachedOnly){let c=null;try{c=JSON.parse(localStorage.getItem('od-circ')||'null')}catch(e){}
   if(c&&Date.now()-c.t<24*36e5)return c.m;if(cachedOnly)return c?c.m:null;
@@ -1188,5 +1236,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,SETUP,circMap,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

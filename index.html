@@ -49,11 +49,12 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .tg{font-size:12px;border:1px solid var(--line);padding:0 6px;color:var(--mute);margin-left:6px;border-radius:4px}.tg.up{color:var(--up);border-color:var(--up)}.tg.dn{color:var(--dn);border-color:var(--dn)}
 .go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.go a{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.go a small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .sm{font-size:12px;color:var(--mute)}
-.now{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:16px}
+.now{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:16px}
 .now a{display:block;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;color:var(--ink);text-decoration:none;min-height:64px}
 .now a:hover{border-color:var(--ink)}.now i{font-style:normal;font-size:12px;color:var(--mute);display:block}.now b{font-weight:600;display:block;margin-top:3px;font-size:15px}.now small{font-size:12px;color:var(--mute)}
 .now .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
 @media(max-width:820px){.tiles{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.now{grid-template-columns:1fr 1fr;gap:8px}.now a{padding:9px 10px}.now a:last-child:nth-child(odd){grid-column:1/-1}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 <link rel="stylesheet" href="./theme.css?v=35">
@@ -63,7 +64,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 <header class="band" style="padding-bottom:4px">
   <h1>오늘</h1>
   <p class="sub lead">연구해 둔 조합에 지금 걸린 코인과, 관심 코인의 자동 판독을 한 화면에 모았어요. 지금 장세에서 성적이 약한 조합은 회색이에요.</p>
-  <!-- 지금 떠 있는 것: 다른 화면이 이 기기에 남긴 값만 읽어서 요청 없이 그려요 -->
+  <!-- 지금 떠 있는 것: 이 기기에 남은 값만 읽어서 요청 없이 그려요. 거래소 갭만 홈이 10분마다 직접 봐요 -->
   <div class="now" id="now" aria-label="지금 떠 있는 것"></div>
   <!-- 최근 업데이트 4개: common.js homeUpd()가 changes.json에서 채움 -->
   <div class="od-upd" id="od-upd"></div>
@@ -88,7 +89,8 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="sect"><h2>화면 설정</h2></div>
   <div class="od-set"><span>상승·하락 색</span><span class="seg" id="ud"><button type="button" data-v="">상승 초록 · 하락 빨강</button><button type="button" data-v="kr">상승 빨강 · 하락 파랑</button></span><span>차트 봉 색은 차트 설정에서 따로 바꿔요.</span></div>
 </section>
-<script src="./common.js?v=60"></script>
+<script src="./common.js?v=61"></script>
+<script src="./xgap.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -126,8 +128,8 @@ function card(b){const R=RD.get(b),el=document.getElementById('rc-'+b);if(!R||!e
 document.getElementById('ud').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){document.documentElement.dataset.ud=b.dataset.v;localStorage.setItem('od-ud',b.dataset.v)}else{delete document.documentElement.dataset.ud;localStorage.removeItem('od-ud')}paint()}}
 function todo(){try{const L=OD.candLog(),w=L.filter(x=>x.o3==null).length,d=L.length-w;const g=OD.regimeLast();
   $('#todo').innerHTML=(g?`BTC 최근 30일 <b>${OD.REGNM[g.g]}</b> (${(g.r>=0?'+':'−')+Math.abs(g.r*100).toFixed(0)}%) · `:'')+`<a href="./cand.html">실전 기록</a> 결과 나온 것 <b>${d}</b>건 · 기다리는 중 <b>${w}</b>건`}catch(e){}}
-/* 지금 떠 있는 것: 폰 알림 상태, 과매도 반등 신호, 감시 중인 체인 갭, 관심 코인 언락 */
-function nowRow(){const el=$('#now');if(!el)return;const G=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},now=Date.now(),ago=t=>{const m=Math.round((now-t)/60e3);return m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
+/* 지금 떠 있는 것: 폰 알림 상태, 과매도 반등 신호, 감시 중인 체인 갭, 거래소끼리 크게 벌어진 코인, 관심 코인 언락 */
+function nowRow(){const el=$('#now');if(!el)return;const G=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},now=Date.now(),ago=t=>{const m=Math.round((now-t)/60e3);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
   const C=[];const [pc,pt,ps]=OD.phState();C.push(`<a href="./alert.html" title="${esc(pt)}"><i>폰 알림</i><b><span class="dot" style="background:${pc}"></span>${esc(ps)}</b><small>사이트를 꺼도 오는 알림</small></a>`);
   const L=(G('od-os-log')||[]).filter(x=>now-(x.ct||x.t)<864e5),ap=L.filter(x=>x.k==='fa'&&x.p).length,at=+G('od-os-h4')?.at||0,ok=now-at<12*36e5;
   /* 열어 봐야 확인되는 화면이라, 마지막 확인이 12시간을 넘었으면 '없음'이라고 하지 않아요 */
@@ -135,6 +137,10 @@ function nowRow(){const el=$('#now');if(!el)return;const G=k=>{try{return JSON.p
   /* 체인 갭은 감시 목록을 한 번도 안 바꿨으면 저장된 목록이 없고 EVAA를 봐요 (gap.html의 기본값) */
   const GL=G('od-gap'),I=(Array.isArray(GL)&&GL.length?GL:[{id:'EVAA:56:85918',sym:'EVAA'}]).slice(0,3);const gs=I.map(it=>{const H=G('od-gap-h:'+it.id)||[],x=H[H.length-1];if(!x)return null;const R=x.R!=null?(+x.R).toFixed(3)+'×':'–',nt=x.net!=null?` · 브릿지 뒤 ${(x.net>0?'+':'')+(+x.net).toFixed(1)}%`:'';return `${esc(it.sym||it.id)} ${R}${nt}${now-x.t>2*36e5?` (${ago(x.t)})`:''}`}).filter(Boolean);
   C.push(`<a href="./gap.html"><i>체인 갭</i><b>${gs.length?gs[0]:'아직 기록 없음'}</b><small>${gs.length>1?gs.slice(1).join(' · '):gs.length?'열어 둔 동안 기록돼요':'체인 갭을 열면 이 기기에 기록돼요'}</small></a>`);
+  /* 거래소 갭: 10% 넘게 벌어진 같은 코인. 2주 안에 벌어진 것을 앞세우고, 오래 막혀 있는 것은 이름만 */
+  const GX=OD.XGAP,xr=GX.last(),gx=x=>`${esc(x.s)} ${x.g>=50?(1+x.g/100).toFixed(1)+'배':'+'+Math.round(x.g)+'%'}`,xp=v=>'$'+(v>=1?v.toFixed(2):+v.toPrecision(3)),nm=L=>L.slice(0,3).map(gx).join(', ')+(L.length>3?` 등 ${L.length}개`:'');
+  {const N=xr?xr.L.filter(x=>GX.nth(x.l)<=GX.NEW):[],O=xr?xr.L.filter(x=>!N.includes(x)):[],z=N[0];
+    C.push(`<a href="./gapfind.html#cex" title="두 거래소 모두 하루 거래대금이 5만 달러를 넘고 가격이 10% 넘게 벌어진 같은 코인이에요. 입금이나 출금이 막혀서 벌어진 경우가 많아요${O.length?'. 2주 넘게 벌어진 것: '+nm(O):''}"><i>거래소 갭${z?' · '+GX.nthTxt(z.l):''}</i><b>${z?gx(z):xr?'새로 벌어진 것 없음':XBAD?'확인 못 함':'보는 중…'}</b><small>${z?`${GX.XN[z.c]} ${xp(z.pc)}, ${GX.XN[z.x]} ${xp(z.px)}${N.length>1?' · '+nm(N.slice(1)):''}`:O.length?`2주 넘은 것: ${nm(O)}`:xr?'10% 넘게 벌어진 코인이 없어요':XBAD?'거래소 시세를 받지 못했어요. 5분 뒤 다시 봐요':'같은 코인의 거래소별 가격을 비교해요'}${xr?` · ${ago(xr.t)}`:''}</small></a>`)}
   /* 판독으로 가격을 아는 코인은 가격도 맞춰 봐요: 심볼만 같은 다른 코인의 언락을 거르려고 (목록 가격과 1.6배 넘게 다르면 버림) */
   const PX=b=>{const r=RD.get(b);return r&&r.M?r.M.p/OD.symScale(r.sym):0},far=(b,x)=>{const p=PX(b);return p>0&&x>0&&(p/x>1.6||x/p>1.6)};
   const U=OD.unlockGet(),FV=OD.favs()||[];if(U){const F=new Set(FV),fu=U.e.filter(e=>F.has(e[0])&&e[1]>now&&e[1]<now+7*864e5&&!far(e[0],e[4]));const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()}`};
@@ -143,7 +149,13 @@ function nowRow(){const el=$('#now');if(!el)return;const G=k=>{try{return JSON.p
     C.push(`<a href="./unlock.html"><i>관심 코인 언락 · ${u?'다음 큰 것':'7일 안'}</i><b>${fu.length?fu.slice(0,2).map(e=>`${esc(e[0])} ${d(e[1])}`).join(' · '):u?`${esc(big[0])} ${d(u.t)} · ${OD.uPct(u.p)}%`:'없음'}</b><small>${fu.length?fu.slice(0,3).map(e=>`${esc(e[0])} ${OD.uUsd(e[2])}${e[3]!=null?` (유통량 ${e[3]}%)`:''}`).join(' · '):u?`${OD.uIn(u)} 유통량의 ${OD.uPct(u.p)}%, 약 ${OD.uUsd(u.v)}`:ago(U.t)+' 받은 언락 목록 기준'}</small></a>`)}
   else C.push(`<a href="./unlock.html"><i>관심 코인 언락</i><b>아직 모름</b><small>언락 페이지를 한 번 열면 여기 떠요</small></a>`);
   el.innerHTML=C.join('')}
-nowRow();addEventListener('od-wh',nowRow);setInterval(()=>{if(!document.hidden)nowRow()},60e3);addEventListener('storage',e=>{if(/^od-(wh|worker|os-log|os-h4|gap|unlock-sum)/.test(e.key||''))nowRow()});
+/* 거래소 갭은 첫 화면을 그린 뒤 10분마다 조용히 봐요. 폰과 데이터 절약 모드는 30분마다 */
+const PHONE=matchMedia('(hover:none)').matches||!!(navigator.connection&&navigator.connection.saveData);let XBAD=false;
+const gaps=()=>{if(!document.hidden)OD.XGAP.scan((PHONE?30:10)*6e4,PHONE).then(r=>{XBAD=!r||!r.t;nowRow()}).catch(()=>{XBAD=true;nowRow()})};
+setTimeout(()=>{gaps();setInterval(gaps,60e3)},4000);addEventListener('od-xgap',nowRow);
+/* 사이트를 안 연 동안 뜬 후보를 기록에 채워요. PC에서만, 다른 요청이 끝난 뒤 조용히 (오늘의 후보 화면에서도 같은 일을 해요) */
+if(!PHONE)setTimeout(()=>{if(!document.hidden)OD.candFill().then(r=>{if(r)todo()}).catch(()=>{})},45e3);
+nowRow();addEventListener('od-wh',nowRow);setInterval(()=>{if(!document.hidden)nowRow()},60e3);addEventListener('storage',e=>{if(/^od-(wh|worker|os-log|os-h4|gap|xgap$|unlock-sum)/.test(e.key||''))nowRow()});
 /* 언락 목록이 뒤늦게 오면 표시만 다시 붙여요 */
 addEventListener('od-unlock',()=>{nowRow();if(LC)drawCand(...LC);for(const b of RD.keys())card(b)});OD.unlockRefresh();
 const fresh=up=>{if(document.hidden)return;cand(up).then(todo);reads(up)};

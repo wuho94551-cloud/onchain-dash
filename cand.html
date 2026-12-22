@@ -43,8 +43,12 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .tg{font-size:12px;border:1px solid var(--line);padding:0 6px;color:var(--mute);margin-left:6px}.tg.up{color:var(--up);border-color:var(--up)}.tg.dn{color:var(--dn);border-color:var(--dn)}
 .sm{font-size:12px;color:var(--mute)}.prog{height:3px}
 .logs td.ok{color:var(--up)}.logs td.no{color:var(--dn)}
+/* 판정은 두 줄로 접어서 PC에서 표가 잘리지 않게 */
+#live td:last-child,#xlive td:last-child{white-space:normal;min-width:104px}.nw{white-space:nowrap}
 /* 표시가 여러 개면 두세 줄로 접어서 표가 옆으로 넘치지 않게 (폰은 theme.css) */
-@media(min-width:701px){.grp .tgs{display:inline-flex;flex-wrap:wrap;gap:3px 0;max-width:200px;vertical-align:middle}.grp .tgs .tg{white-space:nowrap}}
+@media(min-width:701px){.grp .tgs{display:inline-flex;flex-wrap:wrap;gap:3px 0;max-width:200px;vertical-align:middle}.grp .tgs .tg{white-space:nowrap}
+/* 바로 가기 네 개는 자리가 모자라면 두 줄로 */
+.grp .tbl td:last-child{white-space:normal;min-width:100px}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 <link rel="stylesheet" href="./theme.css?v=35">
@@ -60,7 +64,8 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="prog"><i id="bar"></i></div>
   <div id="out"></div>
   <h2 style="margin-top:34px;font-size:20px">기록과 결과</h2>
-  <p class="sub">이 화면에 후보로 뜬 코인은 이 기기에 자동으로 적어 두고, 1일·3일 뒤 가격을 자동으로 채워요. 같은 코인·같은 방향은 3일에 한 번만 적어요. 이 페이지가 열려 있을 때 뜬 것만 적히니, 과거 전체 성적은 연구 페이지를 보세요.</p>
+  <p class="sub">후보로 뜬 코인은 이 기기에 자동으로 적어 두고, 1일·3일 뒤 가격을 자동으로 채워요. 같은 코인·같은 방향은 3일에 한 번만 적어요. 사이트를 안 연 동안 뜬 것은 다음에 열 때 바이낸스 지난 봉에서 찾아 넣어요 (최근 30일까지, 표에 '채움' 표시).</p>
+  <p class="sub" id="cov" style="margin-top:6px" role="status"></p>
   <h3 style="margin:18px 0 4px;font-size:16px">연구 대 실전</h3>
   <p class="sub" style="margin:0 0 6px">연구(과거 1년)에서 나온 비율과, 실제로 신호가 뜬 뒤 3일이 지난 기록의 비율이에요. 실전이 30건, 서로 다른 날로 10일이 모이기 전에는 판단하지 않아요. 같은 날 시장이 통째로 움직이면 여러 건이 한꺼번에 맞거나 틀리기 때문이에요. 'BTC 대비'는 코인 수익률에서 같은 기간 BTC 수익률을 뺀 값이에요. 기록이 쌓이는 동안에는 조건을 바꾸지 않아요 (2026-12-03 고정).</p>
   <div class="tbl"><table class="logs"><thead><tr><th class="l">조합</th><th class="l">맞음의 뜻</th><th>연구</th><th>실전</th><th>실전 맞은 비율</th><th>실전 평균</th><th title="코인 수익률에서 같은 기간 BTC 수익률을 뺀 값으로 다시 본 맞은 비율">BTC 대비 맞음</th><th title="코인 3일 수익률 − 같은 기간 BTC 수익률의 평균">BTC 대비 평균</th><th title="신호가 뜬 날짜가 서로 다른 날 수. 같은 날 한꺼번에 뜬 신호는 사실상 한 번의 사건">서로 다른 날</th><th class="l">판정</th></tr></thead><tbody id="live"></tbody></table></div>
@@ -68,7 +73,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="tbl"><table class="logs"><thead><tr><th class="l">뜬 시각</th><th class="l">코인</th><th class="l">조합</th><th>그때 가격</th><th>1일 뒤</th><th>3일 뒤</th><th title="3일 수익률 − 같은 기간 BTC 수익률">BTC 대비</th><th>3일 안 최고</th><th>3일 안 최저</th><th class="l">맞았나</th></tr></thead><tbody id="log"><tr><td colspan="10" class="l">아직 기록이 없어요.</td></tr></tbody></table></div>
   <p class="sub"><button type="button" class="ghost" id="clr" style="min-height:32px;font-size:13px">기록 지우기</button></p>
   <h3 style="margin:22px 0 4px;font-size:16px">새 데이터 조건 실전 기록 <span class="sm">2026-12-07부터</span></h3>
-  <p class="sub" style="margin:0 0 6px">과열 코인이 롱숏 · 빗썸 조건에 맞으면 이 기기에 적어 두고, 98시간 뒤 1시간 봉으로 그 거래를 연구와 같은 규칙으로 따져 봐요 (비용 0.15% 빼고, 펀딩비는 빼지 않음). 같은 코인·같은 조건은 3일에 한 번만 적어요. 연구는 조건이 처음 선 봉 기준이고 여기는 이 화면이 처음 본 때라 조금 늦을 수 있어요. 30건, 서로 다른 날로 10일이 모이기 전에는 판단하지 않아요.</p>
+  <p class="sub" style="margin:0 0 6px">과열 코인이 롱숏 · 빗썸 조건에 맞으면 이 기기에 적어 두고, 98시간 뒤 1시간 봉으로 그 거래를 연구와 같은 규칙으로 따져 봐요 (비용 0.15% 빼고, 펀딩비는 빼지 않음). 같은 코인·같은 조건은 3일에 한 번만 적어요. 연구는 조건이 처음 선 봉 기준이고 여기는 이 화면이 처음 본 때라 조금 늦을 수 있어요. 사이트를 안 연 동안의 것은 과열이 처음 뜬 봉에서 그때 값으로 따져 넣어요. 30건, 서로 다른 날로 10일이 모이기 전에는 판단하지 않아요.</p>
   <div class="tbl"><table class="logs"><thead><tr><th class="l">조건</th><th class="l">거래</th><th>연구 거래당</th><th>실전</th><th>실전 승률</th><th>실전 거래당</th><th>서로 다른 날</th><th class="l">판정</th></tr></thead><tbody id="xlive"></tbody></table></div>
   <div class="tbl"><table class="logs"><thead><tr><th class="l">뜬 시각</th><th class="l">코인</th><th class="l">조건</th><th>그때 가격</th><th class="l">그때 값</th><th>결과</th></tr></thead><tbody id="xlog"><tr><td colspan="6" class="l">아직 기록이 없어요.</td></tr></tbody></table></div>
   <details><summary>읽는 법과 한계</summary><ul>
@@ -79,7 +84,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=60"></script>
+<script src="./common.js?v=61"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -88,6 +93,8 @@ const pc=(v,d=1)=>v==null||!isFinite(v)?'–':(v>=0?'+':'−')+Math.abs(v*100).t
 const usd=v=>{const a=Math.abs(v);return'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':(a/1e3).toFixed(0)+'K')};
 const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
 let busy=false,LOG=OD.candLog();
+/* 뜬 시각. 나중에 채운 기록(f)은 봉이 닫힌 때라 1초를 더해 정각으로 */
+const tm=x=>new Date(x.t+(x.f?1:0)).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(x.f?' <span class="tg" title="사이트를 안 연 동안 뜬 것이라 지난 1시간 봉에서 나중에 찾아 넣었어요">채움</span>':'');
 /* 결과 채우기: 뜬 뒤 24시간·72시간 지난 것만 바이낸스 1시간 봉으로 */
 async function fill(){const now=Date.now(),need=LOG.filter(x=>(x.o1==null&&now-x.t>25*H)||(x.o3==null&&now-x.t>73*H)).slice(0,40);
   await pool(need,4,async x=>{try{const K=await OD.fjson(`${F}/fapi/v1/klines?symbol=${x.s}&interval=1h&startTime=${Math.floor(x.t/H)*H}&limit=74`);if(!Array.isArray(K)||!K.length)return;
@@ -97,7 +104,7 @@ async function fill(){const now=Date.now(),need=LOG.filter(x=>(x.o1==null&&now-x
   if(nb.length){try{const t0=Math.floor(Math.min(...nb.map(x=>x.t))/H)*H,K=await OD.fjson(`${F}/fapi/v1/klines?symbol=BTCUSDT&interval=1h&startTime=${t0}&limit=1000`),M=new Map(K.map(k=>[+k[0],k]));
       for(const x of nb){const i0=Math.floor(x.t/H)*H,k0=M.get(i0);if(!k0)continue;const b0=+k0[1]+(+k0[4]-+k0[1])*((x.t-i0)/H),at=h=>{const k=M.get(i0+h*H);return k?+k[4]/b0-1:null};
         if(x.o1!=null&&x.b1==null){const v=at(24);if(v!=null){x.b1=v;chg=true}}if(x.o3!=null&&x.b3==null){const v=at(72);if(v!=null){x.b3=v;chg=true}}}}catch(e){}}
-  if(chg)LS.set('od-cand-log',LOG)}
+  if(chg)LOG=OD.candPatch('od-cand-log',LOG,['o1','o3','mx','mn','b1','b3'],x=>x.s+x.k+x.t)}
 /* 새 데이터 조건 결과: 신호 뒤 98시간이 지나면 1시간 봉 100개로 연구와 같은 규칙의 거래를 계산 (study 연구 코드의 go와 같은 방식, 같은 봉에서 손절·익절 둘 다 닿으면 손절) */
 let XL=OD.xLog();
 function xsim(K,p,tr){const op=K.map(k=>+k[1]),hi=K.map(k=>+k[2]),lo=K.map(k=>+k[3]),cl=K.map(k=>+k[4]);
@@ -106,15 +113,15 @@ function xsim(K,p,tr){const op=K.map(k=>+k[1]),hi=K.map(k=>+k[2]),lo=K.map(k=>+k
     return d*(cl[j+hold]/e-1)};
   if(tr==='Sn')return go(0,p,-1,.15,0,48);if(tr==='Ln')return go(0,p,1,.1,.2,72);
   let hm=p,j=-1;for(let m=1;m<=48&&m<K.length;m++){if(hi[m]>hm)hm=hi[m];if(cl[m]<=hm*.9){j=m;break}}if(j<0)return K.length>48?null:undefined;return go(j,cl[j],-1,.15,0,48)}
-async function xfill(){const now=Date.now(),need=XL.filter(x=>x.v===undefined&&now-x.t>98*H).slice(0,30);if(!need.length)return;
+async function xfill(){const now=Date.now(),need=XL.filter(x=>x.v===undefined&&now-x.t>98*H).slice(0,60);if(!need.length)return;
   await pool(need,3,async x=>{try{const K=await OD.fjson(`${F}/fapi/v1/klines?symbol=${x.s}&interval=1h&startTime=${Math.floor(x.t/H)*H}&limit=100`);if(!Array.isArray(K))return;
       const R=OD.XRULE[x.r];if(!R)return;const v=xsim(K,x.p,R.tr);if(v===undefined){if(now-x.t>10*24*H)x.v=null;return}x.v=v==null?null:v-.0015}catch(e){}});
-  LS.set('od-cand-xlog',XL)}
+  XL=OD.candPatch('od-cand-xlog',XL,['v'],x=>x.s+x.r+x.t)}
 function xdraw(){const p2=v=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(2)+'%';
   $('#xlive').innerHTML=Object.entries(OD.XRULE).map(([k,R])=>{const L=XL.filter(x=>x.r===k&&x.v!=null),wait=XL.filter(x=>x.r===k&&x.v===undefined).length,dy=days(L),av=L.length?L.reduce((a,x)=>a+x.v,0)/L.length:null,ok=L.length?L.filter(x=>x.v>0).length/L.length:null,f=R.ref;
-    const vd=L.length<30||dy<10?`<span class="sm">아직 모자람 (${L.length}/30건, ${dy}/10일)</span>`:R.avoid?(av<0?'<span class="ok">연구처럼 손실 (피할 쪽 맞음)</span>':'<span class="no">연구와 다름</span>'):av>0?'<span class="ok">연구와 같은 방향</span>':'<span class="no">연구보다 나쁨</span>';
+    const vd=L.length<30||dy<10?`<span class="sm">아직 모자람 <span class="nw">(${L.length}/30건, ${dy}/10일)</span></span>`:R.avoid?(av<0?'<span class="ok">연구처럼 손실 (피할 쪽 맞음)</span>':'<span class="no">연구와 다름</span>'):av>0?'<span class="ok">연구와 같은 방향</span>':'<span class="no">연구보다 나쁨</span>';
     return`<tr><td class="l" title="${esc(R.d)}">${esc(R.n)}${R.avoid?' <span class="sm">피할 쪽</span>':''}</td><td class="l sm" title="${esc(OD.XTRD[R.tr])}">${esc(OD.XTR[R.tr])}</td><td>${f[2]>0?'+':''}${f[2]}% <span class="sm">${f[0]}건 · 앞 ${f[3]} / 뒤 ${f[4]}</span></td><td>${L.length}건${wait?` <span class="sm">(+대기 ${wait})</span>`:''}</td><td>${ok==null?'–':Math.round(ok*100)+'%'}</td><td class="${cls(av)}">${av==null?'–':p2(av)}</td><td>${L.length?dy+'일':'–'}</td><td class="l">${vd}</td></tr>`}).join('');
-  $('#xlog').innerHTML=XL.length?XL.slice(0,100).map(x=>{const R=OD.XRULE[x.r];return`<tr><td class="l">${new Date(x.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(R?R.n:x.r)} <span class="sm">${R?esc(OD.XTR[R.tr]):''}</span></td><td>${(+x.p).toPrecision(5)}</td><td class="l sm">${[x.dv!=null?'큰손 '+(x.dv>=0?'+':'−')+Math.abs(x.dv*100).toFixed(0)+'%p':'',x.gb!=null?'바이비트 롱 '+Math.round(x.gb*100)+'%':'',x.pr!=null?'빗썸 '+pc(x.pr):''].filter(Boolean).join(' · ')||'–'}</td><td class="${x.v==null?'':cls(x.v)}">${x.v===undefined?'<span class="sm">기다리는 중</span>':x.v===null?'<span class="sm">진입 안 됨</span>':p2(x.v)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">아직 기록이 없어요.</td></tr>'}
+  $('#xlog').innerHTML=XL.length?XL.slice(0,100).map(x=>{const R=OD.XRULE[x.r];return`<tr><td class="l">${tm(x)}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(R?R.n:x.r)} <span class="sm">${R?esc(OD.XTR[R.tr]):''}</span></td><td>${(+x.p).toPrecision(5)}</td><td class="l sm">${[x.dv!=null?'큰손 '+(x.dv>=0?'+':'−')+Math.abs(x.dv*100).toFixed(0)+'%p':'',x.gb!=null?'바이비트 롱 '+Math.round(x.gb*100)+'%':'',x.pr!=null?'빗썸 '+pc(x.pr):''].filter(Boolean).join(' · ')||'–'}</td><td class="${x.v==null?'':cls(x.v)}">${x.v===undefined?'<span class="sm">기다리는 중</span>':x.v===null?'<span class="sm">진입 안 됨</span>':p2(x.v)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">아직 기록이 없어요.</td></tr>'}
 const dayK=t=>new Date(t+9*H).toISOString().slice(0,10),days=L=>new Set(L.map(e=>dayK(e.t))).size;
 /* 연구 대 실전: 연구에서 나온 비율과, 실제로 뜬 뒤 3일이 지난 기록의 비율을 나란히. 30건 전에는 판단 보류 */
 function drawLive(){const ss=OD.studyNow(),p1=v=>v==null?'–':(v>=0?'+':'−')+Math.abs(v*100).toFixed(1)+'%';
@@ -124,13 +131,13 @@ function drawLive(){const ss=OD.studyNow(),p1=v=>v==null?'–':(v>=0?'+':'−')+
   for(const [ld,nm,res] of [['spot','과열 중 현물 주도','3일 뒤 내림',-1],['fut','과열 중 선물 주도','3일 뒤 내림',-1],['futNeg','과열 중 선물 순매도','3일 뒤 내림',-1]]){const L=LOG.filter(e=>e.ld===ld&&e.o3!=null);rows.push(['└ '+nm,res,null,L.length,L.length?L.filter(e=>e.o3<0).length/L.length:null,L.length?L.reduce((a,e)=>a+e.o3,0)/L.length:null,LOG.filter(e=>e.ld===ld&&e.o3==null).length,rel(L.filter(e=>e.b3!=null).map(e=>e.o3-e.b3),-1),days(L),-1])}
   {/* 선물 주도 + 하루 버팀 → 그 뒤 2일 롱 (연구: 160건 승률 43% +1.85%, 손절 10%·익절 20%. 여기는 손절·익절 없이 2일 뒤 종가로만 봄) */
     const E=LOG.filter(e=>e.ld==='fut'&&e.o1!=null&&e.o1>=0&&e.o3!=null),L=E.map(e=>(1+e.o3)/(1+e.o1)-1);rows.push(['선물 주도 + 하루 버팀 → 롱','그 뒤 2일 오름',[160,.43],L.length,L.length?L.filter(v=>v>0).length/L.length:null,L.length?L.reduce((a,v)=>a+v,0)/L.length:null,LOG.filter(e=>e.ld==='fut'&&e.o3==null).length,rel(E.filter(e=>e.b1!=null&&e.b3!=null).map(e=>(1+e.o3)/(1+e.o1)-(1+e.b3)/(1+e.b1)),1),days(E),1])}
-  $('#live').innerHTML=rows.map(([n,what,st,ln,lok,lav,wait,rl,dy,d])=>{const verdict=ln<30||dy<10?`<span class="sm">아직 모자람 (${ln}/30건, ${dy}/10일)</span>`:st==null?'<span class="sm">연구 기준 없음</span>':lok<st[1]-.08?'<span class="no">연구보다 나쁨</span>':lok<.5&&d*lav<0?`<span class="no">절반도 못 맞힘 (연구 ${Math.round(st[1]*100)}%)</span>`:rl&&rl[0]<.5?`<span class="sm">${lok<.5?'':'맞았지만 '}BTC를 따라간 결과일 수 있음</span>`:'<span class="ok">연구와 비슷하거나 나음</span>';
+  $('#live').innerHTML=rows.map(([n,what,st,ln,lok,lav,wait,rl,dy,d])=>{const verdict=ln<30||dy<10?`<span class="sm">아직 모자람 <span class="nw">(${ln}/30건, ${dy}/10일)</span></span>`:st==null?'<span class="sm">연구 기준 없음</span>':lok<st[1]-.08?'<span class="no">연구보다 나쁨</span>':lok<.5&&d*lav<0?`<span class="no">절반도 못 맞힘 (연구 ${Math.round(st[1]*100)}%)</span>`:rl&&rl[0]<.5?`<span class="sm">${lok<.5?'':'맞았지만 '}BTC를 따라간 결과일 수 있음</span>`:'<span class="ok">연구와 비슷하거나 나음</span>';
     return`<tr><td class="l">${esc(n)}</td><td class="l sm">${what}</td><td>${st?st[0].toLocaleString()+'건 · '+Math.round(st[1]*100)+'%':'–'}</td><td>${ln}건${wait?` <span class="sm">(+대기 ${wait})</span>`:''}</td><td>${lok==null?'–':Math.round(lok*100)+'%'}</td><td class="${cls(lav)}">${p1(lav)}</td><td>${rl?Math.round(rl[0]*100)+'%':'–'}</td><td class="${rl?cls(rl[1]):''}">${rl?p1(rl[1]):'–'}</td><td>${ln?dy+'일':'–'}</td><td class="l">${verdict}</td></tr>`}).join('')}
 function drawLog(){const hit=x=>x.o3==null?null:OD.SETUP[x.k].fam==='L'?x.o3>0:x.o3<0;
-  $('#log').innerHTML=LOG.length?LOG.slice(0,150).map(x=>{const h=hit(x),S=OD.SETUP[x.k];return`<tr><td class="l">${new Date(x.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(S?S.n:x.k)}${x.ld?OD.leadTag(x.ld):''}${x.ld==='fut'&&x.o1!=null?(x.o1>=0?'<span class="tg up" title="선물 주도 급등이 하루 뒤에도 신호가 위: 과거 롱 조건 (160건 +1.85%)">하루 버팀</span>':'<span class="tg" title="하루 뒤 신호가 아래로 내려옴: 롱 조건 아님">못 버팀</span>'):''}</td><td>${(+x.p).toPrecision(5)}</td><td class="${cls(x.o1)}">${pc(x.o1)}</td><td class="${cls(x.o3)}">${pc(x.o3)}</td><td class="${x.b3==null||x.o3==null?'':cls(x.o3-x.b3)}">${x.b3==null||x.o3==null?'–':pc(x.o3-x.b3)}</td><td class="up">${pc(x.mx)}</td><td class="dn">${pc(x.mn)}</td><td class="l ${h==null?'':h?'ok':'no'}">${h==null?'<span class="sm">기다리는 중</span>':h?'맞음':'틀림'}</td></tr>`}).join(''):'<tr><td colspan="10" class="l">아직 기록이 없어요.</td></tr>';
+  $('#log').innerHTML=LOG.length?LOG.slice(0,150).map(x=>{const h=hit(x),S=OD.SETUP[x.k];return`<tr><td class="l">${tm(x)}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(S?S.n:x.k)}${x.ld?OD.leadTag(x.ld):''}${x.ld==='fut'&&x.o1!=null?(x.o1>=0?'<span class="tg up" title="선물 주도 급등이 하루 뒤에도 신호가 위: 과거 롱 조건 (160건 +1.85%)">하루 버팀</span>':'<span class="tg" title="하루 뒤 신호가 아래로 내려옴: 롱 조건 아님">못 버팀</span>'):''}</td><td>${(+x.p).toPrecision(5)}</td><td class="${cls(x.o1)}">${pc(x.o1)}</td><td class="${cls(x.o3)}">${pc(x.o3)}</td><td class="${x.b3==null||x.o3==null?'':cls(x.o3-x.b3)}">${x.b3==null||x.o3==null?'–':pc(x.o3-x.b3)}</td><td class="up">${pc(x.mx)}</td><td class="dn">${pc(x.mn)}</td><td class="l ${h==null?'':h?'ok':'no'}">${h==null?'<span class="sm">기다리는 중</span>':h?'맞음':'틀림'}</td></tr>`}).join(''):'<tr><td colspan="10" class="l">아직 기록이 없어요.</td></tr>';
   const by={};for(const x of LOG){const f=OD.SETUP[x.k]?.fam;if(!f||x.o3==null)continue;(by[f]=by[f]||[]).push(x)}
   const one=(f,nm)=>{const a=by[f]||[];if(!a.length)return`<span>${nm} 결과 나온 것 <b>0</b>건</span>`;const ok=a.filter(x=>f==='L'?x.o3>0:x.o3<0).length,av=a.reduce((s,x)=>s+x.o3,0)/a.length,B=a.filter(x=>x.b3!=null),bv=B.length?B.reduce((s,x)=>s+x.o3-x.b3,0)/B.length:null;return`<span>${nm} <b>${a.length}</b>건 (${days(a)}일) · 맞음 <b>${Math.round(ok/a.length*100)}%</b> · 3일 뒤 평균 <b>${pc(av)}</b>${bv==null?'':` · BTC 대비 <b>${pc(bv)}</b>`}</span>`};
-  $('#sum').innerHTML=one('L','반등 후보')+one('H','과열 주의')+`<span>기다리는 중 <b>${LOG.filter(x=>x.o3==null).length}</b>건</span>`}
+  $('#sum').innerHTML=one('L','반등 후보')+one('H','과열 주의')+`<span>기다리는 중 <b>${LOG.filter(x=>x.o3==null).length}</b>건</span>`+(LOG.length>150?'<span class="mu">아래 표에는 최근 150건만 보여요</span>':'')}
 const ev=(S,k,z)=>`<details class="evd"><summary><span>${esc(z.txt)}</span><i>조건과 성적 자세히</i></summary><p class="ev"><b>조건</b> ${esc(S.d)} · <b>과거 성적</b> ${esc(OD.setupSt(k))}</p>${S.fam==='L'?'<p class="ev">비트코인까지 크게 무너진 날의 반등은 규칙을 따로 검증해 둬서 <a href="./os.html">과매도 반등</a>에서 봐요.</p>':''}</details>`;
 /* 새 데이터 (연구 2026-12-07): 과열 코인의 롱숏 비율·빗썸 프리미엄과, 연구에서 두 기간 같은 방향이었던 조건 */
 const xRead=r=>{const X=r.X;if(!X)return'–';const a=[];if(X.dv!=null)a.push(`<span class="${X.dv<=0?'dn':'up'}" title="상위 트레이더 롱 비중 − 전체 계정 롱 비중 (전체 롱 ${Math.round(X.ga*100)}%). 연구: 낮을수록 꺾이는 쪽, 높을수록 더 가는 쪽">큰손 ${X.dv>=0?'+':'−'}${Math.abs(X.dv*100).toFixed(0)}%p</span>`);
@@ -151,22 +158,37 @@ function draw(R,info){LC=[R,info];const G=['bounce','bounceW','hotS','hot'].map(
   h+=`<div class="grp nu"><h2>거래량만 터진 코인 <small>${V.length}개</small></h2><p class="ev">24시간 ±4% 넘게 움직이고 거래량이 평소 3배 넘게 터졌지만 위 조합에는 안 들어가요. 연구에서 이 상태만으로는 방향 근거가 없었어요 (크게 움직일 가능성만 높음). 참고용이에요.</p>${V.length?`<div class="tbl"><table>${head}<tbody>${V.map(row).join('')}</tbody></table></div>`:'<p class="none">없어요.</p>'}</div>`;
   h+=`<p class="sm" style="margin-top:10px">${esc(OD.setupAt())} · ${info.src==='worker'?`워커가 24시간 ±4% 넘게 움직인 ${info.all}종목을 돌아가며 보는 중이에요 (마지막 신호 ${when(info.hb)}). 그중 최근 24시간에 조합에 걸린 ${info.chk}종목을 지금 값으로 다시 계산했어요.`:`전체 ${info.all}종목 중 24시간 ±4% 넘게 움직인 ${info.chk}종목을 자세히 봤어요.`}</p>`;
   $('#out').innerHTML=h}
+/* 기록이 어디까지 빠짐없는지 알려 주고, 빈 시간(12시간 넘게)은 채워요. 폰과 데이터 절약 모드에서는 눌렀을 때만 */
+const PHONE=matchMedia('(hover:none)').matches||!!(navigator.connection&&navigator.connection.saveData),day=t=>new Date(t).toLocaleDateString('ko-KR',{month:'long',day:'numeric'}),OTHER='이 사이트를 연 다른 탭에서 빈 시간을 채우는 중이에요. 끝나면 여기에도 나와요.';let filling=false;
+function cover(err){const g=OD.candGap(),el=$('#cov'),f=LOG.filter(x=>x.f).length;if(filling)return;
+  if(g.h<12){el.innerHTML=`<b>${day(g.c.a)}부터 ${g.h<2?'지금':when(g.c.t)}까지 빠진 시간 없이</b> 기록돼 있어요. ${LOG.length.toLocaleString()}건${f?` 중 ${f.toLocaleString()}건은 사이트를 안 연 동안 뜬 것을 나중에 찾아 넣은 거예요`:''}.`;return}
+  if(err===OTHER){el.textContent=OTHER;return}
+  el.innerHTML=(err?`빈 시간을 채우다가 멈췄어요: ${esc(err)}. 다음에 열 때 이어서 해요. `:`${g.c?when(g.c.t)+' 뒤로':day(g.a)+'부터'} 사이트를 안 연 동안 뜬 후보가 빠져 있을 수 있어요. `)+`<button type="button" class="ghost" id="fil" style="min-height:32px;font-size:13px">빈 시간 채우기${PHONE?` (데이터 ${g.h>240?15:g.h>96?6:3}MB쯤)`:''}</button>`;
+  $('#fil').onclick=()=>refill(true)}
+async function refill(ask){if(filling||!ask&&PHONE)return cover();if(OD.binBlock()||OD.candGap().h<12)return cover();
+  filling=true;$('#clr').disabled=true;let err='';const el=$('#cov');
+  try{el.textContent='사이트를 안 연 동안 뜬 후보를 찾는 중이에요…';
+    const r=await OD.candFill(S=>{const d=S.n-S.q.length;el.textContent=`사이트를 안 연 동안 뜬 후보를 찾는 중이에요. ${S.q.length?`코인 ${d}/${S.n}`:`거래량이 터졌던 코인 ${S.L.length}개 남음`} · 바이낸스 한도를 아끼려고 천천히 해서 몇 분 걸려요. 닫아도 다음에 이어서 해요`});
+    if(!r)err=OTHER;else{LOG=OD.candLog();await fill();drawLog();drawLive();XL=OD.xLog();await xfill();xdraw()}}
+  catch(e){err=e.message}finally{filling=false;$('#clr').disabled=false;LOG=OD.candLog();cover(err)}}
 let failed=false;
 async function run(ev){if(busy)return;const force=!!(ev&&ev.type==='click');busy=true;failed=false;$('#go').disabled=true;const t0=Date.now();
   try{$('#stat').textContent='시세 받는 중…';
     const C=await OD.candScan((d,n,w)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=w?'바이낸스가 막혀서 기다리는 중… 풀리면 이어서 점검해요':`자세히 보는 중… ${d}/${n}`},force);
     draw(C.R,C);LOG=OD.candLog();$('#bar').style.width='100%';const CM=C.circ;
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${Math.round((Date.now()-t0)/1000)}초 · 15분마다 다시 봐요`;
-    await fill();drawLog();drawLive();XL=OD.xLog();await xfill();xdraw();
+    await fill();drawLog();drawLive();XL=OD.xLog();await xfill();xdraw();refill();
     if(!CM)OD.circMap().then(m=>{if(m)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
   }catch(e){failed=true;const L=OD.candLast();$('#stat').textContent='새로 받지 못했어요: '+e.message+(L?` · 아래는 ${when(L.t)} 결과예요`:'')}finally{busy=false;$('#go').disabled=false}}
 const when=t=>new Date(t).toLocaleString('ko-KR',new Date(t).toDateString()===new Date().toDateString()?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-$('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);delete b.dataset.sure;b.textContent='기록 지우기';drawLog()};
-drawLog();drawLive();xdraw();{const L=OD.candLast();if(L){draw(L.R,L);$('#stat').textContent=`지난 결과(${when(L.t)})를 먼저 보여주는 중…`}}
+$('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);/* 지운 뒤에는 지금부터 다시 쌓아요 */LS.set('od-cand-cov',{a:Date.now(),t:Date.now()});try{localStorage.removeItem('od-cand-fill')}catch(e){}delete b.dataset.sure;b.textContent='기록 지우기';drawLog();drawLive();cover()};
+drawLog();drawLive();xdraw();cover();{const L=OD.candLast();if(L){draw(L.R,L);$('#stat').textContent=`지난 결과(${when(L.t)})를 먼저 보여주는 중…`}}
+/* 다른 탭(홈도 같은 일을 해요)이 다 채우면 여기 표에도 넣고, 다 못 채우고 닫히면 여기서 이어받아요 */
+addEventListener('storage',e=>{if(filling)return;if(e.key==='od-cand-cov'&&e.newValue){LOG=OD.candLog();XL=OD.xLog();drawLog();drawLive();xdraw();cover()}else if(e.key==='od-cand-fill-at'&&!e.newValue)setTimeout(()=>refill(),1500)});
 /* 언락 목록이 뒤늦게 오면 표시만 다시 붙여요 */
 addEventListener('od-unlock',()=>{if(LC)draw(...LC)});OD.unlockRefresh();
 /* 바이낸스가 막혔다가 풀리면 바로, 다시 이 탭을 볼 때 15분 넘은 결과면 바로 */
-run();setInterval(()=>{if(!document.hidden)run()},15*60e3);addEventListener('od-bin-up',()=>{if(failed)run()});
+run();setInterval(()=>{if(!document.hidden)run()},15*60e3);addEventListener('od-bin-up',()=>{if(failed)run();else refill()});
 document.addEventListener('visibilitychange',()=>{const L=OD.candLast();if(!document.hidden&&(!L||Date.now()-L.t>15*60e3)&&!OD.binBlock())run()});
 }
 </script>
