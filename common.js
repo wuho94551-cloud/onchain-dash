@@ -2,27 +2,76 @@
 (function(){
 const LWC='https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-/* ---- 바이낸스 요청 차단 대비: 거절(429)이나 차단(418)을 받으면 이 기기의 모든 탭이 일정 시간 바이낸스 요청을 멈춤.
-   계속 보내면 차단이 길어지기 때문. 상태는 localStorage('od-bin-block')에 두어 탭끼리 공유 ---- */
-const BINRE=/^https:\/\/(f?api\d*|dapi)\.binance\.com\//;
-function binBlock(){try{const b=JSON.parse(localStorage.getItem('od-bin-block')||'null');return b&&b.until>Date.now()?b:null}catch(e){return null}}
-function binBlockMsg(b){return `바이낸스가 요청을 잠시 막았어요. ${new Date(b.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}쯤 다시 시도해요`}
-function binBanner(){const b=binBlock();let el=document.getElementById('od-blk');if(!b){if(el)el.remove();return}
-  if(!el){el=document.createElement('div');el.id='od-blk';el.setAttribute('role','status');el.style.cssText='position:sticky;top:0;z-index:45;background:#e0a33a;color:#161614;font-size:14px;padding:8px 14px;text-align:center';(document.body||document.documentElement).prepend(el);setTimeout(binBanner,Math.max(1000,b.until-Date.now()+500))}
-  el.textContent=binBlockMsg(b)+'. 그동안 바이낸스 숫자와 차트는 안 떠요. 계정이나 거래와는 상관없어요.'}
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ---- 바이낸스 요청 한도와 거절 ----
+   바이낸스는 인터넷 주소 하나가 1분 동안 보낼 수 있는 양을 정해 둬요 (선물 2,400, 현물 6,000. 요청마다 무게가 달라요).
+   같은 인터넷을 쓰는 모든 탭·기기·프로그램이 그 한도를 나눠 써요. 그래서:
+   1) 보낸 양을 lcx:rl:호스트 = [[초, 무게], …] (최근 61초)에 적고, 한도에 닿기 전에 잠깐 기다렸다가 보내요.
+      같은 주소의 차트 사이트도 이 기록과 쉬는 시각(lcx:cool:호스트), 살살 보내는 시각(lcx:ease:호스트)을 같은 모양으로 써요. 모양을 바꾸면 안 돼요.
+   2) 그래도 거절(429)이나 차단(418)을 받으면 모든 탭이 쉬어요. 계속 보내면 차단이 길어지기 때문이에요.
+      풀리면 요청 하나로 먼저 확인하고, 'od-bin-up'을 알려서 화면이 스스로 다시 받아요.
+   막힌 동안 다른 거래소 값을 말없이 대신 보여주지 않아요 ---- */
+const BINRE=/^https:\/\/(f?api\d*|dapi)\.binance\.com\//,BINF='fapi.binance.com',BINS='api.binance.com';
+const BINLIM={[BINF]:[2400,1800,1400],[BINS]:[6000,4500,3500]};/* [바이낸스 한도, 보통 때 쓰는 선, 숨은 탭과 목록을 길게 훑는 탭이 쓰는 선] */
+const binHost=u=>{const m=BINRE.exec(u);return!m?'':m[1][0]==='f'?BINF:m[1][0]==='a'?BINS:'dapi.binance.com'},binKey=h=>h===BINF?'od-bin-block':'od-bin-block:'+h;
+/* 요청 무게 (바이낸스 문서 2026-12-22) */
+function binW(u){let x;try{x=new URL(u)}catch(e){return 1}const p=x.pathname,q=x.searchParams,one=q.has('symbol'),sp=x.host[0]==='a',n=+q.get('limit')||0,is=e=>p.endsWith(e);
+  if(/[kK]lines$/.test(p)){const l=n||500;return sp?2:l<100?1:l<500?2:l<=1000?5:10}
+  if(is('/ticker/24hr'))return one?(sp?2:1):sp?80:40;if(is('/ticker/price'))return one?(sp?2:1):sp?4:2;if(is('/ticker/bookTicker'))return one?2:sp?4:5;
+  if(is('/premiumIndex'))return one?1:10;if(is('/aggTrades'))return sp?4:20;if(is('/exchangeInfo'))return sp?20:1;
+  if(is('/depth')){const l=n||(sp?100:500);return sp?(l<=100?5:l<=500?25:l<=1000?50:250):l<=50?2:l<=100?5:l<=500?10:20}
+  return 1}
+const binLog=h=>{const n=Math.floor(Date.now()/1e3),L=LS.get('lcx:rl:'+h,[]);return Array.isArray(L)?L.filter(x=>Array.isArray(x)&&n-x[0]<61&&x[0]-n<5):[]};
+const binUsed=(h=BINF)=>binLog(h).reduce((s,x)=>s+(+x[1]||0),0);
+const BINME={};/* 이 탭이 최근 61초에 쓴 양 */
+function binSpend(h,w){const n=Math.floor(Date.now()/1e3),add=L=>{const z=L[L.length-1];if(z&&z[0]===n)z[1]+=w;else L.push([n,w]);return L};LS.set('lcx:rl:'+h,add(binLog(h)));BINME[h]=add((BINME[h]||[]).filter(x=>n-x[0]<61))}
+/* 혼자 최근 1분에 한도의 40%를 쓴 탭은 길게 훑는 중이라 다른 화면 몫을 남겨요. 거절된 뒤 15분은 60%만 */
+const binCap=h=>{const n=Math.floor(Date.now()/1e3),me=(BINME[h]||[]).reduce((s,x)=>s+(n-x[0]<61?x[1]:0),0);return BINLIM[h][document.hidden||me>BINLIM[h][0]*.4?2:1]*((+LS.get('lcx:ease:'+h,0)||0)>Date.now()?.6:1)};
+function binBlock(h=BINF){const n=Date.now(),b=LS.get(binKey(h),null),own=b&&b.until>n?b:null,c=+LS.get('lcx:cool:'+h,0)||0;
+  return c>n&&c<n+3*864e5&&!(own&&own.until>=c)?{until:c,code:429,n:1}:own}
+function binBlockMsg(b){return`바이낸스가 요청을 잠시 막았어요. ${new Date(b.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}쯤 풀리면 알아서 다시 받아요`}
+const binErr=(b,h=BINF)=>Object.assign(new Error(binBlockMsg(b)),{binBlock:true,status:b.code,host:h});
+/* 거절을 받음: 429는 65초(10분 안에 또 막히면 두 배씩, 5분까지), 418은 바이낸스가 알려준 시각까지(없으면 15분부터) */
+function binHit(h,r){const now=Date.now(),ban=r.status===418,pv=LS.get(binKey(h),null),live=pv&&pv.until>now;
+  if(live&&(!ban||pv.code===418))return Promise.resolve();/* 같은 순간에 온 거절 여러 개는 한 번으로 셈. 쉬는 중에 온 차단(418)은 더 길어서 새로 적음 */
+  const n=!live&&pv&&now-pv.until<10*60e3?(pv.n||1)+1:1,b={until:now+(ban?Math.min(4*36e5,15*60e3*2**(n-1)):Math.min(5*60e3,65e3*2**(n-1))),code:r.status,n,at:now,u:binUsed(h)};
+  /* 차트 사이트에 알리는 쉬는 시각(lcx:cool)은 풀리는 시각이 정해진 뒤에 적음 */
+  const put=tell=>{LS.set(binKey(h),b);const c=ban?b.until:Math.min(b.until,now+65e3);if(tell&&c>(+LS.get('lcx:cool:'+h,0)||0))LS.set('lcx:cool:'+h,c);LS.set('lcx:ease:'+h,b.until+15*60e3);binBanner()};put(!ban);
+  return ban?r.clone().text().then(t=>{const m=/until (\d{12,14})/.exec(t);if(m&&+m[1]>Date.now())b.until=Math.min(+m[1]+3e3,now+3*864e5)}).catch(()=>{}).then(()=>put(true)):Promise.resolve()}
+/* 차례 기다리기: 한도에 닿으면 자리가 날 때까지, 막 풀린 뒤에는 첫 요청이 통과할 때까지 */
+const BINQ={},BINPR={};
+function binSlot(u,sig){const h=binHost(u);if(/\/(time|ping)$/.test(u.split('?')[0])){const b=binBlock(h);return b?Promise.reject(binErr(b,h)):Promise.resolve({h})}
+  return new Promise((ok,no)=>{(BINQ[h]=BINQ[h]||[]).push({w:binW(u),t:Date.now(),sig,ok,no});binPump(h)})}
+async function binPump(h){const Q=BINQ[h];if(Q.on)return;Q.on=1;
+  try{while(Q.length){const x=Q[0],b=binBlock(h),lim=BINLIM[h],now=Date.now();x.at=x.at||now;/* 맨 앞에 선 시각 */
+      if(x.sig&&x.sig.aborted){Q.shift();x.no(new DOMException('Aborted','AbortError'));continue}
+      if(b){Q.shift();x.no(binErr(b,h));continue}
+      const pv=LS.get(binKey(h),null),first=!!(pv&&!pv.ok&&now-pv.until<10*60e3),used=lim?binUsed(h):0;
+      if(!(first&&now-(BINPR[h]||0)<10e3)&&(!used||used+x.w<=binCap(h)||now-x.at>3*60e3)){Q.shift();if(lim)binSpend(h,x.w);if(first)BINPR[h]=now;x.ok({h,first});continue}
+      if(now-x.t>4e3)binSlow(true);
+      await new Promise(r=>setTimeout(r,250+Math.random()*250))}}
+  finally{Q.on=0;binSlow(false)}}
+function binDone(tk,ok){if(!tk||!tk.first)return;BINPR[tk.h]=0;if(!ok)return;const pv=LS.get(binKey(tk.h),null);if(pv&&pv.until<=Date.now()){pv.ok=1;LS.set(binKey(tk.h),pv)}}
+/* 막혔으면 풀릴 때까지 기다렸다가 이어서. 5분 넘게 막히면 그만둬요 */
+async function binWait(h=BINF,max=5*60e3+5e3){for(;;){const b=binBlock(h),w=b?b.until-Date.now():0;if(!b)return true;if(w>max)return false;await new Promise(r=>setTimeout(r,Math.min(w+200+Math.random()*800,30e3)))}}
+async function binTry(fn,n=3,onWait){for(;;){try{return await fn()}catch(e){if(!e||!e.binBlock||n--<=0)throw e;if(onWait)onWait();if(!await binWait(e.host))throw e}}}
+/* 노란 띠(막힘)와 작은 안내(한도에 맞춰 천천히). 띠가 사라질 때 'od-bin-up' */
+function binBanner(){const at=()=>binBlock()||binBlock(BINS);let el=document.getElementById('od-blk');if(!at()){if(el){el.remove();binUp()}return}if(el)return;
+  el=document.createElement('div');el.id='od-blk';el.style.cssText='position:sticky;top:0;z-index:45;background:#e0a33a;color:#161614;font-size:14px;line-height:1.5;padding:8px 14px;text-align:center';
+  el.innerHTML='<span role="status">바이낸스가 요청이 많다고 잠시 막았어요.</span> <b aria-hidden="true"></b> 풀리면 알아서 다시 받아요. 그때까지 바이낸스 숫자는 비어 있거나 막히기 전 값이에요. 계정이나 거래와는 상관없어요. <button type="button" style="background:none;border:0;padding:3px 6px;margin:-3px 0;min-height:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">자세히</button>';
+  el.querySelector('button').onclick=e=>{e.stopPropagation();openNet()};(document.body||document.documentElement).prepend(el);
+  (function tick(){const b=at();if(!b||!el.isConnected)return binBanner();const s=Math.ceil((b.until-Date.now())/1e3);el.querySelector('b').textContent=s<=120?s+'초 뒤':new Date(b.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'에';setTimeout(tick,s<=121?1000:15e3)})()}
+function binUp(){const go=()=>setTimeout(()=>{if(!binBlock())window.dispatchEvent(new Event('od-bin-up'))},200+Math.random()*1200);if(!document.hidden)return go();
+  const on=()=>{if(document.hidden)return;document.removeEventListener('visibilitychange',on);go()};document.addEventListener('visibilitychange',on)}
+let BINSL=0;function binSlow(on){let el=document.getElementById('od-slow');if(!on){if(el&&!BINSL)BINSL=setTimeout(()=>{BINSL=0;document.getElementById('od-slow')?.remove()},3000);return}clearTimeout(BINSL);BINSL=0;if(el||!document.body)return;
+  el=document.createElement('div');el.id='od-slow';el.setAttribute('role','status');el.style.cssText='position:fixed;left:12px;bottom:12px;z-index:44;max-width:calc(100vw - 24px);background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:13px;padding:7px 11px';
+  el.textContent='바이낸스 1분 한도에 맞춰 천천히 받는 중이에요';document.body.appendChild(el)}
 (()=>{const of=window.fetch;if(!of||of.__od)return;
-  const f=function(u,o){const U=String(u&&u.url||u);if(!BINRE.test(U))return of.apply(this,arguments);
-    const b=binBlock();if(b){const e=new Error(binBlockMsg(b));e.binBlock=true;e.status=b.code;return Promise.reject(e)}
-    return of.apply(this,arguments).then(r=>{if(r.status===429||r.status===418){let ra=0;try{ra=+r.headers.get('retry-after')||0}catch(e){}
-        let prev=null;try{prev=JSON.parse(localStorage.getItem('od-bin-block')||'null')}catch(e){}
-        if(prev&&prev.until>Date.now())return r;/* 같은 순간에 온 거절 여러 개는 한 번으로 셈 */
-        const again=prev&&Date.now()-prev.until<30*60e3?(prev.n||1)+1:1;/* 풀린 지 30분 안에 또 막히면 기다리는 시간을 두 배로 */
-        const base=r.status===418?15*60e3:2*60e3,wait=Math.min(4*36e5,Math.max(ra*1000,base*2**(again-1)));
-        try{localStorage.setItem('od-bin-block',JSON.stringify({until:Date.now()+wait,code:r.status,n:again}))}catch(e){}binBanner()}
-      return r})};
+  const f=function(u,o){const U=String(u&&u.url||u),h=binHost(U);if(!h)return of.apply(this,arguments);
+    return(o&&o.odSlot?Promise.resolve(o.odSlot):binSlot(U,o&&o.signal)).then(tk=>of.call(window,u,o).then(async r=>{const no=r.status===429||r.status===418;if(no)await binHit(h,r);binDone(tk,!no);return r},e=>{binDone(tk,false);throw e}))};
   f.__od=1;window.fetch=f;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',binBanner);else binBanner();
-  addEventListener('storage',e=>{if(e.key==='od-bin-block')binBanner()})})();
+  addEventListener('storage',e=>{if(/^(od-bin-block|lcx:cool:)/.test(e.key||''))binBanner()})})();
 async function j(u){const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 /* ---- 업비트 원화 시세: 업비트는 브라우저(Origin 헤더) 시세 요청을 10초에 1번만 받아요.
    그래서 모든 화면·탭이 여기 한 곳에서 받고, 받은 값을 이 기기에 두고 같이 써요 ---- */
@@ -86,7 +135,6 @@ window.addEventListener('storage',e=>{if(e.key==='od-alerts')bellBadge();if(e.ke
 
 
 /* ---- 알림 기록함 ---- */
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function pushHist(a){const h=LS.get('od-alerts',[]);h.unshift(a);LS.set('od-alerts',h.slice(0,50));bellBadge()}
 function bellBadge(){const b=document.getElementById('od-bell');if(!b)return;const seen=LS.get('od-alerts-seen',0),n=LS.get('od-alerts',[]).filter(a=>a.t>seen).length;
   let g=b.querySelector('.badge');if(n){if(!g){g=document.createElement('span');g.className='badge';b.appendChild(g)}g.textContent=n>9?'9+':n}else if(g)g.remove()}
@@ -125,16 +173,21 @@ function setTheme(t){if(t)document.documentElement.dataset.theme=t;else delete d
 const favs=()=>LS.get('od-fav',[]);
 const isFav=b=>favs().includes(b);
 function toggleFav(b){let f=favs();f=f.includes(b)?f.filter(x=>x!==b):[b,...f];LS.set('od-fav',f.slice(0,40));window.dispatchEvent(new Event('od-fav'));return f.includes(b)}
+/* ---- 내 차트 사이트(같은 주소의 첫 화면)에서 그 코인 열기: 바이낸스 선물에 있는 코인만. 이름 붙은 탭(od-chart) 하나를 계속 다시 써요 ---- */
+const CHARTSITE='https://wuho94551-cloud.github.io/',CHARTTIP='내 차트 사이트에서 이 코인을 열어요. 여러 번 눌러도 같은 탭에 열려요';
+const chartUrl=s=>/^[A-Z0-9]{2,24}$/.test(s)?`${CHARTSITE}?s=${s}&m=futures`:'';
+const chartFor=async base=>chartUrl(await binFind(base)||'');
 /* ---- 같은 코인 바로가기 ---- */
 function coinLinks(host,base,here){shellStyle();navCoin(base);const b=encodeURIComponent(base);
   const L=[['view','한눈에',`./view.html#${b}`],['coin','코인 분석',`./coin.html#${b}`],['watch','호가 감시',`./watch.html#${b}`],['cvd','CVD',`./cvd.html#${b}`],['plan','진입 전 점검',`./plan.html#${b}`],['wd','거래소 출금 점검',`./coin.html#${b}!wd`]].filter(x=>x[0]!==here);
-  host.innerHTML=`<button type="button" data-fav aria-pressed="${isFav(base)}" title="관심 코인">${isFav(base)?'★':'☆'} 관심</button><span class="od-dup">이 코인으로</span>`+L.map(x=>`<a href="${x[2]}"${x[0]==='wd'?'':' class="od-dup"'}>${x[1]} →</a>`).join('')+(here!=='chart'?`<a href="#" data-chart>차트 창 →</a>`:'');
+  host.innerHTML=`<button type="button" data-fav aria-pressed="${isFav(base)}" title="관심 코인">${isFav(base)?'★':'☆'} 관심</button><span class="od-dup">이 코인으로</span>`+L.map(x=>`<a href="${x[2]}"${x[0]==='wd'?'':' class="od-dup"'}>${x[1]} →</a>`).join('')+(here!=='chart'?`<a href="#" data-chart>차트 창 →</a>`:'')+`<a data-cs target="od-chart" title="${CHARTTIP}" hidden>차트 사이트 →</a>`;
+  {const a=host.querySelector('[data-cs]');chartFor(base).then(u=>{if(u){a.href=u;a.hidden=false}}).catch(()=>{})}
   host.querySelector('[data-fav]').onclick=e=>{const on=toggleFav(base);e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=(on?'★':'☆')+' 관심'};
   const ch=host.querySelector('[data-chart]');if(ch)ch.onclick=e=>{e.preventDefault();openChart(base)};
   host.classList.add('odl')}
 /* ---- 메뉴 도구 (🔔, 테마) ---- */
 /* ---- 연결 상태 확인: 사이트를 열 때(10분에 한 번) 거래소마다 가장 가벼운 요청 하나로 확인. 결과는 이 기기 탭끼리 공유 ---- */
-const NETS=[['binF','바이낸스 선물','https://fapi.binance.com/fapi/v1/time','오늘의 후보, 한눈에, 차트. 안 되면 차트는 Bybit로 바꾸고 후보는 지난 결과를 둬요'],
+const NETS=[['binF','바이낸스 선물','https://fapi.binance.com/fapi/v1/time','오늘의 후보, 한눈에, 차트. 안 되면 차트는 그동안 Bybit로 보여주고 후보는 지난 결과를 둬요'],
   ['binS','바이낸스 현물','https://api.binance.com/api/v3/time','현물 순매수, CVD, 김프 기준 가격'],
   ['bybit','Bybit','https://api.bybit.com/v5/market/time','급등 준비, 스캐너, 세력 의심, 연구, 대신 쓰는 차트'],
   ['okx','OKX','https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT','청산, 김프 비교'],
@@ -144,29 +197,33 @@ const NETS=[['binF','바이낸스 선물','https://fapi.binance.com/fapi/v1/time
 const netGet=()=>{try{return JSON.parse(localStorage.getItem('od-net')||'null')}catch(e){return null}};
 let NETBUSY=null;
 async function netCheck(force){const L=netGet();if(!force&&L&&Date.now()-L.t<10*60e3)return L;if(NETBUSY)return NETBUSY;
-  NETBUSY=(async()=>{const S={},one=async(k,u,h)=>{if(k.startsWith('bin')){const b=binBlock();if(b){S[k]={ok:false,blk:b.until,code:b.code};return}}
+  NETBUSY=(async()=>{const S={},one=async(k,u,h)=>{const bh=binHost(u),bk=()=>bh?binBlock(bh):null;{const b=bk();if(b){S[k]={ok:false,blk:b.until,code:b.code};return}}
       const t0=Date.now(),ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
-      try{const r=await fetch(u,{signal:ac.signal,cache:'no-store',headers:h});S[k]={ok:r.ok,code:r.status,ms:Date.now()-t0}}catch(e){const b=k.startsWith('bin')&&binBlock();S[k]=b?{ok:false,blk:b.until,code:b.code}:{ok:false,code:0,ms:Date.now()-t0,to:e&&e.name==='AbortError'}}finally{clearTimeout(tm)}};
+      try{const r=await fetch(u,{signal:ac.signal,cache:'no-store',headers:h});S[k]={ok:r.ok,code:r.status,ms:Date.now()-t0}}catch(e){const b=bk();S[k]=b?{ok:false,blk:b.until,code:b.code}:{ok:false,code:0,ms:Date.now()-t0,to:e&&e.name==='AbortError'}}finally{clearTimeout(tm)}};
     const up=async()=>{const t0=Date.now();try{const o=await upbitAll(10*60e3);S.upbit={ok:true,code:200,ms:Date.now()-o.t<5e3?Date.now()-t0:0}}catch(e){const c=upbCache();S.upbit=e&&e.code===429?{ok:true,code:429,ms:0,lim:true}:c&&Date.now()-c.t<30*60e3?{ok:true,code:200,ms:0}:{ok:false,code:0,ms:Date.now()-t0}}};
     const J=NETS.filter(n=>n[0]!=='upbit').map(n=>one(n[0],n[2]));J.push(up());const w=workerCfg();if(w)J.push(workerHealth(true).then(h=>{S.worker=h.ok?{ok:true,code:200,ms:h.ms||0,v:h.v}:{ok:false,code:h.code||0,ms:0}}));
     await Promise.all(J);const out={t:Date.now(),S};try{localStorage.setItem('od-net',JSON.stringify(out))}catch(e){}return out})();
   try{return await NETBUSY}finally{NETBUSY=null;netPaint()}}
 const netBad=L=>L?Object.entries(L.S).filter(([k,v])=>!v.ok).map(([k])=>k):[];
 const netName=k=>k==='worker'?'폰 알림 워커':(NETS.find(n=>n[0]===k)||[])[1]||k;
-function netPaint(){const b=document.getElementById('od-net');if(!b)return;const L=netGet(),bad=netBad(L),c=!L?'var(--mute)':!bad.length?'#1f9d63':bad.includes('binF')||bad.length>=3?'#d23b3b':'#e0a33a';
+/* 바이낸스는 마지막 확인보다 지금 막혔는지가 먼저 */
+const netLive=()=>{const L=netGet();if(L&&L.S)for(const[k,h]of[['binF',BINF],['binS',BINS]]){const b=binBlock(h),v=L.S[k];if(b)L.S[k]={ok:false,blk:b.until,code:b.code};else if(v&&v.blk)L.S[k]={ok:true,code:200,ms:0}}return L};
+function netPaint(){const b=document.getElementById('od-net');if(!b)return;const L=netLive(),bad=netBad(L),c=!L?'var(--mute)':!bad.length?'#1f9d63':bad.includes('binF')||bad.length>=3?'#d23b3b':'#e0a33a';
   b.innerHTML=`<i style="display:block;width:10px;height:10px;border-radius:50%;background:${c};margin:0 auto"></i>`;const t=!L?'연결 상태 확인 중':!bad.length?'연결 상태: 모두 정상':'연결 안 됨: '+bad.map(netName).join(', ');b.title=t;b.setAttribute('aria-label',t);
   const p=document.querySelector('.od-netp');if(p)netPanel(p)}
-function netPanel(p){const L=netGet(),tm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
-  const row=(k,nm,use)=>{const v=L&&L.S[k];const st=!v?['확인 중','var(--mute)']:v.lim?['정상 (요청이 많아 잠시 쉬는 중)','#1f9d63']:k==='worker'&&v.ok&&v.v<WORKER_V?[`옛 버전 (v${v.v}) · 폰 알림에서 새 코드로 바꿔 주세요`,'#e0a33a']:v.ok?[v.ms>3000?`느림 ${(v.ms/1000).toFixed(1)}초`:`정상 ${v.ms}ms`,v.ms>3000?'#e0a33a':'#1f9d63']:v.blk?[`막힘 · ${tm(v.blk)}쯤 다시 시도`,'#d23b3b']:[v.to?'응답 없음 (8초)':v.code?`거절 (HTTP ${v.code})`:'연결 실패','#d23b3b'];
+function netPanel(p){const L=netLive(),tm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  /* 이 브라우저(차트 사이트 포함)가 최근 1분에 쓴 양과, 한 시간 안에 거절당했다면 그때 쓴 양 */
+  const binUse=h=>{const m=BINLIM[h][0],b=LS.get(binKey(h),null),pc=v=>Math.round(v/m*100)+'%';return`. 최근 1분 동안 이 브라우저가 쓴 양은 한도의 ${pc(binUsed(h))}`+(b&&b.at&&Date.now()-b.at<36e5?`. ${tm(b.at)}에 거절됐고 그때 쓴 양은 ${pc(b.u||0)}`+((b.u||0)<m*.7?'라서, 같은 인터넷의 다른 기기나 프로그램이 한도를 함께 쓴 것 같아요':'예요'):'')};
+  const row=(k,nm,use)=>{const v=L&&L.S[k];const st=!v?['확인 중','var(--mute)']:v.lim?['정상 (요청이 많아 잠시 쉬는 중)','#1f9d63']:k==='worker'&&v.ok&&v.v<WORKER_V?[`옛 버전 (v${v.v}) · 폰 알림에서 새 코드로 바꿔 주세요`,'#e0a33a']:v.ok?[v.ms>3000?`느림 ${(v.ms/1000).toFixed(1)}초`:v.ms?`정상 ${v.ms}ms`:'정상',v.ms>3000?'#e0a33a':'#1f9d63']:v.blk?[`막힘 · ${tm(v.blk)}쯤 풀려요`,'#d23b3b']:[v.to?'응답 없음 (8초)':v.code?`거절 (HTTP ${v.code})`:'연결 실패','#d23b3b'];
     return`<div style="padding:9px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-weight:600">${esc(nm)}</b><span style="color:${st[1]};white-space:nowrap">● ${esc(st[0])}</span></div><div style="font-size:12px;color:var(--mute);margin-top:2px">${esc(use)}</div></div>`};
-  p.innerHTML=`<header><b>연결 상태</b><button type="button" data-re>지금 다시 확인</button></header>`+NETS.map(n=>row(n[0],n[1],n[3])).join('')+(workerCfg()?row('worker','폰 알림 워커','사이트를 꺼도 오는 텔레그램 알림과 신호 기록'):`<div style="padding:9px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-weight:600">폰 알림 워커</b><span style="color:var(--mute);white-space:nowrap">● 이 기기는 연결 안 됨</span></div><div style="font-size:12px;color:var(--mute);margin-top:2px"><a href="./alert.html">폰 알림</a> 3번에서 워커 주소와 SITE_KEY를 넣으면 연결돼요</div></div>`)+
+  p.innerHTML=`<header><b>연결 상태</b><button type="button" data-re>지금 다시 확인</button></header>`+NETS.map(n=>row(n[0],n[1],n[3]+(n[0]==='binF'?binUse(BINF):n[0]==='binS'?binUse(BINS):''))).join('')+(workerCfg()?row('worker','폰 알림 워커','사이트를 꺼도 오는 텔레그램 알림과 신호 기록'):`<div style="padding:9px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-weight:600">폰 알림 워커</b><span style="color:var(--mute);white-space:nowrap">● 이 기기는 연결 안 됨</span></div><div style="font-size:12px;color:var(--mute);margin-top:2px"><a href="./alert.html">폰 알림</a> 3번에서 워커 주소와 SITE_KEY를 넣으면 연결돼요</div></div>`)+
     `<div style="padding:9px 12px;font-size:12px;color:var(--mute)">${L?tm(L.t)+' 확인 · ':''}사이트를 열 때 10분에 한 번 확인해요. 계정이나 로그인과는 상관없는 공개 시세 연결이에요.</div>`;
   p.querySelector('[data-re]').onclick=async e=>{e.currentTarget.disabled=true;e.currentTarget.textContent='확인 중…';await netCheck(true)}}
 function openNet(){shellStyle();let p=document.querySelector('.od-netp');if(p){p.remove();return}document.querySelector('.od-hist:not(.od-netp)')?.remove();
   p=document.createElement('div');p.className='od-hist od-netp';p.setAttribute('role','dialog');p.setAttribute('aria-label','연결 상태');document.body.appendChild(p);netPanel(p);
   setTimeout(()=>{const off=e=>{if(!p.isConnected){document.removeEventListener('click',off);return}if(!p.contains(e.target)&&!e.target.closest('#od-net')){p.remove();document.removeEventListener('click',off)}};document.addEventListener('click',off)},0)}
-function netBoot(){const before=netBad(netGet()).join();netPaint();phPaint();if(workerCfg())workerHealth().catch(()=>{});netCheck().then(L=>{const bad=netBad(L);if(bad.length&&bad.join()!==before){try{toast('연결 안 됨: '+bad.map(netName).join(', '),'위쪽 점을 누르면 자세히 나와요')}catch(e){}}});
-  addEventListener('storage',e=>{if(e.key==='od-net'||e.key==='od-bin-block')netPaint();if(e.key==='od-wh'||e.key==='od-worker')phPaint()})}
+function netBoot(){const before=netBad(netGet()).join();netPaint();phPaint();if(workerCfg())workerHealth().catch(()=>{});netCheck().then(L=>{const bad=netBad(L).filter(k=>!L.S[k].blk);/* 막힌 바이낸스는 노란 띠가 알려요 */if(bad.length&&bad.join()!==before){try{toast('연결 안 됨: '+bad.map(netName).join(', '),'위쪽 점을 누르면 자세히 나와요')}catch(e){}}});
+  addEventListener('od-bin-up',()=>netCheck(true).catch(()=>{}));addEventListener('storage',e=>{if(e.key==='od-net'||/^(od-bin-block|lcx:cool:)/.test(e.key||''))netPaint();if(e.key==='od-wh'||e.key==='od-worker')phPaint()})}
 function shell(){const t=document.getElementById('od-tools');if(!t||t.dataset.ok)return;t.dataset.ok=1;shellStyle();
   const cur=()=>document.documentElement.dataset.theme||'';
   t.innerHTML=`<button type="button" id="od-find" title="코인 검색 ( / )" aria-label="코인 검색">🔍</button><button type="button" id="od-net"></button><button type="button" id="od-sync" title="다른 기기로 설정 옮기기" aria-label="다른 기기로 설정 옮기기">⇄</button><button type="button" id="od-theme" title="화면 테마"></button><button type="button" id="od-bell" title="알림 기록" aria-label="알림 기록">🔔</button>`;
@@ -309,26 +366,30 @@ function setupSt(k){const S=SETUP[k],x=studySet(k),ok=Math.round(x.ok*100);
 async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
   try{const r=await fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=33');const D=r.filter(k=>k[6]<Date.now());if(D.length<31)return null;const x=+D.at(-1)[4]/+D.at(-31)[4]-1,o={t:Date.now(),g:x>=.1?'u':x<=-.1?'d':'f',r:x};localStorage.setItem('od-regime',JSON.stringify(o));return o}catch(e){return null}}
 const setupAt=()=>{const ss=studyNow();return`연구 ${new Date(ss.at).toLocaleDateString('ko-KR')} 기준 (${ss.n}종목, ${ss.days}일, 수수료 0.15% 반영)`};
-/* ---- 후보 점검(오늘의 후보·홈 공용): 바이낸스 USDT 무기한 코인 전체 → 24시간 ±4% 넘게 움직인 것만 봉을 받아 조합 계산 ---- */
+/* 바이낸스 현물에 있는 코인 (1시간 저장). 못 받으면 '현물 없음'으로 넘기지 않고 멈춤: 현물 흐름을 모르면 조합 이름이 달라져요 */
+const spotSyms=()=>memo('bin-spot-syms',36e5,async()=>(await fjson('https://api.binance.com/api/v3/ticker/price')).map(x=>x.symbol)).then(a=>new Set(a));
+/* 후보 하나의 선물 200시간·현물 30시간 봉. 중간에 막히면 풀릴 때까지 기다렸다가 이어서 */
+const candBars=(sym,ss,onWait)=>binTry(()=>Promise.all([fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(e=>{if(e&&e.status===400)return null;throw e}):null]),3,onWait);
+/* ---- 후보 점검(오늘의 후보·홈 공용): 바이낸스 USDT 무기한 코인 전체 → 24시간 ±4% 넘게 움직인 것만 봉을 받아 조합 계산.
+   onProg(끝난 수, 전체 수, 막혀서 기다리는 중이면 true) ---- */
 async function candScan(onProg,force){const F='https://fapi.binance.com',H=3600e3;
   if(!force){const L=candLast();if(L&&Date.now()-L.t<3*60e3)return L}
-  {const b=binBlock();if(b){const e=new Error(binBlockMsg(b));e.binBlock=true;throw e}}
+  {const b=binBlock();if(b)throw binErr(b)}
   {const W=await candFromWorker(onProg);if(W)return W}
   const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
-  const [TK,PR,SP,COIN]=await Promise.all([fjson(`${F}/fapi/v1/ticker/24hr`),fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()),
+  const [TK,PR,SP,COIN]=await Promise.all([fjson(`${F}/fapi/v1/ticker/24hr`),fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),spotSyms(),
     /* 주식·원자재·지수 무기한은 빼고 코인만 (exchangeInfo의 underlyingType) */
     memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null)]);
   const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
   const all=TK.filter(x=>/USDT$/.test(x.symbol)&&(!COIN||COIN.has(x.symbol))&&!/_/.test(x.symbol)&&!isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
   const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4),R=[];let dn=0,bad=0;
-  await pool(pick,8,async x=>{try{const sym=x.symbol,base=symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
-      const [K,S]=await Promise.all([fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(()=>null):null]);
+  await pool(pick,8,async x=>{try{const sym=x.symbol,base=symBase(sym),[K,S]=await candBars(sym,SP.has(base+'USDT')?base+'USDT':null,()=>onProg&&onProg(dn,pick.length,true));
       const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){bad++}
     dn++;onProg&&onProg(dn,pick.length)});
-  if(bad>Math.max(3,pick.length*.1)){const b=binBlock();throw new Error(b?binBlockMsg(b):`${pick.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
-  const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
+  if(bad>Math.max(3,pick.length*.1)){const b=binBlock();throw b?binErr(b):new Error(`${pick.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
+  const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await binTry(()=>fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`));r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
   await candExtra(R);
-  const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
+  const out={t:Date.now(),all:all.length,chk:pick.length,R,circ:!!CM,bad};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}
   await regimeNow();await candPull();candRecord(R);xRecord(R);return out}
 /* 과열 코인을 '누가 끌었나'로 나눔 (연구 2026-12-03): 현물 주도는 꺾이는 쪽, 선물 주도는 더 가는 쪽, 선물 순매도는 근거 없음 */
 const LEAD={spot:{n:'현물 주도',tone:'dn',tip:'현물이 끌고 간 급등: 과거에는 꺾이는 쪽. 페이드 숏 신호 대기 (급등 뒤 7일 안 142건, 승률 62%, +0.12R). 돌파 롱은 138건 −0.10R이라 쉬기'},
@@ -351,14 +412,13 @@ async function candFromWorker(onProg){const w=workerCfg();if(!w)return null;let 
   const COIN=await memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null);
   const LOGS=D.log.filter(x=>x&&x.s&&(!COIN||COIN.has(x.s))&&!isStable(x.s));candMerge(LOGS);
   const syms=[...new Set(LOGS.filter(x=>now-x.t<24*36e5).map(x=>x.s))],R=[];let dn=0,bad=0;
-  const [PR,SP]=await Promise.all([fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),syms.length?fjson('https://api.binance.com/api/v3/ticker/price').then(a=>new Set(a.map(x=>x.symbol))).catch(()=>new Set()):new Set()]);const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
-  let qi=0;await Promise.all(Array.from({length:6},async()=>{while(qi<syms.length){const sym=syms[qi++];try{const base=symBase(sym),ss=SP.has(base+'USDT')?base+'USDT':null;
-      const [K,S]=await Promise.all([fjson(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),ss?fjson(`https://api.binance.com/api/v3/klines?symbol=${ss}&interval=1h&limit=30`).catch(()=>null):null]);
+  const [PR,SP]=await Promise.all([fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),syms.length?spotSyms():new Set()]);const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
+  let qi=0;await Promise.all(Array.from({length:6},async()=>{while(qi<syms.length){const sym=syms[qi++];try{const base=symBase(sym),[K,S]=await candBars(sym,SP.has(base+'USDT')?base+'USDT':null,()=>onProg&&onProg(dn,syms.length,true));
       const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){bad++}dn++;onProg&&onProg(dn,syms.length)}}));
-  if(bad>Math.max(2,syms.length*.2)){const b=binBlock();throw new Error(b?binBlockMsg(b):`${syms.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
-  const CM=await circMap(true);if(CM)await Promise.all(R.filter(r=>r.M.k!=='vol').map(async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`);r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}}));
+  if(bad>Math.max(2,syms.length*.2)){const b=binBlock();throw b?binErr(b):new Error(`${syms.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
+  const CM=await circMap(true);if(CM)await Promise.all(R.filter(r=>r.M.k!=='vol').map(async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await binTry(()=>fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`));r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}}));
   await candExtra(R);
-  const out={t:Date.now(),all:D.hb.n,chk:syms.length,R,circ:!!CM,src:'worker',hb:D.hb.t};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}await regimeNow();xRecord(R);return out}
+  const out={t:Date.now(),all:D.hb.n,chk:syms.length,R,circ:!!CM,src:'worker',hb:D.hb.t,bad};try{localStorage.setItem('od-cand-last',JSON.stringify(out))}catch(e){}await regimeNow();xRecord(R);return out}
 function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r of R){if(!r.M.k||!SETUP[r.M.k])continue;const fam=SETUP[r.M.k].fam;
     if(L.some(x=>x.b===r.base&&SETUP[x.k]?.fam===fam&&now-x.t<72*3600e3))continue;L.unshift({b:r.base,s:r.sym,k:r.M.k,t:now,p:r.M.p,ld:leadOf(r.M)||undefined});ch=true}
   if(ch)try{localStorage.setItem('od-cand-log',JSON.stringify(L.slice(0,400)))}catch(e){}}
@@ -370,7 +430,7 @@ async function candExtra(R){const F='https://fapi.binance.com',HR=R.filter(r=>SE
   const KP=new Map();if(BT){const want=['KRW-USDT',...new Set(HR.map(r=>'KRW-'+r.base))].filter(m=>BT.has(m));try{for(const x of await fjson('https://api.bithumb.com/v1/ticker?markets='+want.join(',')))KP.set(x.market,+x.trade_price)}catch(e){}}
   const ut=KP.get('KRW-USDT'),sh=v=>{v=+v;return v>0?v/(1+v):null};let i=0;
   await Promise.all(Array.from({length:3},async()=>{while(i<HR.length){const r=HR[i++],X={};
-    try{const [a,b]=await Promise.all([fjson(`${F}/futures/data/topLongShortPositionRatio?symbol=${r.sym}&period=5m&limit=1`),fjson(`${F}/futures/data/globalLongShortAccountRatio?symbol=${r.sym}&period=5m&limit=1`)]);
+    try{const [a,b]=await binTry(()=>Promise.all([fjson(`${F}/futures/data/topLongShortPositionRatio?symbol=${r.sym}&period=5m&limit=1`),fjson(`${F}/futures/data/globalLongShortAccountRatio?symbol=${r.sym}&period=5m&limit=1`)]));
       const tp=sh(a?.[0]?.longShortRatio),ga=sh(b?.[0]?.longShortRatio);if(tp!=null&&ga!=null){X.dv=tp-ga;X.ga=ga}}catch(e){}
     try{const y=await fjson(`https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=${r.sym}&period=1h&limit=1`),g=+y?.result?.list?.[0]?.buyRatio;if(g>0)X.gb=g}catch(e){}
     if(BT){const m='KRW-'+r.base,kp=KP.get(m);if(!BT.has(m))X.bt=0;else if(kp>0&&ut>0){const pm=kp/ut*symScale(r.sym)/r.M.p-1;if(Math.abs(pm)<=.15){X.bt=1;X.pr=pm}}}
@@ -428,9 +488,13 @@ function setupCalc(K,S){const n=K?K.length:0;if(n<49)return null;const q=k=>+k[7
   let k=null;if(vr!=null){if(r24<=-.05&&vr>=3)k=spotSell?'bounce':'bounceW';else if(r24>=.05&&vr>=5)k=spotBuy?'hotS':'hot'}
   return{p,r24,r7,vr,v24,fNet,fcv,sv,sNet,scv,spotSell,spotBuy,k}}
 /* 코인 하나 자동 판독: 바이낸스 선물·현물 1시간 봉, 미결제약정, 펀딩, 큰손·전체 롱숏 → 문장들 */
-async function autoRead(base){const BS=await binSet(),sym=binSym(base+'USDT');if(!BS||!BS.has(sym))return{base,none:'바이낸스 선물에 없는 코인이라 자동 판독을 못 해요.'};
-  const F='https://fapi.binance.com',g=u=>fjson(u).catch(()=>null);
+async function autoRead(base){const sym=await binFind(base);
+  /* wait: 값을 못 받아서 못 한 판독. 풀리면(od-bin-up) 화면이 다시 불러요 */
+  const wait=e=>({base,wait:1,none:e&&e.binBlock||binBlock()?'바이낸스가 요청을 잠시 막아서 판독을 못 했어요. 풀리면 알아서 다시 해요.':'바이낸스에 연결하지 못해서 판독을 못 했어요.'});
+  if(sym==null)return wait();if(!sym)return{base,none:'바이낸스 선물에 없는 코인이라 자동 판독을 못 해요.'};
+  const F='https://fapi.binance.com',ER=[],g=u=>fjson(u).catch(e=>{if(!e||e.status!==400)ER.push([u,e]);return null});
   const [K,S,OI,PR,TP,GA,CM]=await Promise.all([g(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),g(`https://api.binance.com/api/v3/klines?symbol=${base}USDT&interval=1h&limit=30`),g(`${F}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=30`),g(`${F}/fapi/v1/premiumIndex?symbol=${sym}`),g(`${F}/futures/data/topLongShortPositionRatio?symbol=${sym}&period=4h&limit=8`),g(`${F}/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=4h&limit=8`),circMap(true)]);
+  /* 현물 봉만 못 받아도 멈춤: 현물이 팔고 있는지에 따라 조합 이름이 달라져요 */const no=ER.find(x=>/klines/.test(x[0]));if(no)return wait(no[1]);
   const M=setupCalc(K,Array.isArray(S)?S:null);if(!M)return{base,none:'봉 데이터가 모자라서 판독을 못 해요 (상장한 지 얼마 안 됐을 수 있어요).'};
   const pc=(v,d=1)=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(d)+'%',usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return s+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(0)+'K':a.toFixed(0))};
   const X=[],add=(tone,h,x)=>X.push({tone,h,x});
@@ -450,7 +514,7 @@ async function autoRead(base){const BS=await binSet(),sym=binSym(base+'USDT');if
   const ch=A=>Array.isArray(A)&&A.length>=7?+A.at(-1).longShortRatio/+A.at(-7).longShortRatio-1:null,tch=ch(TP),gch=ch(GA);
   if(tch!=null&&gch!=null)add(tch>=.1&&gch<=0?'up':tch<=-.1&&gch>=0?'dn':'','큰손 vs 전체',`24시간 동안 큰손 롱숏 비율 ${pc(tch,0)}, 전체 계정 ${pc(gch,0)}${tch>=.1&&gch<=0?': 큰손만 롱 쪽으로':tch<=-.1&&gch>=0?': 큰손만 숏 쪽으로':''} (표본이 적어 참고만)`);
   const circ=CM&&CM[symBase(sym)];if(circ&&oiQ){const r=oiQ*symScale(sym)/circ;add(r>=.047?'warn':'','포지션 크기',`미결제약정이 유통량의 ${(r*100).toFixed(1)}%${r>=.047?': 큰 편이라 위아래 모두 크게 흔들리기 쉬워요':r<=.02?': 작은 편':''}`)}
-  return{base,sym,M,lines:X,at:Date.now()}}
+  return{base,sym,M,lines:X,at:Date.now(),part:ER.length?1:0}}
 /* 판독 문장 + 큰 언락. 언락 목록은 뒤늦게 올 수 있어서 그릴 때마다 붙여요 */
 const readLines=R=>{const u=unlockBig(R.base,R.M?R.M.p/symScale(R.sym):0);return u?[...(R.lines||[]),{tone:'warn',h:'언락',x:unlockTxt(u)+'.'}]:R.lines||[]};
 const readRow=l=>`<div class="od-rl ${l.tone}"><span>${esc(l.h)}</span><span>${esc(l.x)}</span></div>`;
@@ -767,7 +831,7 @@ async function mountChart(host,base,opt={}){
   style();await loadLWC();
   host.innerHTML=`<div class="odc-tools" data-r="tools"></div><div class="odc-set" data-r="set" hidden></div><div class="odc-wrap" data-r="wrap"><canvas class="vp" data-r="vp"></canvas></div><div class="odc-info" data-r="info"></div><p class="odc-note"><span data-r="src">Binance 무기한 선물 캔들</span> · 오른쪽 막대는 화면에 보이는 구간의 볼륨 프로파일 (진한 선 POC, 점선 VAH·VAL, 옅은 칸은 매물 공백 LVN). 차트를 움직이면 다시 계산돼요.</p>`;
   const $=r=>host.querySelector(`[data-r="${r}"]`);const wrap=$('wrap'),cv=$('vp');
-  let tf=opt.tf||localStorage.getItem('odc-tf')||'60',sym=null,K=[],vp=null,lines=[];
+  let tf=opt.tf||localStorage.getItem('odc-tf')||'60',sym=null,K=[],vp=null,lines=[],dec=-1;
   let ink=cvar('--ink'),mute=cvar('--mute'),line=cvar('--line');
   const chart=LightweightCharts.createChart(wrap,{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:mute,fontFamily:'JetBrains Mono, monospace',fontSize:11},
     grid:{vertLines:{color:alpha(line,.05)},horzLines:{color:alpha(line,.07)}},rightPriceScale:{borderColor:line,scaleMargins:{top:.08,bottom:.22}},timeScale:{borderColor:line,timeVisible:true,secondsVisible:false},crosshair:{mode:0},
@@ -781,9 +845,9 @@ async function mountChart(host,base,opt={}){
   chart.priceScale('v').applyOptions({scaleMargins:{top:.82,bottom:0}});
   wrap.insertBefore(cv,wrap.firstChild);
   const tools=$('tools');
-  const renderTools=()=>{tools.innerHTML=TFS.map(([v,l])=>`<button type="button" data-tf="${v}" aria-pressed="${v===tf}">${l}</button>`).join('')+'<span class="sp"></span><button type="button" data-set>차트 설정</button>'+(opt.links!==false?`<a href="./watch.html#${encodeURIComponent(base)}">호가 감시 →</a><a href="./coin.html#${encodeURIComponent(base)}">코인 분석 →</a>`:'')};
-  renderTools();
-  tools.addEventListener('click',e=>{if(e.target.closest('button[data-set]')){const sb=$('set');if(sb.hidden)colorPanel(sb);else{sb.querySelector('[data-a=cancel]')?.click()}return}const b=e.target.closest('button[data-tf]');if(!b)return;tf=b.dataset.tf;localStorage.setItem('odc-tf',tf);renderTools();load()});
+  const renderTools=()=>{tools.innerHTML=TFS.map(([v,l])=>`<button type="button" data-tf="${v}" aria-pressed="${v===tf}">${l}</button>`).join('')+'<span class="sp"></span><button type="button" data-set>차트 설정</button>'+(opt.links!==false?`<a href="./watch.html#${encodeURIComponent(base)}">호가 감시 →</a><a href="./coin.html#${encodeURIComponent(base)}">코인 분석 →</a>${csu?`<a href="${esc(csu)}" target="od-chart" title="${CHARTTIP}">차트 사이트 →</a>`:''}`:'')};
+  let csu='';renderTools();if(opt.links!==false)chartFor(base).then(u=>{if(u){csu=u;renderTools()}}).catch(()=>{});
+  tools.addEventListener('click',e=>{if(e.target.closest('button[data-set]')){const sb=$('set');if(sb.hidden)colorPanel(sb);else{sb.querySelector('[data-a=cancel]')?.click()}return}const b=e.target.closest('button[data-tf]');if(!b)return;tf=b.dataset.tf;localStorage.setItem('odc-tf',tf);renderTools();load().catch(fail)});
   function drawVP(){
     const W=wrap.clientWidth,H=wrap.clientHeight;const dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
     const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
@@ -815,34 +879,41 @@ async function mountChart(host,base,opt={}){
   }
   const onCol=()=>{applyCol();paint()};window.addEventListener('odc-col',onCol);
   const onTheme=()=>{ink=cvar('--ink');mute=cvar('--mute');line=cvar('--line');const m=mute,l=line;chart.applyOptions({layout:{textColor:m},grid:{vertLines:{color:alpha(l,.05)},horzLines:{color:alpha(l,.07)}},rightPriceScale:{borderColor:l},timeScale:{borderColor:l}});onCol();sched()};window.addEventListener('od-theme',onTheme);
-  /* 캔들은 Binance 무기한 선물이 먼저, 없는 코인만 Bybit */
-  let src='bybit';const BTF={'5':'5m','15':'15m','60':'1h','240':'4h','D':'1d'};
-  async function resolve(){try{if(binBlock())throw 0;const BS=await binSet();if(BS&&BS.size>100)for(const s of [BIN_ALIAS[base+'USDT'],base+'USDT','1000'+base+'USDT','1000000'+base+'USDT'])if(s&&BS.has(s)){src='binance';return s}}catch(e){}
+  /* 캔들은 Binance 무기한 선물이 먼저, 없는 코인만 Bybit. 바이낸스가 막히거나 연결이 안 되면 그동안만 Bybit로 보여주고(alt에 이유) 되는 대로 돌아가요 */
+  let src='bybit',alt='',got='',gotAt=0,seq=0;const BTF={'5':'5m','15':'15m','60':'1h','240':'4h','D':'1d'};
+  async function resolve(no=''){const bs=await binFind(base),why=no||(binBlock()?'blk':bs==null?'net':'');
+    if(bs&&!why){src='binance';alt='';return bs}src='bybit';alt=bs===''?'':why;
     for(const s of [base+'USDT','1000'+base+'USDT','10000'+base+'USDT','1000000'+base+'USDT',base+'1000USDT']){try{const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${s}&interval=60&limit=1`);if(r.result?.list?.length)return s}catch(e){}}return null}
-  async function load(){
-    $('info').textContent='불러오는 중…';
-    if(!sym)sym=await resolve();if(!sym){$('info').textContent=`Binance·Bybit 무기한 선물에 ${base}가 없어요.`;return}
-    const sn=$('src');if(sn)sn.textContent=(src==='binance'?'Binance':'Bybit')+' 무기한 선물 캔들 ('+sym+')';
-    if(src==='binance'){const r=await j(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${BTF[tf]||'1h'}&limit=1000`);
-      K=r.map(a=>({time:Math.floor(+a[0]/1000),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[7]}))}
-    else{const r=await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${tf}&limit=1000`);
-      K=r.result.list.map(a=>({time:Math.floor(+a[0]/1000),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[6]})).sort((a,b)=>a.time-b.time)}
-    paint();
-    const n=K.length;chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-200),to:n+3});sched();
+  /* [시각, 시가, 고가, 저가, 종가, 거래대금] (거래소가 준 글자 그대로) */
+  const pull=async()=>src==='binance'?(await j(`https://fapi.binance.com/fapi/v1/klines?symbol=${sym}&interval=${BTF[tf]||'1h'}&limit=1000`)).map(a=>[+a[0],a[1],a[2],a[3],a[4],a[7]])
+    :(await j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${sym}&interval=${tf}&limit=1000`)).result.list.map(a=>[+a[0],a[1],a[2],a[3],a[4],a[6]]).sort((a,b)=>a[0]-b[0]);
+  const label=old=>{const e=$('src');if(e)e.textContent=(src==='binance'?'Binance':'Bybit')+` 무기한 선물 캔들 (${sym})`+(old?` · ${old==='blk'?'바이낸스가 요청을 잠시 막아서':'바이낸스에 연결이 안 돼서'} ${new Date(gotAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 값이에요`:alt==='blk'?' · 바이낸스가 요청을 막은 동안만 대신 보여줘요':alt==='net'?' · 바이낸스에 연결이 안 돼서 대신 보여줘요':'')};
+  async function load(){const n=++seq,late=()=>n!==seq;
+    if(got!==src+sym+tf)$('info').textContent='불러오는 중…';
+    if(!sym||alt&&!binBlock()){const s=await resolve();if(late())return;sym=s}if(!sym){$('info').textContent=alt?'바이낸스가 막혀 있고 Bybit에도 없는 코인이라 차트를 못 그려요. 풀리면 다시 받아요.':`Binance·Bybit 무기한 선물에 ${base}가 없어요.`;return}
+    let R;try{R=await pull()}catch(e){if(late())return;const no=e&&e.binBlock?'blk':'net';if(src!=='binance')throw e;
+      /* 같은 간격의 캔들이 이미 있으면 그대로 두고 언제 값인지 적음 */if(K.length&&got===src+sym+tf){label(no);sched();return}
+      const s=await resolve(no);if(late())return;sym=s;if(!s)throw e;R=await pull()}
+    if(late())return;
+    /* 가격 소수 자리: 글자 끝의 0을 뺀 자리 수. 기본값(2자리)이면 싼 코인이 0.00으로 보여요 */
+    let d=0;for(const a of R.slice(-300))for(let i=1;i<5;i++){const m=/\.(\d*?)0*$/.exec(String(a[i]));if(m&&m[1].length>d)d=m[1].length}if(d!==dec){dec=d;cs.applyOptions({priceFormat:{type:'price',precision:d,minMove:10**-d}})}
+    const same=got===src+sym+tf;K=R.map(a=>({time:Math.floor(a[0]/1000),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[5]}));got=src+sym+tf;gotAt=Date.now();label();paint();
+    /* 새로 받을 때마다 보던 자리와 확대가 풀리지 않게, 코인·간격이 바뀔 때만 맞춤 */const N=K.length;if(!same)chart.timeScale().setVisibleLogicalRange({from:Math.max(0,N-200),to:N+3});sched();
   }
-  await load().catch(e=>{$('info').textContent='차트를 불러오지 못했어요: '+e.message});
-  const timer=setInterval(()=>{if(!document.hidden)load().catch(()=>{})},60e3);
+  const fail=e=>{if(got!==src+sym+tf)$('info').textContent='차트를 불러오지 못했어요: '+e.message};
+  await load().catch(fail);const onUp=()=>load().catch(fail);window.addEventListener('od-bin-up',onUp);
+  const timer=setInterval(()=>{if(!document.hidden)load().catch(fail)},60e3);
   /* 알림선 표시 + 차트 클릭 가격 전달 */
   let alines=[];
   const setAlerts=list=>{for(const l of alines)cs.removePriceLine(l);alines=(list||[]).map(a=>cs.createPriceLine({price:a.price,color:alpha(ink,.8),lineWidth:1,lineStyle:1,axisLabelVisible:true,title:'🔔 '+(a.dir==='above'?'↑':'↓')}))};
   if(opt.onClick)chart.subscribeClick(pr=>{if(!pr.point)return;const v=cs.coordinateToPrice(pr.point.y);if(v!=null&&isFinite(v))opt.onClick(v)});
-  return{setAlerts,destroy(){window.removeEventListener('odc-col',onCol);window.removeEventListener('od-theme',onTheme);clearInterval(timer);ro.disconnect();chart.remove()},reload:load};
+  return{setAlerts,destroy(){window.removeEventListener('od-bin-up',onUp);window.removeEventListener('odc-col',onCol);window.removeEventListener('od-theme',onTheme);clearInterval(timer);ro.disconnect();chart.remove()},reload:load};
 }
 
 async function openChart(base,meta={}){
   style();
   const back=document.createElement('div');back.className='odc-back';
-  back.innerHTML=`<div class="odc" role="dialog" aria-modal="true" aria-label="${esc(base)} 차트"><div class="odc-h"><h2><em>${esc(base)}</em><span class="k">${esc(meta.kind||'')}</span></h2><button class="odc-x" aria-label="닫기">✕</button></div><div data-r="body"></div></div>`;
+  back.innerHTML=`<div class="odc" role="dialog" aria-modal="true" aria-label="${esc(base)} 차트"><div class="odc-h"><h2><em>${esc(base)}</em>${meta.kind?`<span class="k">${esc(meta.kind)}</span>`:''}</h2><button class="odc-x" aria-label="닫기">✕</button></div><div data-r="body"></div></div>`;
   document.body.appendChild(back);document.body.style.overflow='hidden';
   let inst=null;
   const close=()=>{inst&&inst.destroy();back.remove();document.body.style.overflow='';document.removeEventListener('keydown',onKey)};
@@ -989,13 +1060,13 @@ const binSym=s=>{if(BIN_ALIAS[s])return BIN_ALIAS[s];const k=symScale(s);return 
    바이낸스 선물에 없는 코인만 Gate.io로 대체. 행 모양은 Gate contract_stats와 같게 맞춤(time=구간 시작 초, 크기는 코인 개수, 가격은 코인 1개 기준) */
 let BYQ2=0;const byPace=async()=>{const t=Math.max(Date.now(),BYQ2);BYQ2=t+160;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
 /* 응답(헤더)이 ms 안에 안 오면 끊어요: 응답 없는 곳 하나가 페이지 갱신을 붙잡지 않게. 큰 목록의 본문 내려받기는 끊지 않음 */
-async function tfetch(u,o={},ms=15000){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
-  try{return await fetch(u,{...o,signal:ac.signal})}catch(e){if(ac.signal.aborted){const x=new Error(`응답 없음 (${Math.round(ms/1000)}초)`);x.net=true;x.timeout=true;throw x}throw e}finally{clearTimeout(tm)}}
+async function tfetch(u,o={},ms=15000){const tk=BINRE.test(u)?await binSlot(u,o.signal):null,ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);/* 바이낸스 차례를 기다린 시간은 제한에 넣지 않음 */
+  try{return await fetch(u,{...o,signal:ac.signal,...(tk?{odSlot:tk}:{})})}catch(e){if(ac.signal.aborted){const x=new Error(`응답 없음 (${Math.round(ms/1000)}초)`);x.net=true;x.timeout=true;throw x}throw e}finally{clearTimeout(tm)}}
 /* 브라우저에서는 요청 제한(CORS 헤더 없는 429)과 접속 차단·네트워크 끊김이 똑같이 '연결 실패'로 보여서 둘 다 적어요 */
 const NETMSG='연결 실패 (요청 제한이거나 접속 차단)';
 async function fjson(u){let to=0;for(let n=0;;n++){let r;try{if(u.includes('api.bybit.com'))await byPace();r=await tfetch(u)}catch(e){if(e&&e.binBlock)throw e;if(e&&e.timeout){if(to++<1)continue;throw e}
     if(n<3){await new Promise(x=>setTimeout(x,1500*2**n));continue}const x=new Error(NETMSG);x.net=true;throw x}
-  if(BINRE.test(u)&&(r.status===429||r.status===418)){const b=binBlock(),e=new Error(b?binBlockMsg(b):'HTTP '+r.status);e.binBlock=true;e.status=r.status;throw e}
+  if(BINRE.test(u)&&(r.status===429||r.status===418)){const h=binHost(u);throw binErr(binBlock(h)||{until:Date.now(),code:r.status},h)}
   if((r.status===429||r.status>=500)&&n<3){await new Promise(x=>setTimeout(x,1500*(n+1)));continue}if(!r.ok){const e=new Error('HTTP '+r.status);e.status=r.status;throw e}return r.json()}}
 const GQM={};let GQP=null;const gateMult=async g=>{if(!GQP)GQP=fjson('https://api.gateio.ws/api/v4/futures/usdt/contracts').then(cs=>{for(const c of cs)GQM[c.name]=+c.quanto_multiplier||1}).catch(()=>{GQP=null});await GQP;return GQM[g]};
 /* 같은 탭 안 페이지끼리 공유하는 캐시(sessionStorage) + 이 페이지 메모리. 지난 봉은 안 바뀌니 새 시간분만 더 받음 */
@@ -1003,18 +1074,26 @@ const MEMC=new Map();
 const cGet=k=>{if(MEMC.has(k))return MEMC.get(k);try{const v=JSON.parse(sessionStorage.getItem('odc:'+k)||'null');if(v)MEMC.set(k,v);return v}catch(e){return null}};
 const cPut=(k,v)=>{MEMC.set(k,v);try{sessionStorage.setItem('odc:'+k,JSON.stringify(v))}catch(e){try{for(const x of Object.keys(sessionStorage))if(x.startsWith('odc:'))sessionStorage.removeItem(x);sessionStorage.setItem('odc:'+k,JSON.stringify(v))}catch(e2){}}};
 async function memo(k,ttl,fn){const c=cGet(k);if(c&&Date.now()-c.at<ttl)return c.v;const v=await fn();cPut(k,{at:Date.now(),v});return v}
-/* 바이낸스 선물 종목 목록(6시간 저장): 없는 코인은 요청하지 않고 바로 다른 곳으로 */
-let BSET=null;const binSet=async()=>{if(BSET&&Date.now()-BSET.t<6*3600e3)return BSET.s;try{const a=await memo('bin-syms',6*3600e3,async()=>(await fjson('https://fapi.binance.com/fapi/v1/ticker/price')).map(x=>x.symbol));BSET={t:Date.now(),s:new Set(a)};return BSET.s}catch(e){return null}};
+/* 바이낸스 선물 종목 목록(od-bin-syms, 6시간마다 새로): 없는 코인은 요청하지 않고 바로 다른 곳으로.
+   새 목록을 못 받으면 지난 목록을 써요. 막힌 것을 '바이낸스에 없는 코인'이라고 말하지 않으려고. 목록이 아예 없으면 null */
+let BSET=null,BSP=null;
+async function binSet(){if(!BSET){const c=LS.get('od-bin-syms',null);if(c&&Array.isArray(c.a)&&c.a.length>100)BSET={t:c.t,s:new Set(c.a)}}
+  if(BSET&&Date.now()-BSET.t<6*3600e3)return BSET.s;if(BSP)return BSP;
+  BSP=(async()=>{try{const a=(await fjson('https://fapi.binance.com/fapi/v1/ticker/price')).map(x=>x.symbol);BSET={t:Date.now(),s:new Set(a)};LS.set('od-bin-syms',{t:BSET.t,a})}catch(e){}finally{BSP=null}return BSET?BSET.s:null})();return BSP}
+const noBin=()=>Object.assign(new Error('바이낸스 없음'),{none:true});
+/* 코인 이름 → 바이낸스 선물 이름: 다른 이름, 1000개 묶음 계약(1000BONK 등)까지 찾음. 없으면 '', 목록을 못 받았으면 null */
+async function binFind(base){const S=await binSet();return S?[BIN_ALIAS[base+'USDT'],base+'USDT','1000'+base+'USDT','1000000'+base+'USDT'].find(s=>s&&S.has(s))||'':null}
 async function flowRaw(sym,lo,to,prev,oiGiven){const H=3600e3,bs=binSym(sym);
-  {const BS=await binSet();if(BS&&BS.size>100&&!BS.has(bs))throw new Error('바이낸스 없음')}
-  const K=prev?prev.K.filter(k=>k[0]<lo):[];for(let s=lo;s<to;){const r=await fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=${bs}&interval=1h&startTime=${s}&endTime=${to}&limit=1500`);if(!r.length)break;for(const k of r)K.push([k[0],+k[1],+k[2],+k[3],+k[4],+k[7],+k[10]]);const nx=r.at(-1)[0]+H;if(r.length<1500||nx<=s)break;s=nx}
-  if(K.length<2)throw new Error('바이낸스 없음');
+  {const BS=await binSet();if(BS&&BS.size>100&&!BS.has(bs))throw noBin()}
+  const K=prev?prev.K.filter(k=>k[0]<lo):[];for(let s=lo;s<to;){const lim=Math.min(1500,Math.ceil((to-s)/H)+2);/* 필요한 만큼만: 개수가 요청 무게를 정해요 (1500개는 10, 99개까지는 1) */
+    const r=await fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=${bs}&interval=1h&startTime=${s}&endTime=${to}&limit=${lim}`);if(!r.length)break;for(const k of r)K.push([k[0],+k[1],+k[2],+k[3],+k[4],+k[7],+k[10]]);const nx=r.at(-1)[0]+H;if(r.length<lim||nx<=s)break;s=nx}
+  if(K.length<2)throw noBin();
   const OI=new Map(prev?prev.OI:[]),LR=new Map(prev?prev.LR:[]),OB=new Map(prev?prev.OB||[]:[]);if(oiGiven)for(const [t,v] of oiGiven)OI.set(+t,+v);
   const page=async(url,lim,put)=>{for(let e=to;;){const d=await fjson(url+`&startTime=${lo}&endTime=${Math.floor(e)}&limit=${lim}`);const l=d.result?.list||[];if(!l.length)break;let mn=Infinity;for(const x of l){put(x);mn=Math.min(mn,+x.timestamp)}if(l.length<lim||mn<=lo)break;e=mn-1}};
   await Promise.all([oiGiven?0:page(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${sym}&intervalTime=1h`,200,x=>OI.set(+x.timestamp,+x.openInterest)).catch(()=>{}),
     page(`https://api.bybit.com/v5/market/account-ratio?category=linear&symbol=${sym}&period=1h`,500,x=>LR.set(+x.timestamp,+x.sellRatio?+x.buyRatio/+x.sellRatio:1)).catch(()=>{}),
     /* 바이낸스 미결제약정(달러)도 더함. 바이낸스는 최근 30일까지만 줘서 짧은 기간에만 */
-    !oiGiven&&to-lo<=29*24*H?fjson(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${bs}&period=1h&startTime=${lo}&limit=500`).then(r=>{if(Array.isArray(r))for(const x of r)OB.set(+x.timestamp,+x.sumOpenInterestValue)}).catch(()=>{}):0]);
+    !oiGiven&&to-lo<=29*24*H?fjson(`https://fapi.binance.com/futures/data/openInterestHist?symbol=${bs}&period=1h&startTime=${lo}&limit=500`).then(r=>{if(Array.isArray(r))for(const x of r)OB.set(+x.timestamp,+x.sumOpenInterestValue)}).catch(e=>{/* 막혔으면 반쪽 합계를 만들지 않고 나중에 다시 */if(e&&e.binBlock)throw e}):0]);
   return{K,OI:[...OI.entries()],LR:[...LR.entries()],OB:[...OB.entries()]}}
 function flowRows(raw,from,scale){const H=3600e3,OI=new Map(raw.OI),LR=new Map(raw.LR),OB=new Map(raw.OB||[]);let po=null,pl=1,pb=null;const st=[],cs=[];
   /* 바이낸스 값이 기간 처음부터 있을 때만 합산(중간에 생기면 가짜 증가로 보임) */const t0=raw.K.find(k=>k[0]>=from)?.[0],useB=OB.size>0&&t0!=null&&[...OB.keys()].some(t=>t<=t0+H);
@@ -1022,7 +1101,9 @@ function flowRows(raw,from,scale){const H=3600e3,OI=new Map(raw.OI),LR=new Map(r
     /* 크기 × 가격 = 실제 체결 금액이 되도록 금액 ÷ 종가로 둠 */
     st.push({time:t/1000,oi_qty:po,open_interest_usd:(po!=null?po*c:0)+(useB&&pb!=null?pb:0),lsr_account:lr,mark_price:mp,long_taker_size:mp?tbq/mp:0,short_taker_size:mp?(qv-tbq)/mp:0,buy_usd:tbq,sell_usd:qv-tbq});cs.push({t:t/1000,o:o/scale,h:h/scale,l:l/scale,c:mp})}
   const oi=raw.OI.filter(x=>x[0]>=from-H).sort((a,b)=>a[0]-b[0]);return{st,cs,oi,mult:1,src:'binance',oiN:raw.OI.length,lrN:raw.LR.length,obN:useB?OB.size:0}}
-async function flowStats(o){const H=3600e3,{sym,scale=1}=o,base=o.base||symBase(sym);const to=o.to||Date.now(),from=Math.floor((o.from||to-(o.hours||48)*H)/H)*H;
+/* 바이낸스 선물에 없는 코인(why 'none')이거나 연결이 안 될 때(why 'net')만 Gate.io 값. 요청을 막은 동안(binBlock)은 Gate로 바꾸지 않고 그대로 알려요.
+   wait: 목록을 훑는 화면용. 풀릴 때까지 기다렸다가 이어서 받아요 */
+async function flowStats(o){if(o.wait)return binTry(()=>flowStats({...o,wait:0}));const H=3600e3,{sym,scale=1}=o,base=o.base||symBase(sym);const to=o.to||Date.now(),from=Math.floor((o.from||to-(o.hours||48)*H)/H)*H;
   try{
     if(o.from){/* 긴 기간(신호 검증)은 캐시 없이: 바깥에서 따로 저장 */const raw=await flowRaw(sym,from,to,null,Array.isArray(o.oi)?o.oi:null);return flowRows(raw,from,scale)}
     const key='fs:'+sym,c=cGet(key),now=Date.now();let raw;
@@ -1030,9 +1111,9 @@ async function flowStats(o){const H=3600e3,{sym,scale=1}=o,base=o.base||symBase(
     else if(c&&c.from<=from&&now-c.at<6*H){const last=c.raw.K.at(-1)[0];raw=await flowRaw(sym,last-2*H,to,c.raw);raw.K=raw.K.filter(k=>k[0]>=c.from);cPut(key,{at:now,from:c.from,raw})}
     else{raw=await flowRaw(sym,from,to,null);cPut(key,{at:now,from,raw})}
     return flowRows(raw,from,scale)}
-  catch(e){if(o.noGate)throw e;const g=base+'_USDT',m=await gateMult(g);if(m==null)throw new Error('바이낸스·Gate 모두 없음');const lim=Math.min(1000,Math.ceil((to-from)/H)+1);
+  catch(e){if(o.noGate||e&&e.binBlock)throw e;const why=e&&(e.none||e.status===400)?'none':'net',g=base+'_USDT',m=await gateMult(g);if(m==null)throw new Error('바이낸스·Gate 모두 없음');const lim=Math.min(1000,Math.ceil((to-from)/H)+1);
     const [st,cs]=await Promise.all([fjson(`https://api.gateio.ws/api/v4/futures/usdt/contract_stats?contract=${g}&interval=1h&limit=${lim}`),fjson(`https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${g}&interval=1h&limit=${lim}`)]);
-    return{st,cs:cs.map(x=>({t:+x.t,o:+x.o,h:+x.h,l:+x.l,c:+x.c})),oi:null,mult:m,src:'gate'}}}
+    return{st,cs:cs.map(x=>({t:+x.t,o:+x.o,h:+x.h,l:+x.l,c:+x.c})),oi:null,mult:m,src:'gate',why}}}
 /* 청산 기록: OKX 공개 API가 최근 약 24시간 청산 주문을 줌(바이낸스·바이비트는 실시간 웹소켓만). 시간별로 묶어 돌려줌 */
 let OKQ=0;const okPace=async()=>{const t=Math.max(Date.now(),OKQ);OKQ=t+120;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
 const okxCt=()=>memo('okx-ct',3600e3,async()=>{const d=await fjson('https://www.okx.com/api/v5/public/instruments?instType=SWAP');const m={};for(const i of d.data||[])if(i.settleCcy==='USDT'&&i.ctType==='linear')m[i.instFamily]=+i.ctVal;return m});
@@ -1073,10 +1154,11 @@ async function sigLogFill(max=12){const L=slGet(),now=Date.now(),H=3600e3,D=24*H
       if(e.dir&&e.tp){const L1=e.dir==='L',tpP=e.p*(1+(L1?e.tp:-e.tp)/100),slP=e.p*(1+(L1?-e.sl:e.sl)/100);let res=null;for(const x of W){const hs=L1?x[2]<=slP:x[1]>=slP,ht=L1?x[1]>=tpP:x[2]<=tpP;if(hs){res=-e.sl;break}if(ht){res=e.tp;break}}e.res=res}
       if(now-e.at>=7*D+H){e.hi=hi;e.done=true}}catch(err){}}
   if(n)slSet(L);return L}
-const SRCN={binance:'바이낸스 선물 체결 + 바이비트 미결제약정·계정 비율',gate:'Gate.io (바이낸스 선물에 없는 코인)'};
+const SRCN={binance:'바이낸스 선물 체결 + 바이비트 미결제약정·계정 비율',gate:'Gate.io (바이낸스 선물에 없는 코인)',net:'Gate.io (바이낸스에 연결이 안 돼서 대신)'};
 /* 평단 나눠 보기: 바이낸스 선물 공개 통계 + 체결 샘플. 모두 추정치 */
-async function bget(u){for(let n=0;n<3;n++){try{const r=await fetch(u);if(r.ok)return r.json();if(r.status===400)return null}catch(e){}await new Promise(r=>setTimeout(r,1500*(n+1)))}return null}
-async function costBasis(sym,scale=1){return memo('cb:'+sym+':'+scale,10*60e3,()=>costBasis0(sym,scale))}
+async function bget(u){for(let n=0;n<3;n++){try{const r=await binTry(()=>tfetch(u));if(r.ok)return r.json();if(r.status===400)return null}catch(e){if(e&&e.binBlock)return null}await new Promise(r=>setTimeout(r,1500*(n+1)))}return null}
+/* 10분 저장. 못 받은 결과(null)는 저장하지 않고, 바이낸스 선물에 없는 코인은 묻지 않음 */
+async function costBasis(sym,scale=1){const S=await binSet(),k='cb:'+sym+':'+scale,c=cGet(k);if(c&&c.v&&Date.now()-c.at<10*60e3)return c.v;if(S&&!S.has(binSym(sym)))return null;const v=await costBasis0(sym,scale);if(v)cPut(k,{at:Date.now(),v});return v}
 async function costBasis0(sym,scale=1){sym=binSym(sym);const F='https://fapi.binance.com/futures/data/',q=`?symbol=${sym}&period=1h&limit=168`;
   const [oi,tp,ga,tk]=await Promise.all(['openInterestHist','topLongShortPositionRatio','globalLongShortAccountRatio','takerlongshortRatio'].map(e=>bget(F+e+q)));
   if(!Array.isArray(oi)||oi.length<24)return null;
@@ -1106,5 +1188,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={phState,CHART_NAV,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,SETUP,circMap,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,SETUP,circMap,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

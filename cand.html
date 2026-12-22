@@ -79,7 +79,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=60"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -142,7 +142,7 @@ let LC=null;
 function draw(R,info){LC=[R,info];const G=['bounce','bounceW','hotS','hot'].map(k=>[k,OD.setupNow(k)]);
   const row=r=>{const M=r.M,ratio=M.sv>0?M.v24/M.sv:null;return`<tr><td class="l"><a href="./view.html#${encodeURIComponent(r.base)}"><b>${esc(r.base)}</b></a><span class="tgs">${OD.leadTag(r.M)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${r.fr!=null&&r.fr<=-.0005?'<span class="tg" title="펀딩 음수: 숏이 붐빔">숏 붐빔</span>':r.fr>=.0005?'<span class="tg" title="펀딩 양수: 롱이 붐빔">롱 붐빔</span>':''}${xTags(r)}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}</span></td>
     <td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td>${usd(M.v24)}</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(M.fcv)}">${pc(M.fcv)}</td><td>${ratio==null?'–':(ratio>=10?ratio.toFixed(0):ratio.toFixed(1))+'배'}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td><td>${r.oiC==null?'–':(r.oiC*100).toFixed(1)+'%'}</td><td class="l sm">${xRead(r)}</td>
-    <td class="l"><a class="wdl" href="./plan.html#${encodeURIComponent(r.base)}!${OD.SETUP[M.k]&&OD.SETUP[M.k].fam==='H'?'S':'L'}" title="진입 전 점검: 손절 폭, 물량, 필요한 승률">점검</a> <a class="wdl" href="./cvd.html#${encodeURIComponent(r.base)}">CVD</a> <a class="wdl" href="./coin.html#${encodeURIComponent(r.base)}!wd">출금</a></td></tr>`};
+    <td class="l"><a class="wdl" href="${esc(OD.chartUrl(r.sym))}" target="od-chart" title="${OD.CHARTTIP}">차트</a> <a class="wdl" href="./plan.html#${encodeURIComponent(r.base)}!${OD.SETUP[M.k]&&OD.SETUP[M.k].fam==='H'?'S':'L'}" title="진입 전 점검: 손절 폭, 물량, 필요한 승률">점검</a> <a class="wdl" href="./cvd.html#${encodeURIComponent(r.base)}">CVD</a> <a class="wdl" href="./coin.html#${encodeURIComponent(r.base)}!wd">출금</a></td></tr>`};
   const head='<thead><tr><th class="l">코인</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th>거래대금</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="선물 시장가 순매수 ÷ 선물 거래대금">선물 순매수</th><th title="선물 거래대금 ÷ 현물 거래대금. 크면 레버리지가 끌고 가는 움직임">선물÷현물</th><th>펀딩</th><th title="미결제약정 수량 ÷ 유통량">OI÷유통량</th><th class="l" title="과열 코인만. 큰손 = 바이낸스 상위 트레이더 롱 비중 − 전체 계정 롱 비중, 바이비트 = 계정 롱 비중, 빗썸 = 원화 값이 바이낸스보다 비싼 정도">롱숏 · 빗썸</th><th class="l">더 보기</th></tr></thead>';
   let h='';for(const [k,z] of G){const S=OD.SETUP[k],L=R.filter(r=>r.M.k===k).sort((a,b)=>b.M.vr-a.M.vr);
     h+=`<div class="grp ${z.tone||'nu'}"><h2>${esc(S.n)} <small>${L.length}개${z.weak?' · 성적이 약해서 참고용':''}</small></h2>${ev(S,k,z)}${L.length?`<div class="tbl"><table>${head}<tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="none">지금 해당하는 코인이 없어요.</p>'}</div>`}
@@ -151,20 +151,23 @@ function draw(R,info){LC=[R,info];const G=['bounce','bounceW','hotS','hot'].map(
   h+=`<div class="grp nu"><h2>거래량만 터진 코인 <small>${V.length}개</small></h2><p class="ev">24시간 ±4% 넘게 움직이고 거래량이 평소 3배 넘게 터졌지만 위 조합에는 안 들어가요. 연구에서 이 상태만으로는 방향 근거가 없었어요 (크게 움직일 가능성만 높음). 참고용이에요.</p>${V.length?`<div class="tbl"><table>${head}<tbody>${V.map(row).join('')}</tbody></table></div>`:'<p class="none">없어요.</p>'}</div>`;
   h+=`<p class="sm" style="margin-top:10px">${esc(OD.setupAt())} · ${info.src==='worker'?`워커가 24시간 ±4% 넘게 움직인 ${info.all}종목을 돌아가며 보는 중이에요 (마지막 신호 ${when(info.hb)}). 그중 최근 24시간에 조합에 걸린 ${info.chk}종목을 지금 값으로 다시 계산했어요.`:`전체 ${info.all}종목 중 24시간 ±4% 넘게 움직인 ${info.chk}종목을 자세히 봤어요.`}</p>`;
   $('#out').innerHTML=h}
-async function run(ev){if(busy)return;const force=!!(ev&&ev.type==='click');busy=true;$('#go').disabled=true;const t0=Date.now();
+let failed=false;
+async function run(ev){if(busy)return;const force=!!(ev&&ev.type==='click');busy=true;failed=false;$('#go').disabled=true;const t0=Date.now();
   try{$('#stat').textContent='시세 받는 중…';
-    const C=await OD.candScan((d,n)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=`자세히 보는 중… ${d}/${n}`},force);
+    const C=await OD.candScan((d,n,w)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=w?'바이낸스가 막혀서 기다리는 중… 풀리면 이어서 점검해요':`자세히 보는 중… ${d}/${n}`},force);
     draw(C.R,C);LOG=OD.candLog();$('#bar').style.width='100%';const CM=C.circ;
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${Math.round((Date.now()-t0)/1000)}초 · 15분마다 다시 봐요`;
     await fill();drawLog();drawLive();XL=OD.xLog();await xfill();xdraw();
     if(!CM)OD.circMap().then(m=>{if(m)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
-  }catch(e){const L=OD.candLast();$('#stat').textContent='새로 받지 못했어요: '+e.message+(L?` · 아래는 ${when(L.t)} 결과예요`:'')}finally{busy=false;$('#go').disabled=false}}
+  }catch(e){failed=true;const L=OD.candLast();$('#stat').textContent='새로 받지 못했어요: '+e.message+(L?` · 아래는 ${when(L.t)} 결과예요`:'')}finally{busy=false;$('#go').disabled=false}}
 const when=t=>new Date(t).toLocaleString('ko-KR',new Date(t).toDateString()===new Date().toDateString()?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 $('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);delete b.dataset.sure;b.textContent='기록 지우기';drawLog()};
 drawLog();drawLive();xdraw();{const L=OD.candLast();if(L){draw(L.R,L);$('#stat').textContent=`지난 결과(${when(L.t)})를 먼저 보여주는 중…`}}
 /* 언락 목록이 뒤늦게 오면 표시만 다시 붙여요 */
 addEventListener('od-unlock',()=>{if(LC)draw(...LC)});OD.unlockRefresh();
-run();setInterval(()=>{if(!document.hidden)run()},15*60e3);
+/* 바이낸스가 막혔다가 풀리면 바로, 다시 이 탭을 볼 때 15분 넘은 결과면 바로 */
+run();setInterval(()=>{if(!document.hidden)run()},15*60e3);addEventListener('od-bin-up',()=>{if(failed)run()});
+document.addEventListener('visibilitychange',()=>{const L=OD.candLast();if(!document.hidden&&(!L||Date.now()-L.t>15*60e3)&&!OD.binBlock())run()});
 }
 </script>
 </body>

@@ -121,7 +121,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=60"></script>
 <script>if(location.hash.length>1)location.replace("./coin.html"+location.hash);</script>
 <script>
 {
@@ -168,7 +168,7 @@ async function run(){
     await pool(top,6,async d=>{
       const [oi,fs]=await Promise.allSettled([
         j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${d.sym}&intervalTime=1h&limit=25`),
-        OD.flowStats({sym:d.sym,base:d.base,scale:d.sc,hours:48})]);
+        OD.flowStats({sym:d.sym,base:d.base,scale:d.sc,hours:48,wait:1})]);d.miss=fs.status!=='fulfilled';
       const st=fs.status==='fulfilled'?{status:'fulfilled',value:fs.value.st}:fs,cs=fs.status==='fulfilled'?{status:'fulfilled',value:fs.value.cs}:fs;if(fs.status==='fulfilled')d.src=fs.value.src;
       if(oi.status==='fulfilled'){const l=oi.value.result.list;if(l.length>1){const n=+l[0].openInterest,o=+l.at(-1).openInterest;d.doi=o?(n/o-1)*100:null}}
       if(st.status==='fulfilled'&&st.value.length>4){const s=st.value,m=fs.value.mult;let c=0,c4=0;s.slice(-24).forEach((a,i,arr)=>{const v=((a.long_taker_size||0)-(a.short_taker_size||0))*m*(+a.mark_price||0);c+=v;if(i>=arr.length-4)c4+=v});d.cvd=c;d.cvd4=c4;
@@ -177,7 +177,8 @@ async function run(){
       const g2=OD.sigCond(d,SP);d.C=g2.C;d.hits=g2.hits;
     },(n,m)=>{$('#bar').style.width=(n/m*100)+'%';$('#stat').textContent=OLDN+`점검 중… ${n}/${m}`});
     // 직전 점검 대비 새로 3개 이상 충족한 종목
-    const nowHits=new Map(DATA.filter(d=>d.C).map(d=>[d.base,d.hits]));
+    /* 체결을 못 받은 종목은 조건이 덜 맞은 것처럼 보여서, 직전 값을 그대로 둠 (다음 점검에서 가짜 NEW가 안 뜨게) */
+    const nowHits=new Map(DATA.filter(d=>d.C).map(d=>[d.base,d.miss&&PREV&&PREV.has(d.base)?Math.max(PREV.get(d.base),d.hits):d.hits]));
     if(PREV){for(const d of DATA){if(d.hits>=3&&PREV.has(d.base)&&PREV.get(d.base)<3){d.fresh=true;
         if($('#newal').checked)OD.notify(`${d.base} 급등 준비 ${d.hits}/${SMAX}`,`새로 3개 이상 충족 · 24시간 ${d.c24>=0?'+':''}${d.c24.toFixed(1)}% · OI ${d.doi!=null?(d.doi>=0?'+':'')+d.doi.toFixed(1)+'%':'–'}`,{side:'B',href:'./'})}}}
     for(const d of DATA)if(d.C&&d.hits>=3)OD.sigLog.add({kind:'급등 준비',base:d.base,sym:d.sym,p:d.p,why:`${d.hits}/${SMAX} 충족`});/* 실전 기록 */
@@ -187,7 +188,7 @@ async function run(){
   finally{busy=false;$('#go').disabled=false;tickStat()}
 }
 let PREV=null,LASTRUN=0,OLDN='';const p2=n=>String(n).padStart(2,'0');
-function tickStat(){if(!LASTRUN||busy)return;const d=new Date(LASTRUN),left=Math.max(0,Math.ceil((LASTRUN+300e3-Date.now())/60e3));$('#stat').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())} 점검 · ${DATA.length}개 종목 · ${left}분 뒤 자동 점검`+(DATA.some(x=>x.fresh)?' · NEW = 직전 점검 뒤 새로 3개 이상':'')}
+function tickStat(){if(!LASTRUN||busy)return;const d=new Date(LASTRUN),left=Math.max(0,Math.ceil((LASTRUN+300e3-Date.now())/60e3));$('#stat').textContent=`${p2(d.getHours())}:${p2(d.getMinutes())} 점검 · ${DATA.length}개 종목 · ${left}분 뒤 자동 점검`+(DATA.some(x=>x.fresh)?' · NEW = 직전 점검 뒤 새로 3개 이상':'')+(n=>n?` · ${n}종목은 체결 기록을 못 받아 ③④가 비어요`:'')(DATA.filter(x=>x.miss).length)}
 setInterval(tickStat,30e3);
 function cell(v){return v===true?'<span class="on">충족</span>':v===false?'<span class="off">–</span>':'<span class="na">데이터 없음</span>'}
 function render(){

@@ -97,9 +97,9 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <p class="sub">청산가는 격리 마진, 유지증거금 0.5% 기준 대략값이에요. 실제 값은 거래소 화면에서 확인하세요. 수수료는 시장가 0.055%×2로 계산해요.</p>
   </details>
   <div class="grid2">
-    <div class="pn"><h2>미결제약정 (7일)</h2><p>Bybit · 1시간 단위 · 계약 수량 기준</p><div class="mini" id="c-oi"></div></div>
+    <div class="pn"><h2>미결제약정 (7일)</h2><p id="oi-src">1시간 단위 · 계약 수량 기준</p><div class="mini" id="c-oi"></div></div>
     <div class="pn"><h2>누적 CVD (7일)</h2><p id="cvd-src">바이낸스 선물 체결 기준 · 시장가 매수 − 매도 (달러)</p><div class="mini" id="c-cvd"></div></div>
-    <div class="pn"><h2>펀딩비 (최근 정산 60회)</h2><p>Bybit · 양수면 롱이 숏에게 지불</p><div class="mini" id="c-fr"></div></div>
+    <div class="pn"><h2>펀딩비 (최근 정산 60회)</h2><p id="fr-src">양수면 롱이 숏에게 지불</p><div class="mini" id="c-fr"></div></div>
     <div class="pn"><h2>청산 추정 구간 (현재가 ±8%)</h2><p>최근 48시간 새로 열린 포지션 기준 추정 · 초록 = 숏 청산(위), 빨강 = 롱 청산(아래)</p><div class="lq" id="lq"></div></div>
   </div>
   <div class="pn" style="margin-top:16px"><h2>평단 나눠 보기 (최근 7일, 추정)</h2>
@@ -112,9 +112,9 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
       <li><b>큰 체결 / 작은 체결</b>: 현물은 7일, 선물은 최근 2일(바이낸스가 선물 체결은 2일까지만 조회돼요)을 28구간으로 나눠 구간마다 체결 1000건을 받아서, 한 건이 5만 달러 이상인 시장가 매수·매도와 1000달러 미만인 것의 평균가를 따로 내요. 큰 주문이 여러 체결로 쪼개지면 작게 잡힐 수 있어요. 순매수는 샘플 안의 매수 금액에서 매도 금액을 뺀 값이에요.</li>
       <li>현재가가 평단보다 위면 그쪽은 수익 중이에요. 큰손 롱이 수익 중이면 익절 물량, 손실 중이면 버티거나 손절 물량이 나올 자리로 볼 수 있어요.</li></ul></details>
   </div>
-  <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Binance USDⓈ-M 무기한 선물(fapi.binance.com). Binance에 없는 코인만 Bybit(api.bybit.com) 값을 쓰고, 그때는 칸마다 Bybit라고 적어요. '급등 준비' 점수만은 신호 검증과 같은 기준이어야 해서 예전처럼 Bybit 펀딩비·미결제약정과 Binance 체결을 함께 써요. CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
+  <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Binance USDⓈ-M 무기한 선물(fapi.binance.com). Binance에 없는 코인만 Bybit(api.bybit.com) 값을 쓰고, 그때는 칸마다 Bybit라고 적어요. '급등 준비' 점수만은 신호 검증과 같은 기준이어야 해서 예전처럼 Bybit 펀딩비·미결제약정과 Binance 체결을 함께 써요. CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 바이낸스가 요청을 잠시 막으면 5분까지는 막히기 전 값을 시각과 함께 두고, 그보다 길면 Bybit 값을 표시와 함께 보여줘요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
 </section>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=60"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -131,7 +131,7 @@ function mini(id){if(MC[id])return MC[id];const el=document.getElementById(id),m
 const cv=k=>{const e=document.createElement('span');e.style.color=`var(${k})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
 async function resolve(b){for(const s of [b+'USDT','1000'+b+'USDT','10000'+b+'USDT','1000000'+b+'USDT',b+'1000USDT']){const r=await j(`https://api.bybit.com/v5/market/tickers?category=linear&symbol=${s}`).catch(()=>null);if(r?.result?.list?.length)return{s,t:r.result.list[0],sc:OD.symScale(s)}}return null}
 /* 화면에 보이는 숫자는 Binance 무기한 선물이 먼저. Binance에 없는 코인만 Bybit 값을 써요 */
-async function binRes(b,R){const BS=await OD.binSet();if(!BS||BS.size<100)return null;for(const s of [R?OD.binSym(R.s):null,b+'USDT','1000'+b+'USDT','1000000'+b+'USDT'])if(s&&BS.has(s))return{s,sc:OD.symScale(s)};return null}
+async function binRes(b,R){const BS=await OD.binSet(),f=R?OD.binSym(R.s):'',s=BS&&BS.has(f)?f:await OD.binFind(b);return s?{s,sc:OD.symScale(s)}:null}
 async function binData(s){const F='https://fapi.binance.com',g=u=>j(F+u).catch(()=>null);
   const [tk,pi,oi,oh,fh,lr]=await Promise.all([j(F+'/fapi/v1/ticker/24hr?symbol='+s),g('/fapi/v1/premiumIndex?symbol='+s),g('/fapi/v1/openInterest?symbol='+s),g('/futures/data/openInterestHist?symbol='+s+'&period=1h&limit=169'),g('/fapi/v1/fundingRate?symbol='+s+'&limit=60'),g('/futures/data/globalLongShortAccountRatio?symbol='+s+'&period=1h&limit=1')]);
   const p=+tk.lastPrice;if(!(p>0))throw new Error('가격 없음');
@@ -145,45 +145,56 @@ function clusterBins(st,cs,price){const n=cs.length,smn=new Float64Array(n+1).fi
       if(!(mn<=lp)&&lp>=lo&&lp<price){const v=d*ls*w;dn+=v;bins[Math.min(NB-1,Math.floor((lp-lo)/st8))]+=v}
       if(!(mx>=sp)&&sp<=price*1.08&&sp>price){const v=d*(1-ls)*w;up+=v;bins[Math.min(NB-1,Math.floor((sp-lo)/st8))]+=v}}}
   return{up,dn,bins,lo,st8,NB}}
-async function load(){const b=BASE;try{OD.coinLinks($('#clinks'),b,'view')}catch(e){}$('#stat').textContent='불러오는 중…';
-  $('#read').innerHTML='';RR=null;OD.autoRead(b).then(r=>{if(b===BASE){RR=r;$('#read').innerHTML=OD.readHTML(r)}}).catch(()=>{});
-  const R0=await resolve(b),B=await binRes(b,R0).catch(()=>null);if(!R0&&!B){$('#stat').textContent=`Binance·Bybit 무기한 선물에 ${b}가 없어요.`;return}
-  const BD=B?await binData(B.s).catch(()=>null):null;if(!R0&&!BD){$('#stat').textContent='Binance에서 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';return}
+/* 같은 코인의 마지막 바이낸스 값: 막히거나 연결이 안 되면 5분까지는 시각을 붙여 그대로 보여줘요. {b 코인, d 가격·미결제약정·펀딩, dt, f 체결 묶음, ft} */
+let KEEP={},LKB='';const KEEPMS=5*60e3,hm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+async function load(){const b=BASE;if(LKB!==b){LKB=b;try{OD.coinLinks($('#clinks'),b,'view')}catch(e){}$('#read').innerHTML='';RR=null;KEEP={b};$('#stat').textContent='불러오는 중…'}
+  /* 못 읽었을 때(wait)는 앞의 판독을 그대로 둬요. 판독 상자에 읽은 시각이 있어요 */
+  OD.autoRead(b).then(r=>{if(b!==BASE||r.wait&&RR&&!RR.wait)return;RR=r;$('#read').innerHTML=OD.readHTML(r)}).catch(()=>{});
+  const R0=await resolve(b),B=await binRes(b,R0).catch(()=>null);if(b!==BASE)return;if(!R0&&!B){$('#stat').textContent=OD.binBlock()?`바이낸스가 요청을 잠시 막아서 ${b}를 아직 못 찾았어요. 풀리면 알아서 다시 받아요.`:`Binance·Bybit 무기한 선물에 ${b}가 없어요.`;return}
+  /* no: 바이낸스 값을 못 받은 이유, old: 앞에 받아 둔 값을 쓰면 그 시각 */
+  let BD=null,no='',old=0;if(B)try{BD=await binData(B.s);if(b===BASE)Object.assign(KEEP,{d:BD,dt:Date.now()})}catch(e){no=e&&e.binBlock?'blk':'net';if(KEEP.b===b&&KEEP.d&&Date.now()-KEEP.dt<KEEPMS){BD=KEEP.d;old=KEEP.dt}}
+  if(b!==BASE)return;if(!R0&&!BD){$('#stat').textContent=no==='blk'?'바이낸스가 요청을 잠시 막았어요. 풀리면 알아서 다시 받아요.':'바이낸스에서 불러오지 못했어요. 1분 뒤 다시 받아요.';return}
   /* R: 급등 준비 점수 계산용(신호 검증과 같은 기준). 화면 숫자는 BD(Binance)가 있으면 그걸 씀 */
   const R=R0||{s:B.s,sc:B.sc,t:{lastPrice:BD.p,price24hPcnt:BD.c24/100,fundingRate:(BD.fr||0)/100,openInterestValue:BD.oiv||0,nextFundingTime:BD.nf||0}};
   const t=R.t,SC=BD?B.sc:R.sc,p=BD?BD.p:+t.lastPrice,pg=p/SC;
   const [oi,fr,fs]=await Promise.allSettled([R0?j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${R.s}&intervalTime=1h&limit=169`):Promise.reject(0),R0?j(`https://api.bybit.com/v5/market/funding/history?category=linear&symbol=${R.s}&limit=60`):Promise.reject(0),
     OD.flowStats({sym:R.s,base:b,scale:R.sc,hours:167})]);
-  const st=fs.status==='fulfilled'?{status:'fulfilled',value:fs.value.st}:fs,cs=fs.status==='fulfilled'?{status:'fulfilled',value:fs.value.cs.slice(-48)}:fs,SRC=fs.status==='fulfilled'?fs.value.src:null;
   if(b!==BASE)return;
+  /* 체결(CVD): 바이낸스가 막힌 동안 다른 거래소 값으로 바꾸지 않아요. 5분 안에 받은 값이 있으면 그 값, 없으면 비워 둬요 */
+  let FS=fs.status==='fulfilled'?fs.value:null,fOld=0;const fNo=FS?'':fs.reason&&fs.reason.binBlock?'blk':/모두 없음/.test(String(fs.reason&&fs.reason.message))?'none':'net';if(FS&&FS.src==='binance')Object.assign(KEEP,{f:FS,ft:Date.now()});else if(!FS&&KEEP.b===b&&KEEP.f&&Date.now()-KEEP.ft<KEEPMS){FS=KEEP.f;fOld=KEEP.ft}
+  const st=FS?{status:'fulfilled',value:FS.st}:fs,cs=FS?{status:'fulfilled',value:FS.cs.slice(-48)}:fs,SRC=FS?FS.src:null,XN=SRC==='gate'?'Gate.io':'Binance';
   const d={c24:+t.price24hPcnt*100,fr:+t.fundingRate*100};
-  $('#src-now').textContent=SRC==='gate'?'이 코인은 바이낸스 선물에 없어서 CVD·청산 추정을 Gate.io로 계산했어요.':'';$('#cvd-src').textContent=(SRC==='gate'?'Gate.io 선물':'바이낸스 선물')+' 체결 기준 · 시장가 매수 − 매도 (달러)';
+  $('#src-now').textContent=SRC==='gate'?(FS.why==='net'?'바이낸스에 연결이 안 돼서':'이 코인은 바이낸스 선물에 없어서')+' CVD·청산 추정을 Gate.io로 계산했어요.':'';
+  $('#cvd-src').textContent=!FS?(fNo==='blk'?'바이낸스가 요청을 잠시 막아서 비워 뒀어요. 풀리면 다시 그려요':fNo==='none'?'바이낸스·Gate 선물에 없는 코인이에요':'체결 기록을 받지 못했어요'):(SRC==='gate'?'Gate.io 선물':'바이낸스 선물')+' 체결 기준 · 시장가 매수 − 매도 (달러)'+(fOld?` · ${hm(fOld)} 값`:'');
   const O=oi.status==='fulfilled'?oi.value.result.list.map(a=>[+a.timestamp,+a.openInterest]).sort((x,y)=>x[0]-y[0]):[];
   if(O.length>24){d.doi=(O.at(-1)[1]/O.at(-25)[1]-1)*100}
   const OD_=BD&&BD.O.length>24?BD.O:O,doiD=OD_.length>24?(OD_.at(-1)[1]/OD_.at(-25)[1]-1)*100:d.doi;if(d.doi==null)d.doi=doiD;
-  let S=[],lsr=null;if(st.status==='fulfilled'&&st.value.length>4){const m=fs.value.mult;S=st.value.map(a=>({time:a.time,v:((a.long_taker_size||0)-(a.short_taker_size||0))*m*(+a.mark_price||0),oiu:+a.open_interest_usd||0,lsr:+a.lsr_account||1,mp:+a.mark_price||0}));
+  let S=[],lsr=null;if(st.status==='fulfilled'&&st.value.length>4){const m=FS.mult;S=st.value.map(a=>({time:a.time,v:((a.long_taker_size||0)-(a.short_taker_size||0))*m*(+a.mark_price||0),oiu:+a.open_interest_usd||0,lsr:+a.lsr_account||1,mp:+a.mark_price||0}));
     let c=0,c4=0;S.slice(-24).forEach((a,i,arr)=>{c+=a.v;if(i>=arr.length-4)c4+=a.v});d.cvd=c;d.cvd4=c4;lsr=S.at(-1).lsr}
   let K=null;if(S.length&&cs.status==='fulfilled'&&cs.value.length){const C=cs.value.map(x=>({t:+x.t,h:+x.h,l:+x.l}));K=clusterBins(S.slice(-48),C,pg);d.up=K.up;d.dn=K.dn;
     const Hh=Math.max(...C.map(x=>x.h)),Ll=Math.min(...C.map(x=>x.l));d.pos=Hh>Ll?(pg-Ll)/(Hh-Ll):null}
   const P=OD.sigP(),sg=OD.sigCond(d,P);LASTH=sg.hits;LASTP=p;if(!$('#k-en').value){$('#k-en').value=p}calc();
-  const nf=BD&&BD.nf?BD.nf:+t.nextFundingTime,EX=BD?'Binance':'Bybit',left=nf?Math.max(0,Math.round((nf-Date.now())/60e3)):null;
-  $('#kp').innerHTML=[['가격',fp(p),pc(BD?BD.c24:d.c24)+' · 24시간 · '+EX],['미결제약정',usd(BD&&BD.oiv?BD.oiv:+t.openInterestValue),'24시간 '+pc(doiD,1)+' · '+EX],['펀딩비',pc(BD&&BD.fr!=null?BD.fr:d.fr,4),left!=null?`다음 정산 ${Math.floor(left/60)}시간 ${left%60}분 뒤`:''],
-    ['선물 CVD 24시간',d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–',d.cvd4!=null?`4시간 <span class="${d.cvd4>=0?'up':'dn'}">${usd(d.cvd4)}</span>`:'데이터 없음'],
-    ['롱숏 계정 비율',(BD&&BD.lsr!=null?BD.lsr:lsr)!=null?(BD&&BD.lsr!=null?BD.lsr:lsr).toFixed(2):'–',(BD&&BD.lsr!=null?'Binance':SRC==='gate'?'Gate.io':'Bybit')+' · 1보다 크면 롱 계정이 많음'],['위·아래 청산 비',d.up!=null&&d.dn?(d.up/d.dn).toFixed(2)+'x':d.up?'위쪽만':'–','숏 청산(위) ÷ 롱 청산(아래)'],
+  /* 칸마다 어느 거래소 값인지, 막히기 전 값이면 언제 값인지 */
+  const at=old?` ${hm(old)}`:'',ex=v=>v?'Binance'+at:'Bybit';
+  const nf=BD&&BD.nf?BD.nf:+t.nextFundingTime,EX=ex(BD),left=nf?Math.max(0,Math.round((nf-Date.now())/60e3)):null;
+  $('#kp').innerHTML=[['가격',fp(p),pc(BD?BD.c24:d.c24)+' · 24시간 · '+EX],['미결제약정',usd(BD&&BD.oiv?BD.oiv:+t.openInterestValue),'24시간 '+pc(doiD,1)+' · '+ex(BD&&BD.oiv)],['펀딩비',pc(BD&&BD.fr!=null?BD.fr:d.fr,4),(left!=null?`정산 ${Math.floor(left/60)}시간 ${left%60}분 뒤 · `:'')+ex(BD&&BD.fr!=null)],
+    ['선물 CVD 24시간',d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–',d.cvd4!=null?`4시간 <span class="${d.cvd4>=0?'up':'dn'}">${usd(d.cvd4)}</span> · ${XN}${fOld?' '+hm(fOld):''}`:fNo==='blk'?'바이낸스가 막혀서 비워 둠':fNo==='net'?'받지 못함':'데이터 없음'],
+    ['롱숏 계정 비율',(BD&&BD.lsr!=null?BD.lsr:lsr)!=null?(BD&&BD.lsr!=null?BD.lsr:lsr).toFixed(2):'–',(BD&&BD.lsr!=null?ex(1):SRC==='gate'?'Gate.io':'Bybit')+' · 1보다 크면 롱 계정이 많음'],['위·아래 청산 비',d.up!=null&&d.dn?(d.up/d.dn).toFixed(2)+'x':d.up?'위쪽만':'–','숏 청산(위) ÷ 롱 청산(아래)'],
     ['48시간 위치',d.pos!=null?(d.pos*100).toFixed(0)+'%':'–','0% = 48시간 최저'],['급등 준비',`${sg.hits}/${sg.max}`,`<a href="#calc" onclick="document.getElementById('calc').open=true">계산기로 크기 정하기 ↓</a>`]].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('');
   const NM=['① 포지션 누적','② 펀딩 음수','③ 체결 매수 우위','④ 상단 숏 클러스터','⑤ 바닥권'];
   $('#sig').innerHTML=NM.map((n,i)=>P.on[i]?`<span class="${sg.C[i]?'on':''}" title="${esc(OD.sigText(P)[i])}">${n}${sg.C[i]==null?' (데이터 없음)':''}</span>`:'').join('');
   // mini charts
   const ink=cv('--ink'),up=cv('--up'),dn=cv('--dn');
-  const co=mini('c-oi');if(!co._s)co._s=co.addLineSeries({color:ink,lineWidth:2,priceLineVisible:false});co._s.setData(OD_.map(([ts,v])=>({time:ts/1000,value:v})));co.timeScale().fitContent();
+  const co=mini('c-oi');if(!co._s)co._s=co.addLineSeries({color:ink,lineWidth:2,priceLineVisible:false,priceFormat:{type:'volume'}});$('#oi-src').textContent=`${OD_===O?'Bybit':ex(1)} · 1시간 단위 · 계약 수량 기준`;co._s.setData(OD_.map(([ts,v])=>({time:ts/1000,value:v})));co.timeScale().fitContent();
   const cc=mini('c-cvd');if(!cc._s)cc._s=cc.addAreaSeries({lineColor:ink,topColor:'rgba(0,0,0,0)',bottomColor:'rgba(0,0,0,0)',lineWidth:2,priceLineVisible:false,priceFormat:{type:'custom',formatter:usd}});let acc=0;cc._s.setData(S.map(a=>({time:a.time,value:acc+=a.v})));cc.timeScale().fitContent();
   const cf=mini('c-fr');if(!cf._s)cf._s=cf.addHistogramSeries({priceFormat:{type:'custom',formatter:v=>v.toFixed(4)+'%'},priceLineVisible:false});
+  $('#fr-src').textContent=`${ex(BD&&BD.F.length)} · 양수면 롱이 숏에게 지불`;
   const F=BD&&BD.F.length?BD.F:fr.status==='fulfilled'?fr.value.result.list.map(a=>({time:+a.fundingRateTimestamp/1000,value:+a.fundingRate*100})).sort((x,y)=>x.time-y.time):[];cf._s.setData(F.map(x=>({...x,color:x.value>=0?up:dn})));cf.timeScale().fitContent();
   // liquidation ladder (top = higher price)
   if(K){const mx=Math.max(...K.bins)||1,ci=Math.floor((pg-K.lo)/K.st8);let h='';for(let i=K.NB-1;i>=0;i--){const pr=(K.lo+(i+.5)*K.st8)*SC,above=i>ci;
       if(i===ci)h+=`<div class="cur"><span>${fp(p)}</span><span>현재가</span><span></span></div>`;else h+=`<div class="${above?'u':'d'}"><span>${fp(+pr.toPrecision(5))}</span><span><i style="width:${(K.bins[i]/mx*100).toFixed(1)}%"></i></span><span>${K.bins[i]?usd(K.bins[i]):''}</span></div>`}
-    $('#lq').innerHTML=h}else $('#lq').innerHTML='<div><span></span><span class="mu">바이낸스·Gate 모두 이 코인 선물이 없어서 추정할 수 없어요</span><span></span></div>';
-  const tm=new Date();$('#stat').textContent=`${String(tm.getHours()).padStart(2,'0')}:${String(tm.getMinutes()).padStart(2,'0')} 기준 · ${BD?'Binance '+B.s:'Bybit '+R.s} 무기한 선물`;
+    $('#lq').innerHTML=h}else $('#lq').innerHTML=`<div><span></span><span class="mu">${fNo==='blk'?'바이낸스가 요청을 잠시 막아서 비워 뒀어요. 풀리면 다시 그려요':fNo!=='none'?'체결 기록을 받지 못해서 추정하지 못했어요. 1분 뒤 다시 받아요':'바이낸스·Gate 모두 이 코인 선물이 없어서 추정할 수 없어요'}</span><span></span></div>`;
+  $('#stat').textContent=`${hm(old||Date.now())} 기준 · ${BD?'Binance '+B.s:'Bybit '+R.s} 무기한 선물`+(!no?'':old?` · ${no==='blk'?'바이낸스가 요청을 잠시 막아서 막히기 전 값이에요. 풀리면 알아서 다시 받아요':'바이낸스에 연결이 안 돼서 앞에 받은 값이에요'}`:` · ${no==='blk'?'바이낸스가 요청을 잠시 막아서 그동안은 Bybit 값이에요. 풀리면 돌아가요':'바이낸스에 연결이 안 돼서 Bybit 값이에요'}`);
 }
 /* ---- 포지션 계산기 ---- */
 const KS=JSON.parse(localStorage.getItem('vw-calc')||'{}');if(KS.bal)$('#k-bal').value=KS.bal;if(KS.risk)$('#k-risk').value=KS.risk;if(KS.lev)$('#k-lev').value=KS.lev;if(localStorage.getItem('vw-calc-open'))$('#calc').open=true;
@@ -217,7 +228,7 @@ async function open(b){BASE=b.toUpperCase();localStorage.setItem('vw-last',BASE)
   if(CH)CH.destroy();CH=null;$('#chart').innerHTML='';OD.mountChart($('#chart'),BASE,{links:false,onClick:v=>{$('#al-p').value=+v.toPrecision(6)}}).then(c=>{CH=c;drawLines();load().catch(e=>$('#stat').textContent='불러오기 실패: '+e.message)}).catch(e=>$('#stat').textContent='차트 실패: '+e.message)}
 OD.picker($('#pick'),s=>open(s),{searchLabel:'보기'});
 window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(h&&h!==BASE)open(h)});
-setInterval(()=>{if(!document.hidden&&window.LightweightCharts)load().catch(()=>{})},60e3);
+const again=()=>{if(!document.hidden&&window.LightweightCharts)load().catch(()=>{})};setInterval(again,60e3);addEventListener('od-bin-up',again);
 async function loadCB(){const b=BASE;$('#cb-go').disabled=true;$('#cb').innerHTML='';$('#cb-st').textContent='불러오는 중…';
   try{let R=await resolve(b);if(!R){const B=await binRes(b,null);if(!B)throw new Error('심볼 없음');const tk=await j('https://fapi.binance.com/fapi/v1/ticker/price?symbol='+B.s);R={s:B.s,sc:B.sc,t:{lastPrice:tk.price}}}const now=+R.t.lastPrice/R.sc;
     const [cb,sz]=await Promise.all([OD.costBasis(R.s,R.sc),OD.sizeBasis(R.s,b+'USDT',R.sc,28,5e4,1e3,(d,m)=>{if(b===BASE)$('#cb-st').textContent=`체결 샘플 ${d}/${m}`})]);
@@ -230,7 +241,7 @@ async function loadCB(){const b=BASE;$('#cb-go').disabled=true;$('#cb').innerHTM
     const sr=(n,x)=>{if(!x)return;const net=(x.bB?.v||0)-(x.bS?.v||0);rows.push([n+' 큰 체결 (≥$50K)',rel(x.bB?.p),rel(x.bS?.p,1),`매수 ${x.bB?.n||0}건 $${usd(x.bB?.v||0)} · 매도 ${x.bS?.n||0}건 $${usd(x.bS?.v||0)} · 순매수 <b class="${net>=0?'up':'dn'}">${net>=0?'+':'−'}$${usd(Math.abs(net))}</b> · 샘플 금액의 ${x.tot?(((x.bB?.v||0)+(x.bS?.v||0))/x.tot*100).toFixed(0):0}%`]);
       rows.push([n+' 작은 체결 (<$1K)',rel(x.sB?.p),rel(x.sS?.p,1),`매수 ${x.sB?.n||0}건 · 매도 ${x.sS?.n||0}건 · 최근 ${x.span>=168?'7일':'2일'} ${x.ok}/${x.win}구간 · 체결 ${x.n.toLocaleString()}건`])};
     sr('선물',sz.fut);sr('현물',sz.spot);
-    $('#cb').innerHTML=rows.map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td class="l"><small>${r[3]}</small></td></tr>`).join('')||'<tr><td colspan="4" class="l mu">바이낸스에 이 코인 선물이 없어서 계산할 수 없어요.</td></tr>';
+    $('#cb').innerHTML=rows.map(r=>`<tr><td class="l"><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td class="l"><small>${r[3]}</small></td></tr>`).join('')||`<tr><td colspan="4" class="l mu">${OD.binBlock()?'바이낸스가 요청을 막고 있어서 계산하지 못했어요. 풀린 뒤 다시 눌러 주세요.':await binRes(b,R)?'바이낸스에서 값을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.':'바이낸스에 이 코인 선물이 없어서 계산할 수 없어요.'}</td></tr>`;
     $('#cb-st').textContent=`현재가 ${fp(now)} 기준 · 초록 = 그쪽이 지금 수익(매도 쪽은 더 높게 판 것), 빨강 = 손실`+(sz.spot?'':' · 바이낸스 현물 없음')}
   catch(e){$('#cb-st').textContent='실패: '+e.message}finally{$('#cb-go').disabled=false}}
 $('#cb-go').onclick=loadCB;

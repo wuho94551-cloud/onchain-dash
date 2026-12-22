@@ -160,7 +160,7 @@ details li{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 <div id="bub" role="tooltip"></div>
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=60"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -217,19 +217,22 @@ for(const id of ['#p1','#p2'])$(id).addEventListener('input',()=>{let a=+$('#p1'
 /* 바이낸스 선물 체결 조회(aggTrades)는 한 번에 무게 20, 1분 한도 2400 → 1분에 120번까지.
    예전엔 3개를 동시에 보내다 한도에 걸려 15초씩 멈췄음. 이제 선물 체결 조회는 0.62초 간격 한 줄로 세워서 한도 밑에서 쉬지 않고 받음 */
 let FQ=0,FGAP=620;const fPace=async()=>{const t=Math.max(Date.now(),FQ);FQ=t+FGAP;const w=t-Date.now();if(w>0)await sleep(w)};
-async function j(u,tries=4){for(let i=0;i<tries;i++){if(/fapi\/v1\/aggTrades/.test(u))await fPace();const r=await fetch(u);if(r.ok)return r.json();
-  if(r.status===429||r.status===418){FGAP=Math.min(1200,FGAP+200);$('#stat').textContent='요청 한도에 걸려서 잠깐 쉬었다가 이어서 받을게요…';await sleep((+r.headers.get('retry-after')||20)*1000);continue}
-  if(r.status===400){const t=await r.json().catch(()=>({}));throw new Error(t.msg||'HTTP 400')}throw new Error('HTTP '+r.status)}throw new Error('요청 한도 초과')}
+async function j(u,tries=4){for(let i=0;i<tries;i++){if(/fapi\/v1\/aggTrades/.test(u))await fPace();let r=null;try{r=await fetch(u)}catch(e){if(!e||!e.binBlock)throw e}if(r&&r.ok)return r.json();
+  /* 거절되면 풀릴 때까지 쉬었다가 받던 데서 이어서 */
+  if(!r||r.status===429||r.status===418){FGAP=Math.min(1200,FGAP+200);$('#stat').textContent='바이낸스가 요청을 잠시 막아서 쉬는 중이에요. 풀리면 이어서 받아요…';if(/fapi\./.test(u)){if(!await OD.binWait())throw Object.assign(new Error('바이낸스가 요청을 오래 막고 있어요'),{binBlock:true})}else await sleep((+r.headers.get('retry-after')||20)*1000);continue}
+  if(r.status===400){const t=await r.json().catch(()=>({}));throw Object.assign(new Error(t.msg||'HTTP 400'),{none:t.code===-1121})}throw new Error('HTTP '+r.status)}throw new Error('요청 한도 초과')}
+let stuck=false;addEventListener('od-bin-up',()=>{if(stuck)load()});
 const symOf=q=>String(q).toUpperCase().replace(/[\s_\/-]/g,'').replace(/(USDT|USDC|USD)$/,'')+'USDT';
 
 async function load(){
-  const my=++run;closeLive();
+  const my=++run;closeLive();stuck=false;
   SYM=symOf($('#q').value);const base=SYM.replace(/USDT$/,'');$('#q').value=base;store.set('scvd-q',base);try{history.replaceState(null,'','#'+base)}catch(e){}
   document.title=base+' CVD · 온체인 데스크';$('#tkl').textContent=base+'_USDT';OD.coinLinks($('#clinks'),base,'cvd');
   const [,,span,iv,bk]=WINS.find(w=>w[0]===WIN),now=Date.now(),t0=Math.floor((now-span)/bk)*bk,nb=Math.ceil((now-t0)/bk);
-  const A=API[MK],sym=MK==='fut'&&/^(PEPE|SHIB|BONK|FLOKI|LUNC|XEC|SATS|RATS|CAT|CHEEMS|MOG|WHY|X)$/.test(base)?'1000'+SYM:SYM;
+  const A=API[MK];let sym=SYM;/* 선물은 1000개 묶음 이름(1000BONK 등)까지 찾음 */
   $('#go').disabled=true;$('#pg').style.width='3%';$('#stat').textContent=`${base} 캔들 받는 중…`;
   try{
+    if(MK==='fut')sym=await OD.binFind(base)||SYM;
     let K=[],st=t0;
     while(true){const r=await j(`${A}/klines?symbol=${sym}&interval=${iv}&startTime=${st}&limit=1000`);K=K.concat(r);if(r.length<1000)break;st=+r.at(-1)[0]+bk;if(st>=now)break}
     if(!K.length)throw new Error('캔들이 없어요');
@@ -287,7 +290,7 @@ async function load(){
     if(D.mode==='kline'||D.arcSample)for(const k of kl){const i=Math.floor((k.t-D.t0)/bk);if(i<0||i>=D.nb)continue;const a=rowOf(k.l),b=rowOf(k.h),per=k.qv/(b-a+1);for(let r=a;r<=b;r++)D.heat[i*PR+r]+=per}
     $('#pg').style.width='100%';
     status();draw();table();openLive();share(my);
-  }catch(e){if(my===run){$('#stat').textContent=`불러오지 못했어요: ${e.message}. ${MK==='fut'?'선물에 없는 코인일 수 있어요.':'Binance 현물에 없는 코인이면 선물로 바꿔 보세요.'}`;$('#pg').style.width='0'}}
+  }catch(e){if(my===run){stuck=!!(e&&e.binBlock);$('#stat').textContent=e&&e.none?`바이낸스 ${MK==='fut'?'선물':'현물'}에 없는 코인이에요.${MK==='fut'?'':' 선물로 바꿔 보세요.'}`:`불러오지 못했어요: ${e.message}.${stuck?' 풀리면 알아서 다시 받아요.':''}`;$('#pg').style.width='0'}}
   finally{if(my===run)$('#go').disabled=false}
 }
 const rowOf=p=>Math.max(0,Math.min(PR-1,Math.floor((p-D.lo)/(D.hi-D.lo)*PR)));
@@ -303,11 +306,11 @@ async function share(my){const el=$('#share');el.textContent='';const b=D.base,F
   const tot=V.reduce((a,x)=>a+x[1],0);if(!(V[0][1]>0)||!(tot>0))return;const sh=V[0][1]/tot*100,rest=V.slice(1).filter(x=>x[1]>0).map(x=>`${x[0]} ${(x[1]/tot*100).toFixed(0)}%`).join(', ');
   el.innerHTML=`<b>Binance 비중 ${sh.toFixed(0)}%</b> · ${F?'선물':'현물'} 24시간 거래대금 ${usd(tot)} (Binance·Bybit·OKX·Gate 합) 중${rest?' · 나머지 '+rest:''}. ${sh<40?'<b class="dn">Binance 밖에서 더 많이 거래돼서 이 CVD는 일부만 보여줘요.</b>':sh<60?'절반쯤만 보는 셈이라 참고용으로 보세요.':'이 코인 거래의 대부분을 보고 있어요.'} 국내 거래소와 MEXC 같은 곳은 거래대금을 믿기 어려워 빼고 계산했어요.`}
 /* 반대 시장(현물↔선물) 캔들 기반 전체 CVD: taker buy 실측값이라 정확해요 */
-async function loadOther(d,my,iv,now){const om=MK==='spot'?'fut':'spot',A=API[om];let sym=null;
-  for(const s of om==='fut'?[d.base+'USDT','1000'+d.base+'USDT']:[d.base+'USDT']){try{const r=await j(`${A}/klines?symbol=${s}&interval=${iv}&limit=1`);if(r.length){sym=s;break}}catch(e){}}
-  if(!sym||my!==run){d.otherMsg=`${om==='fut'?'선물':'현물'} 시장이 Binance에 없어요`;return}
-  let K=[],st=d.t0;while(true){const r=await j(`${A}/klines?symbol=${sym}&interval=${iv}&startTime=${st}&limit=1000`);K=K.concat(r);if(r.length<1000)break;st=+r.at(-1)[0]+d.bk;if(st>=now)break}
-  if(my!==run)return;const o=new Float64Array(d.nb);for(const k of K){const i=Math.floor((+k[0]-d.t0)/d.bk);if(i>=0&&i<d.nb)o[i]=2*+k[10]-+k[7]}d.other=o;draw()}
+async function loadOther(d,my,iv,now){const om=MK==='spot'?'fut':'spot',A=API[om],nm=om==='fut'?'선물':'현물';
+  try{const sym=om==='fut'?await OD.binFind(d.base):d.base+'USDT';if(sym==='')throw{none:true};
+    let K=[],st=d.t0;while(true){const r=await j(`${A}/klines?symbol=${sym||d.base+'USDT'}&interval=${iv}&startTime=${st}&limit=1000`);K=K.concat(r);if(r.length<1000)break;st=+r.at(-1)[0]+d.bk;if(st>=now)break}
+    if(my!==run)return;const o=new Float64Array(d.nb);for(const k of K){const i=Math.floor((+k[0]-d.t0)/d.bk);if(i>=0&&i<d.nb)o[i]=2*+k[10]-+k[7]}d.other=o;draw()}
+  catch(e){d.otherMsg=e&&e.none?`${nm} 시장이 Binance에 없어요`:`${nm} 체결을 받지 못했어요. 새로고침하면 다시 받아요`}}
 /* 표본 구간 보정: 매수·매도 총액은 캔들의 실측값(시장가 매수 거래대금)으로 맞추고, 표본에서는 크기별 비율만 가져와요 */
 function calibrate(from){const n=CLS.length,Gb=new Float64Array(n),Gs=new Float64Array(n);
   for(let c=0;c<n;c++)for(let i=from;i<D.nb;i++){Gb[c]+=D.bv[c][i];Gs[c]+=D.sv[c][i]}const gb=Gb.reduce((a,b)=>a+b,0)||1,gs=Gs.reduce((a,b)=>a+b,0)||1;

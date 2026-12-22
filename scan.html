@@ -117,7 +117,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
   </details>
 </section>
 
-<script src="./common.js?v=59"></script>
+<script src="./common.js?v=60"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -197,7 +197,7 @@ async function scan(){
     await pool(rows,6,async r=>{
       const [k,g,oi]=await Promise.allSettled([
         j(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${r.sym}&interval=60&limit=25`),
-        OD.flowStats({sym:r.sym,base:r.base,scale:OD.symScale(r.sym),hours:23}),
+        OD.flowStats({sym:r.sym,base:r.base,scale:OD.symScale(r.sym),hours:23,wait:1}),
         j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${r.sym}&intervalTime=1h&limit=25`)]);
       // 미결제약정 24시간 변화: 다른 페이지와 같게 Bybit 계약 수량 기준 (지금 vs 24시간 전)
       if(oi.status==='fulfilled'){const l=oi.value.result?.list||[];if(l.length>=25){const n=+l[0].openInterest,o=+l[24].openInterest;r.doi=o?(n/o-1)*100:null}}
