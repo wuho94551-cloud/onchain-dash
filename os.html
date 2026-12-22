@@ -75,7 +75,8 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
       <li><b>코인 조건</b>: 마감된 4시간봉 RSI 30 이하이면서 7일 수익률 −25% 이하. 시장과 함께 깊이 빠진 코인일수록 반등이 컸어요. 시장은 평온한데 혼자 급락한 코인은 반등이 약했어요.</li>
       <li><b>반등 캔들</b>: 15분봉 양봉이면서 종가가 직전 봉 고가 위, 직전 봉 RSI 30 이하.</li>
       <li><b>A+ (매매 후보)</b>: 반등 캔들의 몸통이 ATR(14) 이상이고, 투매가 2시간 넘게 이어진 뒤, 저점 직후(최근 48봉 최저가를 신호봉이나 직전 봉이 찍음)에 나왔고, 코인의 마감된 4시간봉 RSI가 그 전 4시간봉보다 3 이상 떨어진 경우(빠른 투매). 알림은 A+만 보내요.</li>
-      <li><b>A (참고)</b>: A+에서 4시간 RSI 급락만 빠진 신호. <b>B (참고)</b>: 몸통이 약하거나, 투매 초입 2시간 안이거나, 저점이 2봉 이상 지난 늦은 신호.</li>
+      <li><b>평소 변동의 2배 기준</b> (v3.3): A+와 A는 비트코인 24시간 하락이 최근 30일 하루 변동(24시간 수익률의 표준편차)의 2배를 넘거나, 비트코인 4시간 RSI가 25 이하일 때만 줘요. 2018년처럼 하루 7% 하락이 흔한 장에서는 반등이 약했거든요. 요즘은 하루 변동이 2% 안팎이라 −7%면 거의 항상 이 기준을 넘어요.</li>
+      <li><b>A (참고)</b>: A+에서 4시간 RSI 급락만 빠진 신호. <b>B (참고)</b>: 몸통이 약하거나, 투매 초입 2시간 안이거나, 저점이 2봉 이상 지난 늦은 신호이거나, 비트코인 낙폭이 평소 변동의 2배가 안 되는 신호.</li>
       <li><b>청산</b>: 손절은 최근 48봉 저점에서 ATR의 0.1배 아래(진입가와 최소 ATR 0.8배), 익절은 ATR 6배, 최대 24시간. 손절 폭이 코인마다 달라서(대부분 3~16%) 물량도 그만큼 달라져야 해요. 위 칸에 1회 손실 한도를 넣으면 물량을 계산해 줘요.</li>
       <li><b>너무 일찍 팔지 않기</b>: 이긴 거래의 절반 이상은 익절가가 아니라 24시간 마감에서 정리됐어요. 같은 신호를 6시간에 정리하면 가상 계좌가 +102R에서 +48R로, 12시간이면 +70R로 줄었어요. 24시간보다 길게 들고 가도 더 나아지지는 않았어요.</li>
       <li><b>빨리 들어가기</b>: 신호 봉이 마감된 직후가 가장 좋아요. 손절·익절 가격을 그대로 두고 5분 늦게 들어가면 가상 계좌 수익이 4분의 3쯤, 15분~2시간 늦으면 3분의 2쯤, 3시간이면 절반 아래로 줄었어요. 3시간 넘게 지난 신호는 건너뛰세요.</li>
@@ -84,6 +85,9 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
       <li>A+: 규칙을 만든 2021-01~2025-11 구간은 251회(20일) 평균 +2.01R, 승률 88%. 2025-12~2026-11 구간은 27회(4일) +1.25R, 승률 89%. 2020년은 22회(3일) +0.89R, 승률 91%. A는 같은 순서로 247회 +1.10R(승률 68%), 53회 +0.85R(85%)이고 2020년에는 없었어요.</li>
       <li>동시 보유를 3개로 제한한 가상 계좌: A+만 하면 7년 82회 +102R, 최대 낙폭 −4R, 투매 25번 가운데 22번 플러스. A까지 함께 하면 127회 +105R이지만 낙폭이 −7R로 커져요. 예전 규칙(v3.1, A 전체·손절 ATR 2배)은 111회 +86R, 낙폭 −10R이었어요.</li>
       <li><b>12월 급락 시험</b>: 규칙을 만들 때 쓰지 않은 2026-12-03~06 급락에 v3.1을 돌려 보니 A 7번 중 1번만 이겼어요(평균 −0.45R). 그래서 손절을 저점 바로 아래로 옮기고 A+만 매매 후보로 남긴 것이 지금 규칙(v3.2)이에요. 새 규칙으로 봐도 그 급락에서 A+는 1번 나와 −1R이었어요. 이 결과까지 보고 고친 것이라 위 숫자는 독립된 검증이 아니에요. 앞으로 쌓이는 기록으로 확인해야 해요.</li>
+      <li><b>처음 보는 2017~2019년 시험</b>: 규칙을 만들 때 한 번도 쓰지 않은 바이낸스 현물 190종목(2017-08~2019-12)에 v3.2를 그대로 돌렸어요. A+ 427건(37일) 평균 +0.53R, 승률 51%로 플러스는 유지했지만 위 숫자보다 한참 낮고, 가상 계좌의 최대 낙폭도 −16R이었어요. 진 신호가 '비트코인 −7%가 평소 변동의 2배가 안 되던 날'에 몰려 있어서 위의 2배 기준을 넣었고, 그러면 353건 +0.77R, 승률 59%, 낙폭 −5.5R이에요. 2020~2026년 A+ 298건 가운데서는 1건만 빠져서 지금 장에서 성적을 올려 주는 기준은 아니고, 변동이 다시 커질 때 지켜 주는 기준이에요. 이 결과를 보고 넣은 기준이라 독립된 검증도 아니에요.</li>
+      <li><b>그래서 기대치는 낮춰 잡으세요</b>: 승률 88%가 계속될 거라고 보지 말고, 거래당 +0.5R~+2R 사이 어딘가로 보고 물량을 정하세요.</li>
+      <li>시장 기준을 느슨하게 풀어도(비트코인 −4~−6%, 4시간 RSI 28~35) 늘어난 신호는 전부 평균 마이너스였어요. 신호가 적은 건 기준이 빡빡해서가 아니라 통하는 날이 드물어서예요.</li>
       <li>손절이 이어져도 그 투매를 바로 접지 마세요. 같은 투매에서 한 번 손절하고 접으면 가상 계좌가 +102R에서 +47R로, 2~3번 손절하고 접으면 +78R로 줄었어요. 2020년 3월 12일과 2021년 5월 23일처럼 첫 파도는 손절로 끝나고, 진짜 반등은 다음 날 왔어요.</li>
       <li>미끄러짐: 손절이 ATR 0.25배 밀려 체결되면 가상 계좌가 +102R에서 +98R로, 0.5배면 +94R로 줄어요. 어떤 코인부터 고르는지는 성적 차이가 거의 없었으니 거래대금이 큰 코인부터 고르세요.</li>
       <li>거래대금 상위 60개나 200개로 바꿔도 성적은 비슷했어요 (+95R, +102R). 그보다 작은 코인은 예전 규칙에서 크게 나빴으니 참고만 하세요.</li>
@@ -91,22 +95,25 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
       <li>투매가 아닐 때: 예전 기준(4시간 RSI 25 이하 + 15분 반등 신호)은 2021~2025년 평균 −0.27%, 최근 1년 −0.22%로 해마다 손실이었어요. 그래서 평소에는 신호를 보지 않아요.</li>
       <li>주의: A+가 나온 날은 7년 동안 28일뿐이에요(해마다 1~9일). 매일 쓰는 단타 신호가 아니라 시장이 크게 무너졌을 때만 꺼내는 규칙이고, 표본이 작아서 앞으로도 통한다고 단정할 수 없어요.</li>
       <li>이 페이지는 열어 둔 동안에만 확인해요. 알림 워커를 새 코드로 바꾸면 페이지를 닫아도 텔레그램으로 A+ 알림이 오고, 24시간이 지나면 정리할 시간이라고 한 번 더 알려 줘요.</li>
-      <li>트레이딩뷰 지표 '몽타 올인원 v3.2'의 투매 반등 신호와 같은 규칙이에요. RSI와 ATR은 최근 봉 99개로 계산해서 트레이딩뷰 값과 조금 다를 수 있어요.</li>
+      <li>트레이딩뷰 지표 '몽타 올인원 v3.3'의 투매 반등 신호와 같은 규칙이에요. RSI와 ATR은 최근 봉 99개로 계산해서 트레이딩뷰 값과 조금 다를 수 있어요.</li>
     </ul>
   </details>
 </section>
-<script src="./common.js?v=58"></script>
+<script src="./common.js?v=59"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const FAPI='https://fapi.binance.com',H4=4*36e5,MS=9e5,TF='15m',TFMS={'5m':3e5,'15m':9e5},FEE=0.10,CTX=25,NEAR=30;
-/* 투매 반등 규칙: 900여 종목 7년 검증에 쓴 값 그대로. v3.2 (2026-12-22)
+/* 투매 반등 규칙: 900여 종목 7년 검증에 쓴 값 그대로. v3.3 (2026-12-22)
    GRET·GRSI 시장 투매 기준, GMIN 투매가 이어져야 하는 15분봉 수(2시간), FR4·FD7 코인 조건, TP 익절 ATR 배수, HB 최대 보유 봉 수(24시간),
    FRESH 저점 직후로 보는 봉 수(최근 LOWN봉 최저가를 신호봉이나 직전 봉이 찍음), FAST A+에 필요한 코인 4시간 RSI 하락폭(직전 4시간봉 대비),
-   SBUF·SMIN 손절 = 최근 LOWN봉 최저가에서 ATR의 SBUF배 아래, 진입가와는 최소 ATR의 SMIN배 */
-const GRET=-7,GRSI=25,GMIN=8,FR4=30,FD7=-25,TP=6,HB=96,FRESH=1,LOWN=48,FAST=3,SBUF=.1,SMIN=.8;
+   SBUF·SMIN 손절 = 최근 LOWN봉 최저가에서 ATR의 SBUF배 아래, 진입가와는 최소 ATR의 SMIN배,
+   GZ·ZN 비트코인 24시간 하락이 최근 30일(4시간봉 ZN개) 하루 변동의 GZ배를 넘어야 A·A+ (비트코인 4시간 RSI가 GRSI 이하면 통과) */
+const GRET=-7,GRSI=25,GMIN=8,FR4=30,FD7=-25,TP=6,HB=96,FRESH=1,LOWN=48,FAST=3,SBUF=.1,SMIN=.8,GZ=2,ZN=180;
+/* 최근 30일 하루 변동(%): 마감 4시간봉으로 잰 24시간 로그 수익률 ZN개의 표준편차. 봉이 모자라면 NaN (워커 dayVol과 같음) */
+const dayVol=(c,p)=>{if(p<ZN+5)return NaN;let s=0,q=0;for(let k=p-ZN+1;k<=p;k++){const r=Math.log(c[k]/c[k-6]);s+=r;q+=r*r}return Math.sqrt(Math.max(0,q/ZN-(s/ZN)**2))*100};
 const stp=(lo,e,a)=>Math.min(lo-SBUF*a,e-SMIN*a);
 /* 손절에 닿기 전에 청산되지 않을 만한 레버리지: 손절 폭에 25% 여유와 유지증거금 약 2%를 더해 어림 */
 const levCap=sp=>Math.max(1,Math.floor(100/(sp*1.25+2)));
@@ -122,7 +129,7 @@ const pc=(v,d=2)=>v==null||!isFinite(v)?'–':`<span class="${v>0?'up':v<0?'dn':
 const hm=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const isF=k=>k==='fa'||k==='fb';
 const gr=e=>e.p?'A+':'A (참고)';
-const whyB=e=>e.ga<GMIN?'투매 초입':e.body<1?'약한 캔들':e.la>FRESH?`늦은 신호 · 저점 ${e.la}봉 전`:'참고';
+const whyB=e=>e.ga<GMIN?'투매 초입':e.body<1?'약한 캔들':e.la>FRESH?`늦은 신호 · 저점 ${e.la}봉 전`:e.big===0?'비트코인 낙폭이 평소 변동의 2배가 안 됨':'참고';
 const d4s=v=>fin(v)?(v>0?'+':'')+v.toFixed(1):'–';
 /* 신호의 손절가·익절가·폭(%)·레버리지 상한 (진입가는 신호봉 종가로 어림) */
 const lv=e=>{const sl=stp(e.lo,e.c,e.atr),tg=e.c+TP*e.atr,sp=(1-sl/e.c)*100,tp=(tg/e.c-1)*100;return{sl,tg,sp,tp,lev:levCap(sp)}};
@@ -150,15 +157,17 @@ async function scanH4(force){const top=+$('#top').value,bar=Math.floor(Date.now(
   LS.set('od-os-h4',{...H4C,R:H4C.R.map(x=>x.r4<=NEAR?x:{...x,h4:null})});return H4C}
 /* 2) 시장 투매 게이트: 비트코인 15분봉마다 '24시간 수익률 -7% 이하 또는 마감된 4시간봉 RSI 25 이하'인지 보고,
       24시간 넘게 꺼져 있다가 켜진 봉을 투매의 시작으로 잡아 지속 봉 수(AGE)를 셈 */
-function gateSeries(B,Hc){const r4=rsi(Hc.c),n=B.c.length,ON=new Array(n).fill(0),AGE=new Array(n).fill(-1),ix=new Map();let p4=-1,lastOn=-1e9,start=-1,r24=NaN,b4=NaN;
-  for(let i=0;i<n;i++){const t=B.ct[i];ix.set(t,i);while(p4+1<Hc.ct.length&&Hc.ct[p4+1]<=t)p4++;
+function gateSeries(B,Hc){const r4=rsi(Hc.c),n=B.c.length,ON=new Array(n).fill(0),AGE=new Array(n).fill(-1),BIG=new Array(n).fill(1),ix=new Map();let p4=-1,lp=-2,lastOn=-1e9,start=-1,r24=NaN,b4=NaN,vol=NaN;
+  for(let i=0;i<n;i++){const t=B.ct[i];ix.set(t,i);while(p4+1<Hc.ct.length&&Hc.ct[p4+1]<=t)p4++;if(p4!==lp){vol=dayVol(Hc.c,p4);lp=p4}
     r24=i>=96?(B.c[i]/B.c[i-96]-1)*100:NaN;b4=p4>=0?r4[p4]:NaN;
+    /* BIG: 이번 낙폭이 평소 변동에 비해 큰가. 변동을 못 구하면 막지 않음 */
+    if(r24/vol>-GZ&&!(b4<=GRSI))BIG[i]=0;
     if(r24<=GRET||b4<=GRSI){if(i-lastOn>96)start=i;lastOn=i;ON[i]=1;AGE[i]=i-start}}
   const on=n>0&&ON[n-1]===1;let recent=false;for(let i=Math.max(0,n-8);i<n;i++)if(ON[i])recent=true;
-  return{ix,ON,AGE,on,recent,age:on?AGE[n-1]:-1,start:on?B.t[start]:null,r24,r4:b4}}
+  return{ix,ON,AGE,BIG,on,recent,age:on?AGE[n-1]:-1,start:on?B.t[start]:null,r24,r4:b4,vol,z:r24/vol,big:n>0&&BIG[n-1]===1}}
 async function gate(){const [a,b]=await Promise.all([OD.fjson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=15m&limit=1000`),OD.fjson(`${FAPI}/fapi/v1/klines?symbol=BTCUSDT&interval=4h&limit=300`)]);
   return gateSeries(cols(closed(a)),cols(closed(b)))}
-/* 3) 15분봉 신호. 투매 반등(fa·fb)은 트레이딩뷰 v3.2 지표와 같은 규칙, 나머지(zone·conf·stop·exit)는 예전 이중 과매도 신호로 참고만 함 */
+/* 3) 15분봉 신호. 투매 반등(fa·fb)은 트레이딩뷰 v3.3 지표와 같은 규칙, 나머지(zone·conf·stop·exit)는 예전 이중 과매도 신호로 참고만 함 */
 function signals(K,h4,G){const C=cols(K),n=C.c.length,r=rsi(C.c),A=atr(C.h,C.l,C.c),E=[];let lastLE=null,need=false,p4=-1;
   for(let i=1;i<n;i++){const t=C.ct[i];while(p4+1<h4.ct.length&&h4.ct[p4+1]<=t)p4++;const r4=p4>=0&&h4.r[p4]!=null?h4.r[p4]:NaN,ctx=r4<=CTX;
     const pz=r[i]<=20,zin=pz&&!(r[i-1]<=20);if(zin)need=true;
@@ -172,8 +181,8 @@ function signals(K,h4,G){const C=cols(K),n=C.c.length,r=rsi(C.c),A=atr(C.h,C.l,C
     if(gon&&r4<=FR4&&d7<=FD7&&c>o&&c>C.h[i-1]&&r[i-1]<=30&&A[i]>0){const body=(c-o)/A[i];
       /* la = 최근 LOWN봉 최저가를 찍은 봉이 몇 봉 전인지(같은 값이면 오래된 봉, 검증과 같은 방식), d4 = 마감된 4시간봉 RSI - 그 전 4시간봉 RSI */
       let lo=Infinity,la=0;for(let j=Math.max(0,i-LOWN+1);j<=i;j++)if(C.l[j]<lo){lo=C.l[j];la=i-j}
-      const d4=p4>=1&&h4.r[p4]!=null&&h4.r[p4-1]!=null?h4.r[p4]-h4.r[p4-1]:NaN,ok=body>=1&&ga>=GMIN&&la<=FRESH;
-      add(ok?'fa':'fb',body,{la,lo,d4,p:ok&&d4<=-FAST})}
+      const d4=p4>=1&&h4.r[p4]!=null&&h4.r[p4-1]!=null?h4.r[p4]-h4.r[p4-1]:NaN,big=G.BIG[gi],ok=body>=1&&ga>=GMIN&&la<=FRESH&&big===1;
+      add(ok?'fa':'fb',body,{la,lo,d4,big,p:ok&&d4<=-FAST})}
     if(!ctx)continue;
     if(zin)add('zone');if(cf)add('conf');else if(st&&near)add('stop');else if(ex)add('exit')}
   return{E,r:r.at(-1),inZone:r.at(-1)<=20,lastLE:lastLE==null?null:n-1-lastLE,need}}
@@ -191,7 +200,7 @@ async function run(manual){if(busy)return;busy=true;$('#go').disabled=true;
       cluster(W);
       for(const x of W){if(!x.s)continue;const base=bs(x.sym),ft=new Set(x.s.E.filter(e=>isF(e.k)).map(e=>e.t));
         for(const e of x.s.E){const id=`${x.sym}|15m|${e.k}|${e.t}`;if(seen[id])continue;seen[id]=now;if(now-e.ct>2*MS||e.k==='zone'||(!isF(e.k)&&ft.has(e.t)))continue;
-          L.unshift({id,sym:x.sym,base,tf:TF,k:e.k,t:e.t,ct:e.ct,c:e.c,atr:e.atr,r4:e.r4,d7:e.d7,g:e.g,ga:e.ga,body:e.body,n4:e.n4,la:e.la,lo:e.lo,d4:fin(e.d4)?Math.round(e.d4*10)/10:null,p:e.p?1:0,tp:TP});
+          L.unshift({id,sym:x.sym,base,tf:TF,k:e.k,t:e.t,ct:e.ct,c:e.c,atr:e.atr,r4:e.r4,d7:e.d7,g:e.g,ga:e.ga,body:e.body,n4:e.n4,la:e.la,lo:e.lo,d4:fin(e.d4)?Math.round(e.d4*10)/10:null,big:e.big,p:e.p?1:0,tp:TP});
           if(apx(e)){const q=lv(e);OD.notify(`${base} 투매 반등 A+`,`종가 ${px(e.c)} · 손절 ${px(q.sl)} (−${q.sp.toFixed(1)}%) · 익절 ${px(q.tg)} (+${q.tp.toFixed(1)}%) · 레버리지 ${q.lev}배 이하 · ${hm(due(e))}까지 정리 · 동시 ${e.n4}개`,{side:'L',href:'./os.html',from:'과매도 반등'})}}}}
     else for(const x of W)x.s=null;
     for(const k in seen)if(now-seen[k]>3*864e5)delete seen[k];LS.set('od-os-seen',seen);LS.set('od-os-log',L.slice(0,500));
@@ -215,9 +224,10 @@ async function fill(){const L=LS.get('od-os-log',[]),now=Date.now();let n=0;
   if(n)LS.set('od-os-log',L)}
 function gateBox(h,W,G){if(!G)return'';const b25=h.R.length?h.R.filter(x=>x.r4<=25).length/h.R.length*100:NaN,Q=W.filter(qual),ok=Q.length,ap=Q.filter(fast).length,ah=G.age/4;
   const msg=!G.on?'지금은 쉬는 구간이에요. 시장 투매가 아닐 때의 과매도 반등은 검증에서 해마다 손실이었어요. 비트코인이 하루에 7% 넘게 빠지거나 4시간 RSI가 25 아래로 내려가면 켜져요.'
+    :!G.big?`비트코인이 하루에 ${(-G.r24).toFixed(1)}% 빠졌지만, 최근 한 달은 하루에 ${G.vol.toFixed(1)}%쯤 움직이는 게 보통이라 평소의 ${(-G.z).toFixed(1)}배예요. 이렇게 흔한 낙폭 뒤의 반등은 검증에서 손실이라, 2배를 넘을 때까지 신호를 B로만 보여주고 알림을 보내지 않아요.`
     :ah<GMIN/4?'투매 초입이에요. 켜진 뒤 첫 2시간의 신호는 검증에서 손실이었어요. 이때 나오는 반등 캔들은 B로만 보여주고 알림을 보내지 않아요.'
     :`투매가 ${ah.toFixed(1)}시간째 이어지고 있어요. 4시간 RSI가 빠르게 떨어진 코인에서 저점 직후 강한 반등 캔들이 나오면 A+로 알려요. 여러 코인에서 한꺼번에 나오니 동시에 몇 개까지 들어갈지 미리 정해 두세요. 저점이 깨지면 바로 손절하되, 한두 번 손절했다고 이번 투매를 접지는 마세요. 진짜 반등은 첫 파도 뒤에 온 경우가 많았어요.`;
-  return`<div class="kp"><div><small>시장 투매</small><b class="${G.on?'on':''}">${G.on?'켜짐':'꺼짐'}</b><i>${G.on?ah.toFixed(1)+'시간째'+(ah<GMIN/4?' · 초입':''):'쉬는 구간'}</i></div><div><small>비트코인 24시간</small><b>${pc(G.r24,1)}</b><i>기준 ${GRET}% 이하</i></div><div><small>비트코인 4시간 RSI</small><b>${fin(G.r4)?G.r4.toFixed(1):'–'}</b><i>기준 ${GRSI} 이하</i></div><div><small>상위 ${h.R.length}개 중 4시간 RSI 25 이하</small><b>${fin(b25)?b25.toFixed(0)+'%':'–'}</b><i>참고 · 절반을 넘으면 시장 전체 투매</i></div><div><small>조건을 채운 코인</small><b>${ok}개</b><i>4시간 RSI ${FR4} 이하 · 7일 ${FD7}% 이하 · A+ 가능 ${ap}개</i></div></div><div class="note${G.on&&ah<GMIN/4?' warn':''}">${msg}</div>`}
+  return`<div class="kp"><div><small>시장 투매</small><b class="${G.on?'on':''}">${G.on?'켜짐':'꺼짐'}</b><i>${G.on?ah.toFixed(1)+'시간째'+(ah<GMIN/4?' · 초입':''):'쉬는 구간'}</i></div><div><small>비트코인 24시간</small><b>${pc(G.r24,1)}</b><i>기준 ${GRET}% 이하${fin(G.z)&&G.r24<0?` · 평소 하루 변동의 ${(-G.z).toFixed(1)}배`:''}</i></div><div><small>비트코인 4시간 RSI</small><b>${fin(G.r4)?G.r4.toFixed(1):'–'}</b><i>기준 ${GRSI} 이하</i></div><div><small>상위 ${h.R.length}개 중 4시간 RSI 25 이하</small><b>${fin(b25)?b25.toFixed(0)+'%':'–'}</b><i>참고 · 절반을 넘으면 시장 전체 투매</i></div><div><small>조건을 채운 코인</small><b>${ok}개</b><i>4시간 RSI ${FR4} 이하 · 7일 ${FD7}% 이하 · A+ 가능 ${ap}개</i></div></div><div class="note${G.on&&(ah<GMIN/4||!G.big)?' warn':''}">${msg}</div>`}
 function draw(h,W,G){const now=Date.now();$('#gate').innerHTML=gateBox(h,W,G);
   const live=W.filter(x=>x.s).flatMap(x=>x.s.E.filter(e=>isF(e.k)&&now-e.ct<=6*MS).map(e=>({x,e}))).sort((a,b)=>(a.e.k<b.e.k?-1:a.e.k>b.e.k?1:0)||(b.e.p?1:0)-(a.e.p?1:0)||b.e.ct-a.e.ct);
   const risk=+P.risk>0?+P.risk:0,late=e=>{const m=Math.max(0,Math.floor((now-e.ct)/60e3));return m<5?`${m}분 전`:`${m}분 전, 늦을수록 검증 수익이 줄었어요`},usd=v=>'$'+v.toLocaleString('en-US',{maximumFractionDigits:0});
@@ -234,7 +244,7 @@ function draw(h,W,G){const now=Date.now();$('#gate').innerHTML=gateBox(h,W,G);
     return`<tr class="${ok?'pick':''}"><td class="l">${esc(b)}${OD.unlockTag(b,x.px/OD.symScale(x.sym))}</td><td>${x.r4.toFixed(1)} <span class="mu">(${d4s(h4d(x))})</span></td><td>${fin(x.d7)?pc(x.d7,0):'–'}</td><td class="l">${!ok?'<span class="mu">7일 낙폭 부족</span>':fast(x)?'<b>A+ 가능</b>':'A까지만 <span class="mu">(RSI 급락 아님)</span>'}</td><td>${s?s.r.toFixed(1):'–'}</td><td class="l">${st}</td><td>${pc(x.ch,1)}</td><td><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
     :`<p class="mu" style="font-size:14px">지금은 4시간 RSI 30 이하인 코인이 없어요. 시장이 크게 빠진 날에만 생겨요.</p>`;
   drawLog()}
-/* 요약은 v3.2 규칙으로 기록한 A+만 (저점 값 lo가 있는 기록). 나머지는 모두 참고 */
+/* 요약은 v3.2부터의 규칙으로 기록한 A+만 (저점 값 lo가 있는 기록). 나머지는 모두 참고 */
 function drawLog(){const L=LS.get('od-os-log',[]),avg=a=>a.reduce((s,v)=>s+v,0)/a.length,sg=v=>(v>0?'+':'')+v.toFixed(2),is=x=>apx(x)&&x.lo!=null,A=L.filter(x=>is(x)&&x.R!=null),O=L.filter(x=>!is(x)&&x.br!=null),days=new Set(A.map(x=>Math.floor(x.ct/864e5))).size;
   const sum=A.length||O.length?`<div class="kp"><div><small>결과가 나온 A+</small><b>${A.length}건</b><i>${days}일 · ${A.length<30||days<10?'30건·10일 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>A+ 평균 (손절 폭 대비)</small><b>${A.length?sg(avg(A.map(x=>x.R)))+'R':'–'}</b><i>${A.length?'승률 '+Math.round(A.filter(x=>x.R>0).length/A.length*100)+'%':'아직 없음'}</i></div><div><small>과거 검증 A+ (2021~2025년)</small><b>+2.01R</b><i>승률 88% · 최근 1년 +1.25R, 승률 89%</i></div><div><small>A·B와 참고 신호</small><b>${O.length}건</b><i>${O.length?'평균 '+sg(avg(O.map(x=>x.br)))+'%':'아직 없음'}</i></div></div>`:'';
   $('#log').innerHTML=sum+(L.length?`<div class="tbl"><table><thead><tr><th class="l">마감 시각</th><th class="l">코인</th><th class="l">신호</th><th>4시간 RSI</th><th>7일</th><th>진입가</th><th>12봉 뒤</th><th>결과</th></tr></thead><tbody>${L.slice(0,100).map(x=>`<tr><td class="l">${hm(x.ct+1)}</td><td class="l">${esc(x.base)}</td><td class="l">${x.k==='fa'?`${x.p?`<b>${KN.fa}+</b>`:KN.fa+' <span class="mu">(참고)</span>'}${x.n4!=null?` <span class="mu">· 동시 ${x.n4}</span>`:''}`:isF(x.k)?KN[x.k]:`<span class="mu">참고: ${KN[x.k]||esc(x.k)}</span>`}</td><td>${fin(x.r4)?x.r4.toFixed(1):'–'}</td><td>${fin(x.d7)?pc(x.d7,0):'–'}</td><td>${px(x.e??x.c)}</td><td>${x.f12==null?'<span class="mu">대기</span>':pc(x.f12)}</td><td>${x.br==null?`<span class="mu">${isF(x.k)?hm(due(x))+'까지':'대기'}</span>`:pc(x.br)+` <span class="mu">${x.o?({s:'손절',t:'익절',h:'시간'})[x.o]:''}${x.R!=null?` (${x.R>0?'+':''}${x.R.toFixed(2)}R)`:''}</span>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">아직 기록된 신호가 없어요.</p>')}

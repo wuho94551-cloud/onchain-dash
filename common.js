@@ -203,7 +203,7 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();co
     catch(e){q('[data-msg]').textContent='코드가 올바르지 않아요. OD1:로 시작하는 코드 전체를 붙여넣어 주세요.'}};
   function confirmApply(n){const b=q('[data-apply]');if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent=`덮어쓰기 확인 (${n}항목) · 한 번 더 누르세요`;q('[data-msg]').textContent='이 기기의 관심 코인·지갑·설정이 붙여넣은 내용으로 바뀌어요.';return false}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
-const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./os.html','과매도 반등'],['./study.html','작업 신호 연구'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./ready.html','급등 준비',1],['./scan.html','스캐너',1],['./pump.html','세력 의심',1]]],
+const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./os.html','과매도 반등'],['./listing.html','상장 되돌림'],['./study.html','작업 신호 연구'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./ready.html','급등 준비',1],['./scan.html','스캐너',1],['./pump.html','세력 의심',1]]],
   ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./plan.html','진입 전 점검'],['./monitor.html','모니터'],['./gap.html','체인 갭'],['./gapfind.html','갭 찾기']]],
   ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
   ['온체인',[['./unlock.html','언락'],['./wallet.html','지갑']]],
@@ -261,6 +261,7 @@ const SRC_P={
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
   './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
   './os.html':[['binF','24시간 시세(ticker/24hr), 4시간 봉과 15분 봉(klines), 시장 투매 판단용 비트코인 15분·4시간 봉, 결과 채우기용 봉'],['llama',UNL_SRC],['','검증 수치는 2020-01~2026-11 바이낸스 USDT 무기한 900여 종목(상장폐지 포함)으로 미리 계산한 값']],
+  './listing.html':[['upbit','원화 마켓 목록(market/all), 첫 1분 봉(candles/minutes/1)으로 거래 시작 시각, 원화 시세(ticker)'],['binF','선물 가격과 펀딩비(premiumIndex, fundingRate), 5분 봉과 1시간 봉(klines)'],['cf','페이지를 닫아도 잡아 둔 상장 신호 기록(내 워커)'],['','과거 160건은 업비트 공지 시각과 바이낸스 공개 데이터 저장소(data.binance.vision)의 1분 봉·펀딩비로 미리 계산한 값']],
   './plan.html':[['binF','24시간 시세(ticker/24hr), 5분 봉과 일 봉(klines)'],['llama',UNL_SRC],['','손절 배수별 흔들림 비율은 2026년 6~12월 무작위 70종목 5분 봉으로 미리 계산한 값']],
   './journal.html':[['gh','일지 동기화(내 GitHub 토큰, 암호화한 뒤 저장)'],['','매매 기록은 내가 입력한 값']],
   './alert.html':[['tg','텔레그램 알림 보내기'],['cf','사이트를 꺼도 도는 알림 워커(내 Cloudflare 계정)'],['bybit','워커가 보는 가격·미결제약정·계정 비율'],['binF','워커의 CVD·청산 추정(사이트와 같음)'],['gate','워커에서 바이낸스가 막히거나 없는 코인만 대신']]};
@@ -872,7 +873,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=6;
+var WORKER_V=7;
 /* ---- 차트 조작: 휠·세로로 끌기는 페이지 스크롤로 넘기고, 확대는 Ctrl(맥은 ⌘)+휠·두 손가락·아래 시간 축 끌기로 ----
    (Lightweight Charts 기본값은 차트 위 휠이 차트를 확대해서 페이지가 안 내려가요) */
 const CHART_NAV={handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:true}};
