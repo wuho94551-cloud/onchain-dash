@@ -48,16 +48,22 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .tg{font-size:12px;border:1px solid var(--line);padding:0 6px;color:var(--mute);margin-left:6px;border-radius:4px}.tg.up{color:var(--up);border-color:var(--up)}.tg.dn{color:var(--dn);border-color:var(--dn)}
 .go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.go a{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}.go a small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .sm{font-size:12px;color:var(--mute)}
+.now{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:16px}
+.now a{display:block;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 12px;color:var(--ink);text-decoration:none;min-height:64px}
+.now a:hover{border-color:var(--ink)}.now i{font-style:normal;font-size:12px;color:var(--mute);display:block}.now b{font-weight:600;display:block;margin-top:3px;font-size:15px}.now small{font-size:12px;color:var(--mute)}
+.now .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
 @media(max-width:820px){.tiles{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=33">
+<link rel="stylesheet" href="./theme.css?v=34">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
 <header class="band" style="padding-bottom:4px">
   <h1>오늘</h1>
   <p class="sub lead">과거 성적이 확인된 조합에 지금 걸린 코인과, 관심 코인의 자동 판독을 한 화면에 모았어요.</p>
+  <!-- 지금 떠 있는 것: 다른 화면이 이 기기에 남긴 값만 읽어서 요청 없이 그려요 -->
+  <div class="now" id="now" aria-label="지금 떠 있는 것"></div>
   <!-- 최근 업데이트 4개: common.js homeUpd()가 changes.json에서 채움 -->
   <div class="od-upd" id="od-upd"></div>
 </header>
@@ -70,17 +76,17 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="reads" id="reads"></div>
   <div class="sect"><h2>바로 가기</h2></div>
   <div class="go">
-    <a href="./view.html">한눈에<small>코인 하나의 판독·차트·포지션</small></a>
-    <a href="./cvd.html">금액별 CVD<small>주문 크기별 매수·매도</small></a>
-    <a href="./study.html">작업 신호 연구<small>조합의 과거 성적 다시 돌리기</small></a>
-    <a href="./notes.html">분석 노트<small>남겨 둔 사례와 그 뒤 결과</small></a>
+    <a href="./os.html">과매도 반등<small>시장 투매 때 강한 반등 캔들</small></a>
+    <a href="./kimp.html">김프<small>업비트·빗썸 원화 가격 차</small></a>
+    <a href="./gap.html">체인 갭<small>같은 토큰의 체인별 가격 차·브릿지</small></a>
+    <a href="./gapfind.html">갭 찾기<small>체인·거래소끼리 벌어진 토큰</small></a>
     <a href="./plan.html">진입 전 점검<small>손절 폭, 물량, 필요한 승률</small></a>
     <a href="./liq.html">실시간 청산<small>지금 터지는 청산</small></a>
   </div>
   <div class="sect"><h2>화면 설정</h2></div>
   <div class="od-set"><span>상승·하락 색</span><span class="seg" id="ud"><button type="button" data-v="">상승 초록 · 하락 빨강</button><button type="button" data-v="kr">상승 빨강 · 하락 파랑</button></span><span>차트 봉 색은 차트 설정에서 따로 바꿔요.</span></div>
 </section>
-<script src="./common.js?v=56"></script>
+<script src="./common.js?v=57"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,6 +112,18 @@ document.getElementById('ud').onclick=e=>{const b=e.target.closest('button');if(
 function todo(){try{const L=OD.candLog(),w=L.filter(x=>x.o3==null).length,d=L.length-w;let g=null;try{g=JSON.parse(localStorage.getItem('od-regime')||'null')}catch(e){}
   const nm={u:'상승 추세',d:'하락 추세',f:'횡보'}[g&&g.g],r=g&&g.r!=null?`(30일 ${(g.r>=0?'+':'−')+Math.abs(g.r*100).toFixed(0)}%)`:'';
   $('#todo').innerHTML=(nm?`BTC <b>${nm}</b> ${r} · `:'')+`<a href="./cand.html">실전 기록</a> 결과 나온 것 <b>${d}</b>건 · 기다리는 중 <b>${w}</b>건`}catch(e){}}
+/* 지금 떠 있는 것: 폰 알림 상태, 과매도 반등 신호, 감시 중인 체인 갭, 관심 코인 언락 */
+function nowRow(){const el=$('#now');if(!el)return;const G=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},now=Date.now(),ago=t=>{const m=Math.round((now-t)/60e3);return m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
+  const C=[];const [pc,pt,ps]=OD.phState();C.push(`<a href="./alert.html" title="${esc(pt)}"><i>폰 알림</i><b><span class="dot" style="background:${pc}"></span>${esc(ps)}</b><small>사이트를 꺼도 오는 알림</small></a>`);
+  const L=G('od-os-log')||[],n=L.filter(x=>now-(x.ct||x.t)<864e5).length,h4=G('od-os-h4');
+  C.push(`<a href="./os.html"><i>과매도 반등 · 24시간</i><b>${n?`신호 ${n}개`:'신호 없음'}</b><small>${h4?.at?ago(h4.at)+' 확인 · ':''}시장 투매일 때만 떠요</small></a>`);
+  const I=(G('od-gap')||[]).slice(0,3);const gs=I.map(it=>{const H=G('od-gap-h:'+it.id)||[],x=H[H.length-1];if(!x)return null;const R=x.R!=null?(+x.R).toFixed(3)+'×':'–',nt=x.net!=null?` · 브릿지 뒤 ${(x.net>0?'+':'')+(+x.net).toFixed(1)}%`:'';return `${esc(it.sym||it.id)} ${R}${nt}${now-x.t>2*36e5?` (${ago(x.t)})`:''}`}).filter(Boolean);
+  C.push(`<a href="./gap.html"><i>체인 갭</i><b>${gs.length?gs[0]:'아직 기록 없음'}</b><small>${gs.length>1?gs.slice(1).join(' · '):gs.length?'열어 둔 동안 기록돼요':'체인 갭을 열면 이 기기에 기록돼요'}</small></a>`);
+  const U=G('od-unlock-sum'),F=new Set(OD.favs()||[]);if(U&&Array.isArray(U.e)){const fu=U.e.filter(e=>F.has(e[0])&&e[1]>now&&e[1]<now+7*864e5);const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()}`};
+    C.push(`<a href="./unlock.html"><i>관심 코인 언락 · 7일 안</i><b>${fu.length?fu.slice(0,2).map(e=>`${esc(e[0])} ${d(e[1])}`).join(' · '):'없음'}</b><small>${fu.length?fu.slice(0,3).map(e=>`${esc(e[0])} $${(e[2]/1e6).toFixed(1)}M${e[3]!=null?` (유통량 ${e[3]}%)`:''}`).join(' · '):ago(U.t)+' 받은 언락 목록 기준'}</small></a>`)}
+  else C.push(`<a href="./unlock.html"><i>관심 코인 언락</i><b>아직 모름</b><small>언락 페이지를 한 번 열면 여기 떠요</small></a>`);
+  el.innerHTML=C.join('')}
+nowRow();addEventListener('od-wh',nowRow);setInterval(()=>{if(!document.hidden)nowRow()},60e3);addEventListener('storage',e=>{if(/^od-(wh|worker|os-log|gap|unlock-sum)/.test(e.key||''))nowRow()});
 cand().then(todo);todo();reads();setInterval(()=>{if(!document.hidden)cand()},15*60e3);
 }
 </script>

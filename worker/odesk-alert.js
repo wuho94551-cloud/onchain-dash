@@ -2,7 +2,7 @@
    - 1분마다(cron) 시세·펀딩비·김프·지갑·급등 준비 신호·투매 반등(A·A+)을 확인해서 조건이 맞으면 텔레그램으로 보냄
    - 필요한 설정 (Cloudflare 대시보드 → 워커 → Settings)
      · Secret   TG_TOKEN : 텔레그램 봇 토큰 (BotFather에서 받음)
-     · Variable CONFIG   : 사이트의 '폰 알림' 설정 JSON (README 참고)
+     · Variable CONFIG   : (v5부터는 없어도 돼요) 사이트 '폰 알림'에서 저장하면 KV에 들어가고 그걸 먼저 써요
      · KV 바인딩 STATE   : 아무 KV 네임스페이스 (같은 알림 반복 방지·알림선·일지 요약 저장)
      · Secret   SITE_KEY : 아무 긴 문자열. 사이트가 알림선·일지 요약을 올릴 때 쓰는 비밀번호
      · Trigger  Cron     : * * * * *
@@ -14,6 +14,12 @@ const fmt = n => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2)
 
 /* CONFIG는 Text(JSON 문자열)로 넣지만 JSON 종류로 넣어도 읽어요. 형식이 틀리면 _bad에 이유를 남김 */
 function cfgOf(env) { try { return env.CONFIG && typeof env.CONFIG === 'object' ? env.CONFIG : JSON.parse(env.CONFIG || '{}'); } catch (e) { return { _bad: e.message }; } }
+/* v5: 사이트 '폰 알림'에서 저장한 설정(KV 'cfg')이 있으면 그걸 쓰고, 없으면 Cloudflare 변수 CONFIG. _src = 'site' | 'cloudflare' | '' */
+async function loadCfg(env) {
+  if (env.STATE && !env.DRY) { try { const v = await env.STATE.get('cfg'); if (v) { const o = JSON.parse(v); if (o && typeof o === 'object') return { ...o, _src: 'site' }; } } catch (e) {} }
+  const c = cfgOf(env); return { ...c, _src: env.CONFIG == null || env.CONFIG === '' ? '' : 'cloudflare' };
+}
+const WORKER_V = 6; /* 6: 투매 반등 A·A+ 알림 */
 async function tg(env, cfg, text) {
   if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
   if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
@@ -564,7 +570,7 @@ async function checkFlush(env, cfg, out, errs) {
 }
 
 async function run(env, cron = false) {
-  const cfg = cfgOf(env); const out = [], errs = []; SRCS = {};
+  const cfg = await loadCfg(env); const out = [], errs = []; SRCS = {};
   EVQ = [];
   let scan = null, flush = null;
   try { flush = await checkFlush(env, cfg, out, errs); } catch (e) { errs.push('flush ' + e.message); }
@@ -586,13 +592,13 @@ async function health(req, env, cfg, u) {
   let hb = null, gap = null, cxw = null;
   if (env.STATE) { try { hb = JSON.parse(await env.STATE.get('hb') || 'null'); } catch (e) {} if (keyOk) { try { gap = JSON.parse(await env.STATE.get('gap') || '[]').length; cxw = JSON.parse(await env.STATE.get('cxw') || '[]').length; } catch (e) {} } }
   const age = hb ? Math.max(0, Math.round((Date.now() - hb.t) / 60e3)) : null;
-  const o = { v: 4, tg: !!env.TG_TOKEN, config: env.CONFIG == null || env.CONFIG === '' ? false : cfg._bad ? 'bad' : true, chat: !!cfg.chat, kv: !!env.STATE, siteKey: !!env.SITE_KEY, keyOk,
+  const o = { v: WORKER_V, tg: !!env.TG_TOKEN, config: cfg._bad ? 'bad' : cfg._src ? true : false, cfgFrom: cfg._src || null, chat: !!cfg.chat, kv: !!env.STATE, siteKey: !!env.SITE_KEY, keyOk,
     cron: hb ? (age <= 20 ? 'ok' : 'stale') : 'none', lastRun: hb ? hb.t : null, gap, cxw, errs: keyOk && hb ? hb.errs || [] : undefined };
   o.ok = o.tg && o.config === true && o.chat && o.kv && o.cron === 'ok';
   if (u.searchParams.has('json')) return jsn(o);
   const L = ['온체인 데스크 워커 상태', '',
     o.tg ? '✅ 봇 토큰(TG_TOKEN) 있음' : '❌ 봇 토큰(TG_TOKEN) 없음: 워커 → Settings → Variables and Secrets에 Secret으로 넣어요',
-    !o.config ? '❌ CONFIG 없음: 폰 알림 페이지 2번의 설정값을 Text로 넣어요' : o.config === 'bad' ? '❌ CONFIG를 읽을 수 없어요 (JSON 형식 오류): 설정값을 다시 복사해서 통째로 붙여 넣어요' : o.chat ? '✅ CONFIG와 chat id 있음' : '❌ CONFIG에 chat id가 없어요: 폰 알림 페이지 1번 칸에 chat id를 넣고 설정값을 다시 복사해 넣어요',
+    !o.config ? '❌ 알림 설정 없음: 사이트 폰 알림 페이지에서 워커를 연결하고 "저장하고 워커에 올리기"를 눌러요' : o.config === 'bad' ? '❌ CONFIG를 읽을 수 없어요 (JSON 형식 오류): 설정값을 다시 복사해서 통째로 붙여 넣어요' : o.chat ? '✅ CONFIG와 chat id 있음' : '❌ CONFIG에 chat id가 없어요: 폰 알림 페이지 1번 칸에 chat id를 넣고 설정값을 다시 복사해 넣어요',
     o.kv ? '✅ KV 저장소(STATE) 연결됨' : '❌ KV 저장소 없음: Settings → Bindings에 KV namespace를 STATE라는 이름으로 넣어요',
     o.siteKey ? '✅ SITE_KEY 있음' : '– SITE_KEY 없음 (사이트와 연결할 때만 필요해요)',
     o.cron === 'ok' ? `✅ 1분마다 돌고 있어요 (마지막 기록 ${age}분 전, 15분마다 남겨요)` : o.cron === 'stale' ? `❌ 마지막 실행 기록이 ${age}분 전이에요: Settings → Trigger Events의 Cron이 * * * * * 인지 확인해요` : o.kv ? '⏳ 아직 실행 기록이 없어요: Trigger Events에 Cron * * * * * 를 넣었는지 확인해요 (넣고 1~2분 뒤에 생겨요)' : '– KV가 없어서 실행 기록을 남길 수 없어요',
@@ -607,10 +613,28 @@ export default {
   run, // 사이트의 '폰 알림' 페이지가 미리보기에 씀
   async scheduled(ev, env, ctx) { ctx.waitUntil(run(env, true)); },
   async fetch(req, env) {
-    const u = new URL(req.url); const cfg = cfgOf(env);
+    const u = new URL(req.url); const cfg = await loadCfg(env);
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
       if (u.pathname === '/health') return health(req, env, cfg, u);
+      const keyOk = !!env.SITE_KEY && req.headers.get('x-key') === env.SITE_KEY;
+      /* v5: 알림 설정을 사이트에서 바로 저장 (Cloudflare 변수 CONFIG를 고칠 필요 없음) */
+      if (u.pathname === '/config') {
+        if (!keyOk) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
+        if (!env.STATE) return jsn({ error: 'KV(STATE)가 연결되지 않았어요' }, 500);
+        if (req.method === 'POST') { const t = await req.text(); if (t.length > 20000) return jsn({ error: '설정이 너무 커요' }, 400); let b; try { b = JSON.parse(t); } catch (e) { return jsn({ error: 'JSON 형식이 아니에요' }, 400); }
+          if (!b || typeof b !== 'object' || Array.isArray(b)) return jsn({ error: '객체여야 해요' }, 400); delete b._src; delete b._bad; await env.STATE.put('cfg', JSON.stringify(b)); return jsn({ ok: true, chat: !!b.chat }); }
+        const { _src, ...c } = cfg; return jsn({ ...c, _src });
+      }
+      /* v5: 봇에게 최근 말을 건 대화방의 chat id 찾기 (봇 토큰은 워커 밖으로 나가지 않음) */
+      if (u.pathname === '/chatid') {
+        if (!keyOk) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
+        if (!env.TG_TOKEN) return jsn({ error: '봇 토큰(TG_TOKEN)이 없어요' }, 400);
+        const r = await fetch(`https://api.telegram.org/bot${env.TG_TOKEN}/getUpdates?limit=50`); const o = await r.json().catch(() => ({}));
+        if (!r.ok || !o.ok) return jsn({ error: '텔레그램 응답 오류 ' + r.status + ' ' + String(o.description || '').slice(0, 120) }, 502);
+        const M = new Map(); for (const x of o.result || []) { const m = x.message || x.edited_message || x.channel_post || x.my_chat_member; const c = m && m.chat; if (c) M.set(c.id, { id: c.id, type: c.type, name: c.title || [c.first_name, c.last_name].filter(Boolean).join(' ') || c.username || '' }); }
+        return jsn({ chats: [...M.values()] });
+      }
       /* 사이트에서 쓰는 저장 API: 비밀값 SITE_KEY 가 맞아야 함 */
       if (u.pathname === '/lines' || u.pathname === '/journal' || u.pathname === '/gap' || u.pathname === '/cxw') {
         if (!env.SITE_KEY || req.headers.get('x-key') !== env.SITE_KEY) return jsn({ error: 'SITE_KEY가 맞지 않아요' }, 401);
@@ -650,7 +674,7 @@ export default {
       if (u.pathname === '/weekly') { const out = []; await checkWeekly({ ...env, FORCE_WEEKLY: true }, cfg, out); if (out.length) await tg(env, cfg, out.join('\n')); return txt(out.join('\n') || '보낼 내용이 없어요'); }
       if (u.pathname === '/test') { await tg(env, cfg, '✅ 온체인 데스크 알림 연결됐어요.'); return txt('텔레그램으로 테스트 메시지를 보냈어요.'); }
       if (u.pathname === '/run') return new Response(JSON.stringify(await run(env), null, 1), { headers: { 'content-type': 'application/json; charset=utf-8' } });
-      return txt('온체인 데스크 알림 워커. /health = 설정 점검, /test = 테스트 메시지, /run = 지금 한 번 확인');
+      return txt('온체인 데스크 알림 워커 v' + WORKER_V + '. /health = 설정 점검, /test = 테스트 메시지, /run = 지금 한 번 확인');
     } catch (e) { return txt('오류: ' + e.message, 500); }
   }
 };

@@ -86,7 +86,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 @media(prefers-reduced-motion:reduce){tr.new{animation:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=33">
+<link rel="stylesheet" href="./theme.css?v=34">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -112,7 +112,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
   <p class="sub" id="conn"></p>
   <div class="phead" style="margin:14px 0 0"><span class="sub" style="margin:0">합계 구간</span><div class="seg" id="win"></div></div>
   <div class="tot" id="tot"></div>
-  <p class="sub">* 페이지를 연 뒤부터 모은 값이라, 연 지 얼마 안 됐으면 선택한 구간보다 짧은 기간의 합계예요.</p>
+  <p class="sub">* 이 기기에서 페이지를 열어 둔 동안 모은 값이에요(24시간치를 저장해 두고 다시 열면 이어 붙여요). 모은 기간이 선택한 구간보다 짧거나 닫아 둔 시간이 있으면 그만큼 빠진 합계예요.</p>
 </header>
 
 <section class="band" style="padding-top:0">
@@ -157,7 +157,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="./common.js?v=56"></script>
+<script src="./common.js?v=57"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -244,8 +244,18 @@ function sock(name,url,onopen,onmsg,keep){
     ws.onerror=()=>{try{ws.close()}catch(e){}};
   };go();
 }
-function conn(){$('#conn').innerHTML=Object.keys(EXS).map(k=>`<span style="margin-right:14px;white-space:nowrap"><i class="dot ${st[k]?'on':''}"></i>${EXS[k]} ${st[k]?'연결됨':'연결 중…'}</span>`).join('')+` <span>· ${hm(since)}부터 수집</span>`}
-const since=Date.now();
+function conn(){$('#conn').innerHTML=Object.keys(EXS).map(k=>`<span style="margin-right:14px;white-space:nowrap"><i class="dot ${st[k]?'on':''}"></i>${EXS[k]} ${st[k]?'연결됨':'연결 중…'}</span>`).join('')+` <span>· ${since<T0?new Date(since).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):hm(since)}부터 수집${gapNote()}</span>`}
+/* 모은 청산을 이 기기에 24시간치 저장해 두고, 다시 열면 이어 붙여요. 닫아 둔 동안은 비어 있어요 */
+const LQK='od-liq-ev',EXI=Object.keys(EXS),T0=Date.now();
+let since=T0,SEG=[];
+try{const o=JSON.parse(localStorage.getItem(LQK)||'null'),cut=T0-864e5;if(o&&Array.isArray(o.e)){SEG=(o.seg||[]).filter(s=>s[1]>cut).map(s=>[Math.max(s[0],cut),s[1]]);
+  for(const a of o.e)if(a[0]>cut)EV.push({t:a[0],ex:EXI[a[1]]||'okx',coin:a[2],side:a[3],usd:a[4],px:a[5]});if(SEG.length)since=SEG[0][0]}}catch(e){}
+SEG.push([T0,T0]);
+if(EV.length)setTimeout(()=>{rebuildRows();dirty=true},0);
+function liqSave(){try{const cut=Date.now()-864e5;SEG[SEG.length-1][1]=Date.now();const keep=[];for(let i=EV.length-1;i>=0&&keep.length<8000;i--){const e=EV[i];if(e.t<cut)break;keep.push([e.t,EXI.indexOf(e.ex),e.coin,e.side,Math.round(e.usd),e.px])}
+  localStorage.setItem(LQK,JSON.stringify({seg:SEG.filter(s=>s[1]>cut).slice(-50),e:keep.reverse()}))}catch(e){}}
+setInterval(liqSave,30e3);addEventListener('pagehide',liqSave);
+const gapNote=()=>SEG.length>1?' · 닫아 둔 동안은 빠져 있어요':'';
 
 /* ---- controls ---- */
 const MINS=[[0,'전체'],[10000,'$10K+'],[100000,'$100K+'],[1000000,'$1M+']];
