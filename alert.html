@@ -39,7 +39,8 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 22px;margin:16px 0}
 .grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
 .grid label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
-.grid input[type=checkbox]{min-height:0;width:18px;height:18px}
+.grid input[type=checkbox]{min-height:0;width:18px;height:18px;flex:none}
+.lbt{display:flex;align-items:center;gap:8px}.lbt button{min-height:0;padding:1px 10px;font-size:12px;margin:-3px 0}
 textarea{width:100%;min-height:150px;font:13px/1.45 var(--mono);color:var(--ink);background:transparent;border:1px solid var(--line);padding:10px}
 ol.steps{padding-left:20px}ol.steps li{margin:10px 0;font-size:15px}
 ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid var(--line);padding:1px 5px}
@@ -47,7 +48,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
 .note{font-size:14px;color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=34">
+<link rel="stylesheet" href="./theme.css?v=35">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -72,13 +73,13 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
 <section class="band" style="padding-top:0">
   <h2 style="margin-top:10px">1. 알림 조건</h2>
   <div class="grid">
-    <label>텔레그램 chat id <button type="button" class="ghost" id="cid" style="min-height:0;padding:2px 8px;font-size:12px;margin-left:4px">찾기</button><input id="chat" inputmode="numeric" placeholder="예: 123456789"></label>
+    <label for="chat"><span class="lbt">텔레그램 chat id <button type="button" class="ghost" id="cid">찾기</button></span><input id="chat" inputmode="numeric" placeholder="예: 123456789"></label>
     <label>감시할 코인 (쉼표로 구분)<input id="coins" placeholder="BTC, SOL"></label>
     <label>24시간 변동 알림 (%) · 0이면 끔<input id="move" type="number" step="0.5" min="0" value="10"></label>
     <label>펀딩비 알림 (절대값 %) · 0이면 끔<input id="fund" type="number" step="0.005" min="0" value="0.05"></label>
     <label>김프 알림 (절대값 %) · 0이면 끔<input id="kimp" type="number" step="0.5" min="0" value="5"></label>
     <label>같은 알림 다시 보내기까지 (분)<input id="cool" type="number" step="5" min="5" value="60"></label>
-    <label class="ck"><input type="checkbox" id="wal" checked> 지갑 페이지에 저장한 지갑 포함 (<span id="wn">0</span>개)</label>
+    <label class="ck"><input type="checkbox" id="wal" checked> <span>지갑 페이지에 저장한 지갑 포함 (<span id="wn">0</span>개)</span></label>
     <label class="ck"><input type="checkbox" id="win"> 지갑이 받은 것도 알림 (끄면 보낸 것만)</label>
     <label>급등 준비 신호 알림 · 대상 코인 수 (0이면 끔)<input id="sgn" type="number" step="10" min="0" max="30" value="30"></label>
     <label>신호 기준 (충족 개수)<input id="sgk" type="number" step="1" min="1" max="5" value="3"></label>
@@ -103,7 +104,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <label>워커 주소<input id="wurl" placeholder="https://odesk-alert.내이름.workers.dev"></label>
     <label>SITE_KEY<input id="wkey" type="password" autocomplete="off" placeholder="Cloudflare에 넣은 값과 같게"></label>
     <label class="ck"><input type="checkbox" id="wkly" checked> 매주 월요일 오전 9시 주간 리포트 받기</label>
-    <label class="ck"><input type="checkbox" id="cnd" checked> 반등 후보가 뜨면 알림 (급락 + 거래량 3배 + 현물 매도 우위, 15분마다 확인)</label>
+    <label class="ck"><input type="checkbox" id="cnd" checked> <span>반등 후보가 뜨면 알림 (급락 + 거래량 3배 + 현물 매도 우위). 1년 연구에서 절반 안팎만 맞은 조합이라 참고용이에요</span></label>
   </div>
   <div class="ctl"><button type="button" id="wsave">저장하고 연결 확인</button><button type="button" class="ghost" id="whb">워커 상태 보기</button><button type="button" class="ghost" id="wkgen">SITE_KEY 새로 만들기</button><span class="sub" id="wst" style="margin:0"></span></div>
   <div id="whl" aria-live="polite"></div>
@@ -111,7 +112,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
   <h2 style="margin-top:26px">4. 처음 한 번 만들기</h2>
   <ol class="steps">
     <li><b>텔레그램 봇 만들기.</b> 텔레그램에서 <code>@BotFather</code>를 찾아 <code>/newbot</code>을 보내고 이름을 정하면 토큰(<code>123456:ABC…</code>)을 줘요. 이 토큰은 어디에도 붙여넣지 말고 6번에서 Cloudflare에만 넣어요.</li>
-    <li><b>봇에게 말 걸기.</b> 만든 봇을 텔레그램에서 열어 아무 메시지나 하나 보내 둬요. chat id는 8번에서 사이트가 찾아 줘요.</li>
+    <li><b>봇에게 말 걸기.</b> 만든 봇을 텔레그램에서 열어 아무 메시지나 하나 보내 둬요. chat id는 9번에서 사이트가 찾아 줘요.</li>
     <li><b>Cloudflare 가입.</b> cloudflare.com에서 무료로 가입해요. 카드 등록은 필요 없어요.</li>
     <li><b>워커 만들기.</b> 대시보드 → Workers &amp; Pages → Create → "Hello World" 워커를 만든 뒤 Edit code를 눌러 내용을 전부 지우고 <code>odesk-alert.js</code> 내용을 붙여넣고 Deploy.</li>
     <li><b>KV 만들기.</b> Storage &amp; Databases → KV → Create namespace (이름 아무거나). 워커 → Settings → Bindings → Add → KV namespace, 변수 이름은 <code>STATE</code>.</li>
@@ -135,7 +136,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <li>봇 토큰은 Cloudflare 비밀값에만 있고, 이 사이트나 코드에는 들어가지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=57"></script>
+<script src="./common.js?v=58"></script>
 <script>
 {
 

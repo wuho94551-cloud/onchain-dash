@@ -54,7 +54,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=34">
+<link rel="stylesheet" href="./theme.css?v=35">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -132,7 +132,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
     </ul>
   </details>
 </section>
-<script src="./common.js?v=57"></script>
+<script src="./common.js?v=58"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -147,7 +147,7 @@ const hm=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return`${d.getMo
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* "게이트로", "쿠코인으로": 한글로 끝나면 받침을 보고 고르고, 영문이면 "로" */
 const ro=s=>{s=String(s);const c=s.charCodeAt(s.length-1);if(c<0xAC00||c>0xD7A3)return s+'로';const j=(c-0xAC00)%28;return s+(j===0||j===8?'로':'으로')};
-const netMsg=e=>e&&e.timeout?e.message:e instanceof TypeError?OD.NETMSG:(e&&e.message)||String(e);
+const netMsg=e=>e&&e.timeout?e.message:e&&e.code===429?'요청 제한에 걸렸어요':e instanceof TypeError?OD.NETMSG:(e&&e.message)||String(e);
 
 /* DexScreener 체인 ID → [체인 갭 페이지의 체인 번호, 이름] */
 const CH={bsc:[56,'BSC'],ton:[85918,'TON'],ethereum:[1,'Ethereum'],base:[8453,'Base'],arbitrum:[42161,'Arbitrum'],polygon:[137,'Polygon'],avalanche:[43114,'Avalanche'],optimism:[10,'Optimism'],
@@ -355,6 +355,11 @@ function seenUpd(key,t,cur,unk){const T=Math.floor(t/1e3),S=LS.get(key,null)||{}
   if(prev)for(const [id,r] of Object.entries(m))if(r[4]===prev&&!cur.has(id)&&unk(id))m[id]=[r[0],r[1],r[2],r[3],T];
   const keep=Object.entries(m).filter(([,r])=>T-r[4]<14*86400).sort((a,b)=>b[1][4]-a[1][4]||b[1][2]-a[1][2]).slice(0,2000);
   const o={t:T,p:prev||null,f:S.f||T,m:Object.fromEntries(keep)};LS.set(key,o);return o}
+/* 같은 찾기에 뒤늦게 온 짝(업비트)을 더해요: 앞에서 '모름'으로 이어 둔 것(mine)을 확인한 값으로 바꾸고, 갭이 없어졌으면 끊어요 */
+function seenAdd(key,t,cur,mine){const T=Math.floor(t/1e3),S=LS.get(key,null);if(!S||S.t!==T||!S.m)return S;
+  for(const [id,r] of Object.entries(S.m))if(r[4]===T&&mine(id)&&!cur.has(id))S.m[id]=[r[0],r[1],r[2],r[3],S.p||0];
+  for(const [id,g] of cur){const r=S.m[id];S.m[id]=r&&r[4]===T?[r[0],r[1]+1,g,r[2],T]:[T,1,g,null,T]}
+  LS.set(key,S);return S}
 function seenTag(S,id,t){const T=Math.floor(t/1e3);if(!S||S.t!==T||!S.p)return'';const r=S.m?.[id];if(!r||r[4]!==T)return'';
   if(r[1]<=1)return`<br><span class="tag"><b>새로 생김</b> · 지난번(${hm(S.p*1e3)})엔 없었어요</span>`;
   return`<br><span class="tag">${hm(r[0]*1e3)}${r[0]===S.f?' 기록 시작':''}부터 ${r[1]}번 연속</span>${r[3]!=null?`<br><span class="tag">지난번 ${pcT(r[3],1)}</span>`:''}`}
@@ -428,10 +433,10 @@ const XT={
       return (d.data||[]).filter(x=>/USDT$/.test(x.symbol)).map(x=>[x.symbol.slice(0,-4),+x.lastPr,+x.bidPr,+x.askPr,+x.usdtVolume||+x.quoteVolume,+x.ts||null])}
     catch(e){if(!OD.workerCfg())throw new Error(netMsg(e));return (await wcx('bitget','tk')).tk||[]}},
   kucoin:async()=>(await wcx('kucoin','tk')).tk||[],
-  upbit:async()=>{const M=(await OD.upbitAll(15e3)).m,u=M.USDT?.[0];if(!(u>0))throw new Error('테더 원화 가격이 없어요');
-    return Object.entries(M).filter(([k])=>k!=='USDT').map(([k,x])=>[k,x[0]/u,null,null,x[2]/u,x[3]||null])},
+  upbit:async()=>upRows((await OD.upbitAll(15e3)).m),
   bithumb:async()=>{const D=(await OD.fjson('https://api.bithumb.com/public/ticker/ALL_KRW')).data||{},u=+D.USDT?.closing_price;if(!(u>0))throw new Error('테더 원화 가격이 없어요');
     return Object.entries(D).filter(([k,v])=>k!=='date'&&k!=='USDT'&&v&&+v.closing_price>0).map(([k,v])=>[k,+v.closing_price/u,null,null,+v.acc_trade_value_24H/u])}};
+function upRows(M){const u=M.USDT?.[0];if(!(u>0))throw new Error('테더 원화 가격이 없어요');return Object.entries(M).filter(([k])=>k!=='USDT').map(([k,x])=>[k,x[0]/u,null,null,x[2]/u,x[3]||null])}
 /* 입출금 상태: 기호 → [{k 체인 열쇠, n 이름, d 입금, w 출금, a 주소}] (없으면 그 거래소는 확인 못 함) */
 /* f = 출금 고정 수수료(코인 개수), fr = 출금량에 붙는 비율. 쿠코인은 둘 중 큰 것(withdrawalMinFee가 최소 수수료), 비트겟은 둘을 더해요(extraWithdrawFee는 추가 비율) */
 const stMap=(L,x)=>{const m=new Map();for(const [c,chs] of L){const s=String(c).toUpperCase();m.set(s,chs.map(([n,id,d,w,a,f,fr])=>({k:canon(id)||ckey(n,s),n,d:+d?1:0,w:+w?1:0,a:String(a||'').trim(),f:fnum(f),fr:fnum(fr)||0,fm:x==='kucoin'?'max':'add'})))}return m};
@@ -461,6 +466,10 @@ const XW={
       const w=e.warning===true||x.market_warning==='CAUTION';if(w||c.length)m.set(x.market.slice(4),{w,c})}return m},
   bithumb:async()=>{const d=await OD.fjson('https://api.bithumb.com/v1/market/all?isDetails=true'),m=new Map();
     for(const x of Array.isArray(d)?d:[]){if(/^KRW-/.test(x.market||'')&&x.market_warning==='CAUTION')m.set(x.market.slice(4),{w:true,c:[]})}return m}};
+/* 업비트 투자 유의 표시는 하루 안에 받아 둔 것을 먼저 쓰고, 10분이 지났으면 뒤에서 새로 받아요 */
+const UWK='od-upb-warn';let UWP=null;
+const upWarn=()=>{const c=LS.get(UWK,null);return c&&Array.isArray(c.m)&&Date.now()-c.t<864e5?{t:c.t,m:new Map(c.m)}:null};
+const upWarnNew=()=>UWP||(UWP=XW.upbit().then(m=>{LS.set(UWK,{t:Date.now(),m:[...m]});return m}).finally(()=>{UWP=null}));
 const wTag=(x,s)=>{const w=XR?.W?.[x]?.get(s);if(!w)return'';return(w.w?' <span class="tag dn">투자 유의</span>':'')+(w.c.length?` <span class="tag">주의: ${esc(w.c.join('·'))}</span>`:'')};
 /* 열리면 알림: 막힌 줄을 폰 알림 워커의 감시 목록(/cxw)에 올려요. 워커가 키 없이 볼 수 있는 상태는 이 네 곳뿐이라, 싼 곳이나 비싼 곳이 여기 있을 때만 버튼을 보여요 */
 const XPUB=new Set(['gate','bithumb','bitget','kucoin']),XWK='od-cxw';let XWL=LS.get(XWK,[]),XSHOWN=[];
@@ -478,15 +487,22 @@ function xwAdd(c){const {C,X}=c.m,id=xwId(c.s,C.x,X.x);if(XWL.some(w=>w.id===id)
    업비트는 호가 없이 최근 체결가만 주니 12시간을 기준으로 해요 */
 const XB=new Set(['binance','okx','bybit','gate','bitget','kucoin']),STALE={upbit:12*36e5},STALE0=3*36e5;
 let XR=null,XG=0;
-async function xscan(){const g=++XG,b=$('#xgo');b.disabled=true;$('#xstat').textContent='거래소 시세와 입출금 상태 받는 중…';const errs=[],T={},S={},drop={},W={};
-  await Promise.all([...Object.keys(XT).map(x=>XT[x]().then(rows=>{const o=[],now=Date.now(),book=XB.has(x);let nd=0;
+/* 업비트는 요청을 10초에 1번만 받는데 시세와 투자 유의 표시로 두 번이 필요해서, 다 기다리면 첫 화면이 10초 넘게 비어요.
+   그래서 나머지 거래소가 오면 바로 그리고, 업비트 새 값은 오는 대로 다시 그려요. 그동안 업비트는 이 기기에 5분 안에 받아 둔 시세가 있으면 그걸 써요 */
+async function xscan(){const g=++XG,b=$('#xgo');b.disabled=true;$('#xstat').textContent='거래소 시세와 입출금 상태 받는 중…';const errs=[],T={},S={},drop={},W={},late=new Set();let t=0,upNew=false,redraw=false;
+  const put=(x,rows)=>{const o=[],now=Date.now(),book=XB.has(x);let nd=0;
       for(const [raw,p,bb,aa,v,ts] of rows){const R=String(raw||'').toUpperCase();if(!/^[A-Z0-9]{1,20}$/.test(R)||!(p>0))continue;const [s,m]=unit(R);if(skipSym(s))continue;
         if(book&&!(bb>0)&&!(aa>0)||ts>0&&now-ts>(STALE[x]||STALE0)){nd++;continue}
-        o.push({s,rs:R,mu:m,p:p/m,b:bb>0?bb/m:null,a:aa>0?aa/m:null,v:v>0?v:0,book,ts:ts>0?ts:null})}T[x]=o;if(nd)drop[x]=nd}).catch(e=>errs.push(`${XN[x]} 시세 (${netMsg(e)})`))),
+        o.push({s,rs:R,mu:m,p:p/m,b:bb>0?bb/m:null,a:aa>0?aa/m:null,v:v>0?v:0,book,ts:ts>0?ts:null})}T[x]=o;if(nd)drop[x]=nd;else delete drop[x]};
+  const show=()=>{redraw=false;if(g!==XG)return;const by=new Map();for(const [x,L] of Object.entries(T))for(const q of L){const a=by.get(q.s)||by.set(q.s,[]).get(q.s);if(!a.some(y=>y.x===x))a.push({x,...q})}
+    const seen=XR&&XR.g===g?XR.seen:null,wasNew=!!(XR&&XR.g===g&&XR.upNew);if(!t){t=Date.now();XQ.clear()}XR={g,t,T,S,errs,by,drop,W,late:[...late],upNew,seen};if(!seen||upNew&&!wasNew)xSeen();b.disabled=false;xdraw()};
+  const w0=upWarn(),c=OD.upbCache();if(w0)W.upbit=w0.m;if(c&&Date.now()-c.t<5*6e4)try{put('upbit',upRows(c.m))}catch(e){}
+  late.add('시세');const up=XT.upbit().then(rows=>{put('upbit',rows);upNew=true}).catch(e=>{errs.push(`업비트 시세 (${netMsg(e)}${T.upbit?`, 대신 ${hm(c.t)}에 받아 둔 값을 썼어요`:''})`)}).then(()=>{late.delete('시세');redraw=true});
+  let wp=null;if(!w0||Date.now()-w0.t>10*6e4){late.add('투자 유의 표시');wp=upWarnNew().then(m=>{W.upbit=m}).catch(e=>{errs.push(`업비트 투자 유의 표시 (${netMsg(e)})`)}).then(()=>{late.delete('투자 유의 표시');redraw=true})}
+  await Promise.all([...Object.keys(XT).filter(x=>x!=='upbit').map(x=>XT[x]().then(rows=>put(x,rows)).catch(e=>errs.push(`${XN[x]} 시세 (${netMsg(e)})`))),
     ...Object.keys(XS).map(x=>XS[x]().then(m=>{if(m)S[x]=m}).catch(e=>errs.push(`${XN[x]} 입출금 (${netMsg(e)})`))),
-    ...Object.keys(XW).map(x=>XW[x]().then(m=>{W[x]=m}).catch(e=>errs.push(`${XN[x]} 투자 유의 표시 (${netMsg(e)})`)))]);
-  if(g!==XG)return;const by=new Map();for(const [x,L] of Object.entries(T))for(const q of L){const a=by.get(q.s)||by.set(q.s,[]).get(q.s);if(!a.some(y=>y.x===x))a.push({x,...q})}
-  XR={t:Date.now(),T,S,errs,by,drop,W};XQ.clear();xSeen();b.disabled=false;xdraw()}
+    XW.bithumb().then(m=>{W.bithumb=m}).catch(e=>errs.push(`빗썸 투자 유의 표시 (${netMsg(e)})`))]);
+  show();await up;if(redraw)show();await wp;if(redraw)show()}
 /* 싼 곳 C에서 출금 → 비싼 곳 X로 입금되는 같은 체인이 있나 */
 const noSt=x=>XR.S[x]?`${XN[x]} 체인 목록에 이 코인이 없어요`:NOST[x];
 function xRoute(s,C,X,pub){const sc=!pub||XPUB.has(C.x)?XR.S[C.x]?.get(s):undefined,sx=!pub||XPUB.has(X.x)?XR.S[X.x]?.get(s):undefined;
@@ -558,8 +574,10 @@ async function xquotes(){const b=$('#xqgo'),L=XSHOWN.slice(0,8),g=XG;if(!L.lengt
   const okN=L.filter(c=>XQ.get(xqId(c))?.net!=null).length;b.disabled=false;
   $('#xqst').textContent=`${hm(Date.now())} 호가 · ${L.length}개 중 ${okN}개 받음. 거래 수수료와 옮기는 동안의 가격 변화는 빼기 전이에요.`}
 /* 갭 기록: 1% 넘는 모든 거래소 짝을 남겨요. 시세를 못 받은 거래소가 낀 짝은 끊긴 것으로 치지 않고 이어 둬요 */
-function xSeen(){const cur=new Map();for(const [s,V] of XR.by)for(const C of V)for(const X of V){if(C.x===X.x)continue;const pb=xBuy(C),ps=xSell(X);if(!(pb>0&&ps>0))continue;const g=(ps/pb-1)*100;if(g>=SEEN_MIN)cur.set(xwId(s,C.x,X.x),Math.round(g*10)/10)}
-  XR.seen=seenUpd('od-gapseen-x',XR.t,cur,id=>{const [,c,x]=id.split(':');return !XR.T[c]||!XR.T[x]})}
+function xSeen(){const cur=new Map(),U=id=>/:upbit(:|$)/.test(id),add=!!XR.seen; /* add: 먼저 그린 뒤 업비트 새 시세가 와서 그 짝만 더하는 두 번째 */
+  for(const [s,V] of XR.by)for(const C of V)for(const X of V){if(C.x===X.x)continue;const up=C.x==='upbit'||X.x==='upbit';if(up?!XR.upNew:add)continue;const pb=xBuy(C),ps=xSell(X);if(!(pb>0&&ps>0))continue;const g=(ps/pb-1)*100;if(g>=SEEN_MIN)cur.set(xwId(s,C.x,X.x),Math.round(g*10)/10)}
+  const miss=id=>{const [,c,x]=id.split(':');return !XR.T[c]||!XR.T[x]};
+  XR.seen=add?seenAdd('od-gapseen-x',XR.t,cur,id=>U(id)&&!miss(id)):seenUpd('od-gapseen-x',XR.t,cur,id=>miss(id)||U(id)&&!XR.upNew)}
 function xRow(c,i){const {C,X}=c.m,s=c.s;
   const side=(q,buy)=>{const v=buy?xBuy(q):xSell(q),sp=q.a&&q.b&&q.a/q.b>1.05?` · 호가 차 ${((q.a/q.b-1)*100).toFixed(1)}%`:'',old=q.ts&&Date.now()-q.ts>30*6e4?`<br><span class="tag dn">마지막 체결 ${ago(q.ts)} 전</span>`:'';
     return`<b><a href="${XL[q.x](q.rs)}" target="_blank" rel="noopener">${XN[q.x]}</a></b>$${px(v)}${wTag(q.x,s)}<br><span class="tag">${q.book?(buy?'매도 호가':'매수 호가'):'최근 체결가'} · 24시간 ${usd(q.v)}${sp}</span>${old}`};
@@ -574,7 +592,7 @@ function xRow(c,i){const {C,X}=c.m,s=c.s;
     :'<span class="mu">주소 확인 못 함</span>';
   const warn=sm.v!=='same'&&c.m.g>=20?'<br><span class="tag dn">20% 넘게 벌어짐: 같은 토큰인지 확인</span>':'';
   const oth=c.V.filter(q=>q!==C&&q!==X).sort((a,b)=>a.p-b.p).map(q=>`${XN[q.x]} $${px(q.p)}`).join(' · ');
-  return`<tr><td class="l wrap" style="min-width:110px"><b>${esc(s)}</b>${oth?`<br><span class="tag">다른 거래소: ${esc(oth)}</span>`:''}</td><td>${pcT(c.m.g,1)}${warn}${seenTag(XR.seen,xwId(s,C.x,X.x),XR.t)}</td><td class="l side">${side(C,1)}</td><td class="l side">${side(X,0)}</td><td class="l wrap">${rt}</td><td class="l wrap" style="min-width:130px">${same}</td><td class="q">${xqCell(c)}</td></tr>`}
+  return`<tr><td class="l wrap" style="min-width:110px"><b>${esc(s)}</b>${oth?`<br><span class="tag">다른 거래소: ${esc(oth)}</span>`:''}</td><td>${pcT(c.m.g,1)}${warn}${!XR.upNew&&(C.x==='upbit'||X.x==='upbit')?'':seenTag(XR.seen,xwId(s,C.x,X.x),XR.t)}</td><td class="l side">${side(C,1)}</td><td class="l side">${side(X,0)}</td><td class="l wrap">${rt}</td><td class="l wrap" style="min-width:130px">${same}</td><td class="q">${xqCell(c)}</td></tr>`}
 function xdraw(){if(!XR)return;const f=+$('#xgap').value||0,minV=+$('#xvol').value||0,xf=$('#xf').value,rt=$('#xrt').value,sm=$('#xsame').value,out=[];let multi=0;
   for(const [s,V0] of XR.by){const V=V0.filter(q=>q.v>=minV);if(V.length<2)continue;multi++;const P=[];
     for(const C of V)for(const X of V){if(C.x===X.x||xf&&C.x!==xf&&X.x!==xf)continue;const pb=xBuy(C),ps=xSell(X);if(!(pb>0&&ps>0))continue;const g=(ps/pb-1)*100;if(!(g>0))continue;
@@ -587,7 +605,7 @@ function xdraw(){if(!XR)return;const f=+$('#xgap').value||0,minV=+$('#xvol').val
   $('#xres').innerHTML=out.length?`<thead><tr><th class="l">토큰 (다른 거래소)</th><th>가격 차</th><th class="l">사는 곳 (싼 곳)</th><th class="l">파는 곳 (비싼 곳)</th><th class="l">옮길 길 (입출금)</th><th class="l">같은 토큰</th><th class="l">1,000달러로 사고팔면</th></tr></thead><tbody>${(XSHOWN=out.slice(0,200)).map(xRow).join('')}</tbody>`
     :`<tbody><tr><td class="l mu">${got.length<2?'거래소 시세를 두 곳 이상 받지 못했어요. 아래 "못 받은 곳"을 보고 잠시 뒤 다시 찾아 주세요.':'조건에 맞는 토큰이 없어요. 최소 가격 차나 최소 거래대금을 낮춰 보세요.'}</td></tr></tbody>`;
   $('#xqbar').hidden=!out.length;
-  $('#xstat').textContent=`${hm(XR.t)} 기준 · 시세 받은 거래소 ${got.length}곳 · 두 곳 이상에서 거래대금 기준을 넘는 토큰 ${multi.toLocaleString('en-US')}개 중 조건에 맞는 ${out.length}개${out.length>200?' (앞의 200개만)':''}`;
+  $('#xstat').textContent=`${hm(XR.t)} 기준 · 시세 받은 거래소 ${got.length}곳 · 두 곳 이상에서 거래대금 기준을 넘는 토큰 ${multi.toLocaleString('en-US')}개 중 조건에 맞는 ${out.length}개${out.length>200?' (앞의 200개만)':''}${XR.late.length?` · 업비트 새 ${XR.late.join('와 ')} 받는 중 (업비트는 요청을 10초에 1번만 받아요)`:''}`;
   const dr=Object.entries(XR.drop||{}).map(([x,n])=>`${XN[x]} ${n}개`).join('·');
   $('#xsrc').textContent=[`입출금 상태: ${stN.length?stN.map(x=>XN[x]).join('·'):'못 받음'}`,dr?`거래가 멈춘 마켓 뺌: ${dr}`:'',XR.errs.length?'못 받은 곳: '+XR.errs.join(', '):''].filter(Boolean).join(' · ')}
 $('#xgo').onclick=()=>{saveSet();xscan()};

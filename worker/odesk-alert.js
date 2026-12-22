@@ -215,7 +215,7 @@ async function checkScan(env, cfg, out) {
     found.push(rec); if (!live || !(await once(env, sk, 72 * 60))) continue;
     news.push(rec);
     if (M.k === 'bounce' && cfg.cand !== false) { logEv({ k: 'bounce', b, s: sym, p: M.p, r24: rec.r24, vr: rec.vr, scv: rec.scv });
-      out.push(`🟢 반등 후보 ${b}: 24시간 ${(M.r24 * 100).toFixed(1)}% · 거래량 평소의 ${M.vr.toFixed(1)}배 · 현물 순매수 ${(M.scv * 100).toFixed(1)}% (현물에서 던지는 중)\n과거 1년 265건 중 3일 뒤 오른 비율 55%, 거래당 +0.6%. 2026년 9~11월에만 잘 맞았고 타점 백테스트로는 거래당 −0.4%였어요 (연구 2026-12-07). 참고용이고 매수 권유가 아니에요.`); }
+      out.push(`⚪ 반등 후보 ${b} (참고용): 24시간 ${(M.r24 * 100).toFixed(1)}% · 거래량 평소의 ${M.vr.toFixed(1)}배 · 현물 순매수 ${(M.scv * 100).toFixed(1)}% (현물에서 던지는 중)\n지난 1년 288건 중 51%가 3일 뒤 올랐고 거래당 −0.7%였어요. BTC가 30일 동안 10% 넘게 빠진 하락기에는 46%, −2.3%로 더 나빴어요 (연구 2026-12-07). 성적이 약한 조합이라 참고만 하세요. 매수 권유가 아니에요.`); }
     if (M.k === 'hotS' && cfg.hot === true) out.push(`🔴 과열 (현물 주도) ${b}: 24시간 +${(M.r24 * 100).toFixed(1)}% · 거래량 평소의 ${M.vr.toFixed(1)}배\n과거 1년: 그 뒤 고점에서 10% 내려와 1시간 봉이 마감하면 숏, 손절 15%, 2일 보유로 735건 중 60%, 거래당 +1.3% (펀딩비 전). 지금 바로 숏은 +0.5%였어요. 권유가 아니에요.`);
   } catch (e) {} }
   if (live) { try {

@@ -63,7 +63,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=34">
+<link rel="stylesheet" href="./theme.css?v=35">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -114,7 +114,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Binance USDⓈ-M 무기한 선물(fapi.binance.com). Binance에 없는 코인만 Bybit(api.bybit.com) 값을 쓰고, 그때는 칸마다 Bybit라고 적어요. '급등 준비' 점수만은 신호 검증과 같은 기준이어야 해서 예전처럼 Bybit 펀딩비·미결제약정과 Binance 체결을 함께 써요. CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
 </section>
-<script src="./common.js?v=57"></script>
+<script src="./common.js?v=58"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -124,7 +124,7 @@ const H=3600e3,pc=(v,d=2)=>v==null||!isFinite(v)?'–':`<span class="${v>0?'up':
 const usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e9?s+'$'+(a/1e9).toFixed(2)+'B':a>=1e6?s+'$'+(a/1e6).toFixed(2)+'M':a>=1e3?s+'$'+(a/1e3).toFixed(1)+'K':s+'$'+a.toFixed(0)};
 const fp=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):n>=1?(+n.toFixed(4)).toString():n.toPrecision(4);
 const LEV=[[10,.25],[20,.25],[25,.2],[50,.2],[100,.1]],MMR=.005;
-let BASE=(decodeURIComponent(location.hash.slice(1))||localStorage.getItem('vw-last')||'BTC').toUpperCase(),CH=null,MC={},timer=0,GM=null;
+let BASE=(decodeURIComponent(location.hash.slice(1))||localStorage.getItem('vw-last')||'BTC').toUpperCase(),CH=null,MC={},timer=0,GM=null,RR=null; /* RR: 마지막 자동 판독. 언락 목록이 뒤늦게 오면 다시 그려요 */
 function mini(id){if(MC[id])return MC[id];const el=document.getElementById(id),m=cv('--mute'),l=cv('--line');
   const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:m,fontFamily:'JetBrains Mono, monospace',fontSize:10},grid:{vertLines:{visible:false},horzLines:{color:l}},rightPriceScale:{borderColor:l},timeScale:{borderColor:l,timeVisible:true},localization:{locale:'ko-KR'},handleScroll:false,handleScale:false});
   return MC[id]=c}
@@ -146,7 +146,7 @@ function clusterBins(st,cs,price){const n=cs.length,smn=new Float64Array(n+1).fi
       if(!(mx>=sp)&&sp<=price*1.08&&sp>price){const v=d*(1-ls)*w;up+=v;bins[Math.min(NB-1,Math.floor((sp-lo)/st8))]+=v}}}
   return{up,dn,bins,lo,st8,NB}}
 async function load(){const b=BASE;try{OD.coinLinks($('#clinks'),b,'view')}catch(e){}$('#stat').textContent='불러오는 중…';
-  $('#read').innerHTML='';OD.autoRead(b).then(r=>{if(b===BASE)$('#read').innerHTML=OD.readHTML(r)}).catch(()=>{});
+  $('#read').innerHTML='';RR=null;OD.autoRead(b).then(r=>{if(b===BASE){RR=r;$('#read').innerHTML=OD.readHTML(r)}}).catch(()=>{});
   const R0=await resolve(b),B=await binRes(b,R0).catch(()=>null);if(!R0&&!B){$('#stat').textContent=`Binance·Bybit 무기한 선물에 ${b}가 없어요.`;return}
   const BD=B?await binData(B.s).catch(()=>null):null;if(!R0&&!BD){$('#stat').textContent='Binance에서 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.';return}
   /* R: 급등 준비 점수 계산용(신호 검증과 같은 기준). 화면 숫자는 BD(Binance)가 있으면 그걸 씀 */
@@ -168,7 +168,7 @@ async function load(){const b=BASE;try{OD.coinLinks($('#clinks'),b,'view')}catch
   const P=OD.sigP(),sg=OD.sigCond(d,P);LASTH=sg.hits;LASTP=p;if(!$('#k-en').value){$('#k-en').value=p}calc();
   const nf=BD&&BD.nf?BD.nf:+t.nextFundingTime,EX=BD?'Binance':'Bybit',left=nf?Math.max(0,Math.round((nf-Date.now())/60e3)):null;
   $('#kp').innerHTML=[['가격',fp(p),pc(BD?BD.c24:d.c24)+' · 24시간 · '+EX],['미결제약정',usd(BD&&BD.oiv?BD.oiv:+t.openInterestValue),'24시간 '+pc(doiD,1)+' · '+EX],['펀딩비',pc(BD&&BD.fr!=null?BD.fr:d.fr,4),left!=null?`다음 정산 ${Math.floor(left/60)}시간 ${left%60}분 뒤`:''],
-    ['CVD 24시간',d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–',d.cvd4!=null?`4시간 <span class="${d.cvd4>=0?'up':'dn'}">${usd(d.cvd4)}</span>`:'데이터 없음'],
+    ['선물 CVD 24시간',d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–',d.cvd4!=null?`4시간 <span class="${d.cvd4>=0?'up':'dn'}">${usd(d.cvd4)}</span>`:'데이터 없음'],
     ['롱숏 계정 비율',(BD&&BD.lsr!=null?BD.lsr:lsr)!=null?(BD&&BD.lsr!=null?BD.lsr:lsr).toFixed(2):'–',(BD&&BD.lsr!=null?'Binance':SRC==='gate'?'Gate.io':'Bybit')+' · 1보다 크면 롱 계정이 많음'],['위·아래 청산 비',d.up!=null&&d.dn?(d.up/d.dn).toFixed(2)+'x':d.up?'위쪽만':'–','숏 청산(위) ÷ 롱 청산(아래)'],
     ['48시간 위치',d.pos!=null?(d.pos*100).toFixed(0)+'%':'–','0% = 48시간 최저'],['급등 준비',`${sg.hits}/${sg.max}`,`<a href="#calc" onclick="document.getElementById('calc').open=true">계산기로 크기 정하기 ↓</a>`]].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('');
   const NM=['① 포지션 누적','② 펀딩 음수','③ 체결 매수 우위','④ 상단 숏 클러스터','⑤ 바닥권'];
@@ -210,6 +210,7 @@ $('#al-add').onclick=async()=>{const p=+$('#al-p').value;if(!p||!LASTP)return;co
   const r=await OD.setLines(L);drawLines();if(!r.error)OD.toast(`${BASE} ${fp(p)} 알림선 추가`,p>=LASTP?'이 가격 위로 올라가면 알려요':'이 가격 아래로 내려가면 알려요')};
 $('#al-list').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;OD.setLines(OD.getLines().filter(l=>l.id!==b.dataset.rm)).then(drawLines);drawLines()};
 window.addEventListener('od-lines',drawLines);
+addEventListener('od-unlock',()=>{if(RR)$('#read').innerHTML=OD.readHTML(RR)});OD.unlockRefresh();
 async function open(b){BASE=b.toUpperCase();localStorage.setItem('vw-last',BASE);if(location.hash.slice(1)!==BASE)history.replaceState(null,'','#'+encodeURIComponent(BASE));
   $('#sym').innerHTML=OD.coinIcon(BASE,34)+esc(BASE);document.title=BASE+' 한눈에 · 온체인 데스크';$('#lw').href='./watch.html#'+encodeURIComponent(BASE);$('#lc').href='./coin.html#'+encodeURIComponent(BASE);
   $('#k-en').value='';$('#k-sl').value='';$('#k-tp').value='';$('#cb').innerHTML='';$('#cb-st').textContent='';

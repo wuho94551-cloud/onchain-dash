@@ -45,7 +45,7 @@ details{border:1px solid var(--line);padding:12px 16px;margin-top:22px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
 details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
-<link rel="stylesheet" href="./theme.css?v=34">
+<link rel="stylesheet" href="./theme.css?v=35">
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 </head>
 <body>
@@ -86,7 +86,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=57"></script>
+<script src="./common.js?v=58"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -198,7 +198,7 @@ function draw(h,W,G){const now=Date.now();$('#gate').innerHTML=gateBox(h,W,G);
   $('#list').innerHTML=rows.length?`<div class="tbl"><table><thead><tr><th class="l">코인</th><th>4시간 RSI</th><th>7일</th><th class="l">코인 조건</th><th>15분 RSI</th><th class="l">지금 상태</th><th>24시간</th><th></th></tr></thead><tbody>${rows.map(x=>{const b=bs(x.sym),s=x.s,ok=qual(x);
     const fl=s&&s.E.filter(e=>isF(e.k)).at(-1),ot=s&&s.E.filter(e=>!isF(e.k)&&e.k!=='zone').at(-1),e=fl&&now-fl.ct<=6*MS?fl:ot&&now-ot.ct<=6*MS?ot:null;
     const st=!G?'–':!G.recent?'<span class="mu">시장 투매 아님</span>':!s?'–':e?(e.k==='fa'?`<b>투매 반등 ${e.n4>=SN?'S':'A'}</b>`:e.k==='fb'?`투매 반등 B <span class="mu">(${e.body>=1?'투매 초입':'약한 캔들'})</span>`:`<span class="mu">참고: ${KN[e.k]}</span>`):!ok?'<span class="mu">7일 낙폭 부족</span>':s.r<=30?'반등 캔들 대기':'<span class="mu">신호 없음</span>';
-    return`<tr class="${ok?'pick':''}"><td class="l">${esc(b)}</td><td>${x.r4.toFixed(1)}</td><td>${fin(x.d7)?pc(x.d7,0):'–'}</td><td class="l">${ok?'충족':'<span class="mu">7일 낙폭 부족</span>'}</td><td>${s?s.r.toFixed(1):'–'}</td><td class="l">${st}</td><td>${pc(x.ch,1)}</td><td><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
+    return`<tr class="${ok?'pick':''}"><td class="l">${esc(b)}${OD.unlockTag(b,x.px/OD.symScale(x.sym))}</td><td>${x.r4.toFixed(1)}</td><td>${fin(x.d7)?pc(x.d7,0):'–'}</td><td class="l">${ok?'충족':'<span class="mu">7일 낙폭 부족</span>'}</td><td>${s?s.r.toFixed(1):'–'}</td><td class="l">${st}</td><td>${pc(x.ch,1)}</td><td><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
     :`<p class="mu" style="font-size:14px">지금은 4시간 RSI 30 이하인 코인이 없어요. 시장이 크게 빠진 날에만 생겨요.</p>`;
   drawLog()}
 function drawLog(){const L=LS.get('od-os-log',[]),avg=a=>a.reduce((s,v)=>s+v,0)/a.length,A=L.filter(x=>x.k==='fa'&&x.R!=null),O=L.filter(x=>x.k!=='fa'&&x.br!=null),days=new Set(A.map(x=>Math.floor(x.ct/864e5))).size;
@@ -207,6 +207,8 @@ function drawLog(){const L=LS.get('od-os-log',[]),avg=a=>a.reduce((s,v)=>s+v,0)/
 for(const k of ['top','auto'])$('#'+k).onchange=()=>{P[k]=$('#'+k).value;LS.set('od-os',P);if(k!=='auto')run(true)};
 $('#go').onclick=()=>run(true);
 if(H4C&&H4C.R)draw(H4C,H4C.R.filter(x=>x.r4<=NEAR),null);else drawLog();
+/* 언락 목록이 뒤늦게 오면 표시만 다시 붙여요 */
+addEventListener('od-unlock',()=>{if(H4C&&H4C.R)draw(H4C,H4C.R.filter(x=>x.r4<=NEAR),GATE)});OD.unlockRefresh();
 run(false);setInterval(()=>{if(+$('#auto').value)run(false)},5*60e3);
 }
 </script>
