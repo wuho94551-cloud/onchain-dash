@@ -66,11 +66,12 @@ const XA = {
   bybit: { SATS: '10000SATS', SHIB: 'SHIB1000', BABYDOGE: '1000000BABYDOGE', BROCCOLI714: 'BROCCOLI', DATAIP: 'DATA', PUMP: 'PUMPFUN', TAG: '1000TAG', TOSHI: '1000TOSHI', TURBO: '1000TURBO', 牛来: 'NIULAI', 龙虾: 'LONGXIA', ON: '' },
   kucoin: { BTC: 'XBT', SHIB: 'SHIB', LUNC: 'LUNC', LUNA2: 'LUNA', PEPE: 'PEPE', FLOKI: 'FLOKI', XEC: 'XEC', SATS: '10000SATS', CAT: '10000CAT', DODOX: 'DODO', NEIRO: 'NEIROCTO', ACT: 'ACTSOL', RAYSOL: 'RAY', TST: 'TSTBSC', LAYER: 'SOLAYER', RED: 'REDSTONE', PHAROS: 'PROS', DATAIP: 'DATA', 币安人生: 'BINANCELIFE', 哈基米: 'HAJIMI', 牛来: 'NIULAI', 龙虾: 'LONGXIA' } };
 /* 계약 하나에 든 코인 수와 코인 이름: 1000PEPE → 1000, PEPE */
-const unit = n => n === '1MBABYDOGE' ? 1e6 : +(/^(1000000|10000|1000)(?=[A-Z])|(1000000|10000|1000)$/.exec(n) || [1])[0];
-const bare = n => n === '1MBABYDOGE' ? 'BABYDOGE' : n.replace(/^(1000000|10000|1000)(?=[A-Z])|(1000000|10000|1000)$/, '');
+const odd = n => n.charCodeAt(0) === 49 || n.charCodeAt(n.length - 1) === 48; /* 1로 시작하거나 0으로 끝나는 이름만 묶음일 수 있음 */
+const unit = n => !odd(n) ? 1 : n === '1MBABYDOGE' ? 1e6 : +(/^(1000000|10000|1000)(?=[A-Z])|(1000000|10000|1000)$/.exec(n) || [1])[0];
+const bare = n => !odd(n) ? n : n === '1MBABYDOGE' ? 'BABYDOGE' : n.replace(/^(1000000|10000|1000)(?=[A-Z])|(1000000|10000|1000)$/, '');
 const BNM = new Map(BNC.map(n => [bare(n), n])), bnSym = b => (BNM.get(b) || b) + 'USDT'; /* PEPE → 1000PEPEUSDT */
 /* 바이낸스식 심볼 → 그 거래소 이름과 가격에 곱할 배수. 없는 것이 확실하면 null */
-const xname = (x, s) => { const n = s.replace(/USDT$/, ''), m = XA[x][bare(n)] ?? (x === 'mexc' ? bare(n) : n); return m ? [m, unit(n) / unit(m)] : null; };
+const xname = (x, s) => { const n = s.endsWith('USDT') ? s.slice(0, -4) : s, m = XA[x][bare(n)] ?? (x === 'mexc' ? bare(n) : n); return m ? [m, unit(n) / unit(m)] : null; };
 /* 거꾸로: Bybit 심볼 → 바이낸스 목록에 적힌 이름 (PUMPFUNUSDT → PUMP). 목록에 없거나 이름만 같은 다른 코인이면 '' */
 const BYN = new Map(Object.entries(XA.bybit).map(([b, y]) => [y, b]));
 const bnOf = sy => { if (!sy.endsWith('USDT')) return ''; const y = sy.slice(0, -4), n = BNM.get(BYN.get(y) ?? bare(y)); return n && (xname('bybit', n + 'USDT') || [])[0] === y ? n : ''; };
@@ -304,7 +305,8 @@ async function checkLines(env, cfg, out) {
 async function checkWeekly(env, cfg, out) {
   if (!env.STATE || cfg.weekly === false) return; const now = new Date(Date.now() + 9 * 36e5);
   if (!env.FORCE_WEEKLY && !(now.getUTCDay() === 1 && now.getUTCHours() === 9 && now.getUTCMinutes() < 5)) return;
-  const wk = now.toISOString().slice(0, 10); if (!env.FORCE_WEEKLY && !(await once(env, 'wk:' + wk, 60 * 24))) return;
+  const wk = now.toISOString().slice(0, 10); if (env.FORCE_WEEKLY || await once(env, 'wk:' + wk, 60 * 24)) return weekly(env, out); }
+async function weekly(env, out) {
   const T = JSON.parse(await env.STATE.get('journal') || '[]').filter(t => t.c >= Date.now() - 7 * 864e5);
   if (!T.length) { out.push('📒 주간 리포트: 지난 7일 동안 끝난 매매가 없어요.'); return; }
   const usd = T.every(t => t.u != null), v = t => usd ? t.u : t.p, sum = T.reduce((a, t) => a + v(t), 0), w = T.filter(t => v(t) > 0).length;
@@ -374,7 +376,8 @@ async function gcex(sym) { const o = {}, ok = new Set();
 const gsg = x => (x >= 0 ? '+' : '') + x.toFixed(2) + '%';
 async function checkGap(env, cfg, out, errs) {
   if (!env.STATE || cfg.gap === false) return; const now = Date.now(), min = Math.floor(now / 60e3); if (!env.FORCE_GAP && min % 2) return;
-  const L = JSON.parse(await env.STATE.get('gap') || '[]').slice(0, 12); if (!L.length) return;
+  const L = JSON.parse(await env.STATE.get('gap') || '[]').slice(0, 12); if (L.length) return gapRun(env, cfg, out, errs, L, now, min); }
+async function gapRun(env, cfg, out, errs, L, now, min) {
   const ST = JSON.parse(await env.STATE.get('gapst') || '{}'), snap = min % 10 === 0 || !!env.FORCE_GAP; let dirty = snap;
   for (const k of Object.keys(ST)) if (k[0] !== '_' && !L.find(it => it.id === k)) { delete ST[k]; dirty = true; } // 목록에서 빠진 토큰
   const D = await gdexAll(L); for (const [c, e] of Object.entries(D.E)) errs.push('gap DEX ' + c + ' ' + e);
@@ -491,7 +494,8 @@ function xRoute(it, sc, sx) { const lab = c => GCN[c.k] || (c.k === 'native' ? i
 const xp = v => v >= 1 ? v.toFixed(4) : v >= 1e-4 ? v.toPrecision(4) : v.toFixed(12).replace(/0+$/, '');
 async function checkCxw(env, cfg, out, errs) {
   if (!env.STATE || cfg.cxw === false) return; const now = Date.now(), min = Math.floor(now / 60e3); if (!env.FORCE_CXW && min % 2 === 0) return;
-  const L = JSON.parse(await env.STATE.get('cxw') || '[]').filter(it => it && it.id && it.s && XNM[it.c] && XNM[it.x]).slice(0, 6); if (!L.length) return;
+  const L = JSON.parse(await env.STATE.get('cxw') || '[]').filter(it => it && it.id && it.s && XNM[it.c] && XNM[it.x]).slice(0, 6); if (L.length) return cxwRun(env, cfg, out, errs, L, now, min); }
+async function cxwRun(env, cfg, out, errs, L, now, min) {
   const ST = JSON.parse(await env.STATE.get('cxwst') || '{}'); let dirty = false;
   for (const k of Object.keys(ST)) if (!L.find(it => it.id === k)) { delete ST[k]; dirty = true; } // 목록에서 빠진 것
   const N = Math.max(1, Math.min(6, +cfg.cxwN || 2)), chunks = Math.ceil(L.length / N), ci = Math.floor(min / 2) % chunks, part = env.FORCE_CXW ? L : L.slice(ci * N, ci * N + N);
@@ -605,29 +609,32 @@ function flushEnd(K, sl, tp) { const n = K.c.length; if (!n) return null; const 
   for (let i = 0; i < n; i++) { if (i > 0) { if (K.o[i] <= sl) return z(K.o[i], 's'); if (K.o[i] >= tp) return z(K.o[i], 't') } if (K.l[i] <= sl) return z(sl, 's'); if (K.h[i] >= tp) return z(tp, 't') }
   return z(K.c[n - 1], 'h') }
 /* 신호 확인(0~4분)과 겹치지 않게 5~9분에 보고, 그때 못 돌았으면 10~14분에 한 번 더 봄 */
-async function flushDue(env, now, m15, out) { if (env.DRY || m15 < 5) return 0;
-  const bar = Math.floor(now / M15) * M15 - FL.HOLD * 36e5, key = 'fldue:' + bar + ':' + m15 % 5; let L = null; try { L = JSON.parse(await env.STATE.get(key) || 'null') } catch (e) {}
-  if (!Array.isArray(L) || !L.length) return 0;
-  await env.STATE.delete(key); const NM = { s: '손절', t: '익절', h: '24시간 지남' };
+async function flushDue(env, now, bar, key, L, out) { await env.STATE.delete(key); const NM = { s: '손절', t: '익절', h: '24시간 지남' };
   const R = await Promise.all(L.map(async x => { try { return { ...x, r: flushEnd(await cols(x.s, '15m', 96, { from: bar, now }), x.sl, x.tp) } } catch (e) { return x } }));
   out.push(`⏰ 어제 ${kst(bar)} 투매 반등 신호의 24시간 결과 (수수료 뺌)\n${R.map(x => `${x.b}${x.g === 'A+' ? '' : ' (A 참고)'} ${x.r ? `${x.r.pct > 0 ? '+' : ''}${x.r.pct.toFixed(1)}% ${NM[x.r.o]}` : '24시간 지남'}`).join(' · ')}${R.some(x => !x.r || x.r.o === 'h') ? '\n24시간이 지난 코인을 아직 들고 있다면 정리할 시간이에요. 더 들고 가도 검증 성적은 나아지지 않았어요.' : ''}`);
-  for (const x of R) if (x.r) logEv({ k: 'flush-end', g: x.g, b: x.b, s: x.s, bar, o: x.r.o, pct: r2(x.r.pct), R: r2(x.r.R) });
-  return L.length }
+  for (const x of R) if (x.r) logEv({ k: 'flush-end', g: x.g, b: x.b, s: x.s, bar, o: x.r.o, pct: r2(x.r.pct), R: r2(x.r.R) }); }
+/* 할 일이 있는지만 봄. 큰 함수는 처음 부를 때 읽는 데도 CPU가 들어서(워커는 자주 새로 켜짐), 할 일이 없는 분에는 부르지 않음 */
 async function checkFlush(env, cfg, out, errs) {
   if (cfg.flush === false || !env.STATE) return null;
-  const now = Date.now(), min = Math.floor(now / 60e3), m15 = env.DRY ? 0 : min % 15, b4 = Math.floor(now / H4MS) * H4MS, all = env.SLICE === 'all';
-  let st = {}; try { st = JSON.parse(await env.STATE.get('flush') || '{}') } catch (e) {}
-  const R0 = REQN, req = () => REQN - R0; await flushDue(env, now, m15, out); let dirty = false, G = null; const res = { req: 0 };
+  const now = Date.now(), m15 = env.DRY ? 0 : Math.floor(now / 60e3) % 15, R0 = REQN; let st = {}; try { st = JSON.parse(await env.STATE.get('flush') || '{}') } catch (e) {}
+  if (m15 >= 5) { const bar = Math.floor(now / M15) * M15 - FL.HOLD * 36e5, key = 'fldue:' + bar + ':' + m15 % 5; let L = null; try { L = JSON.parse(await env.STATE.get(key) || 'null') } catch (e) {}
+    if (Array.isArray(L) && L.length) await flushDue(env, now, bar, key, L, out); }
+  return st.on || !m15 ? flushRun(env, cfg, out, errs, st, now, m15, R0) : { req: REQN - R0, gate: { on: false, cached: true } }; }
+async function flushRun(env, cfg, out, errs, st, now, m15, R0) {
+  const b4 = Math.floor(now / H4MS) * H4MS, all = env.SLICE === 'all', req = () => REQN - R0; let dirty = false, G = null; const res = { req: 0 };
   /* 한 분에 받을 코인 수: 실행당 요청 50개에서 다른 확인(지갑 주소·체인마다 1개, 김프 3개, 시세·알림선·체인 갭·거래소 길·텔레그램)이 쓸 몫을 남김. 보통 20개, 지갑을 많이 보거나 어제 신호의 결과를 받은 분에는 줄어듦 (최소 8개) */
   const bud = Math.max(8, Math.min(FL.CE, 32 - walN(cfg) - (cfg.kimp > 0 ? 3 : 0)) - req());
   const gate = async () => G || (G = await flushGate(now));
   if (m15 === 0 || (st.on && m15 <= 4)) { await gate();
-    if (G.recent !== !!st.on) { st.on = G.recent; dirty = true; if (!G.recent) st.e = null }
+    if (G.recent !== !!st.on) { st.on = G.recent; dirty = true; if (!G.recent) st.e = null; else if (!SITE()) await newCoins(env, now) } /* 새 코인 목록은 여기서 미리 (상위 목록을 만드는 분에는 전체 시세만 읽게) */
     if (G.on && G.age <= 4 && G.start && (env.DRY || await once(env, 'flg:' + G.start, 3 * 24 * 60))) {
       out.push(`🌊 시장 투매 시작: 비트코인 24시간 ${G.r24.toFixed(1)}% · 4시간 RSI ${isFinite(G.r4) ? G.r4.toFixed(1) : '–'}\n첫 2시간의 반등은 검증에서 손실이라 알리지 않아요. 그 뒤 깊고 빠르게 빠진 코인에서 저점 직후 강한 반등 캔들(A+)이 나오는지 15분마다 확인해 알려요.${G.big ? '' : `\n다만 최근 한 달은 비트코인이 하루에 ${G.vol.toFixed(1)}%쯤 움직이는 게 보통이라, 이번 낙폭은 평소의 ${(-G.z).toFixed(1)}배예요. 2배를 넘을 때만 A+를 알려요.`}`);
       logEv({ k: 'gate-on', b: 'BTC', s: 'BTCUSDT', r24: r2(G.r24), r4: r2(G.r4) }); } }
   res.gate = G ? { on: G.on, recent: G.recent, age: G.age, r24: r2(G.r24), r4: r2(G.r4), z: r2(G.z), big: G.big } : { on: !!st.on, cached: true };
   if (!st.on) { if (dirty && !env.DRY) await env.STATE.put('flush', JSON.stringify(st)); res.req = req(); return res; }
+  return flushScan(env, cfg, out, errs, { st, now, m15, b4, all, bud, dirty, req, gate, G, res }); }
+/* 투매 중: 후보 목록과 A+ 찾기 */
+async function flushScan(env, cfg, out, errs, { st, now, m15, b4, all, bud, dirty, req, gate, G, res }) {
   /* ① 후보 목록: 4시간봉이 바뀌었으면 처음부터 다시 (15분봉 마감 뒤 5~14분에 20개씩, 미리보기는 한 번에 전부) */
   const E = st.e && st.e.b4 === b4 ? st.e : null, fresh = !!(E && E.i >= E.top.length);
   if ((m15 >= 5 || all) && !fresh) {
@@ -640,7 +647,7 @@ async function checkFlush(env, cfg, out, errs) {
     for (const v of got) if (v && v.r4 <= FL.NR4 && v.ref > 0 && (v.c4 / v.ref - 1) * 100 <= FL.ND7) e.near.push({ s: v.s, k: e.top.indexOf(v.s), r4: r2(v.r4), d4: r2(v.d4), d7: r2((v.c4 / v.ref - 1) * 100), ref: v.ref, ct4: v.ct4 });
     e.near.sort((a, b) => (a.d7 > FL.FD7) - (b.d7 > FL.FD7) || a.k - b.k); st.e = e; dirty = true; }
   /* ② 15분봉 신호: 마감 뒤 0~4분에 후보를 나눠 확인. 방금 마감된 봉이 4시간봉 마감과 겹치거나 후보 목록이 이전 4시간봉 것이면 4시간봉도 다시 받음 */
-  if ((m15 <= 4 || all) && st.e && st.e.near.length) { await gate();
+  if ((m15 <= 4 || all) && st.e && st.e.near.length) { G = await gate();
     const bar = Math.floor(now / M15) * M15, barCt = bar - 1, needH4 = bar % H4MS === 0 || st.e.b4 !== b4, per = needH4 ? Math.floor(bud / 2) : bud, wantA = cfg.flushA === true;
     const fast = st.e.near.filter(x => x.r4 <= FL.FR4 && x.d4 <= -FL.FAST), pool = needH4 ? st.e.near : wantA ? st.e.near.filter(x => x.r4 <= FL.FR4) : fast;
     const part = all ? pool : pool.slice(m15 * per, m15 * per + per), sig = [];
@@ -732,9 +739,10 @@ const ulMsg = (x, c, cfg, now) => { const lim = +cfg.flushRisk > 0 ? +cfg.flushR
 async function checkListing(env, cfg, out, errs) {
   if (cfg.list === false || !env.STATE || env.DRY) return 0;
   const now = Date.now(), min = Math.floor(now / 6e4); if (!env.LOCAL && min % 2) return 0;
-  const list = env.LOCAL ? !!env.LIST : min % 6 === 0, keep = []; let req = 0, n = 0, dirty = false, L = [];
+  const list = env.LOCAL ? !!env.LIST : min % 6 === 0; let L = []; try { L = JSON.parse(await env.STATE.get('upl') || '[]') } catch (e) {}
+  return list || L.length ? listRun(env, cfg, out, errs, L, list, now) : 0; }
+async function listRun(env, cfg, out, errs, L, list, now) { const keep = []; let req = 0, n = 0, dirty = false;
   const memo = new Map(), get = u => { if (memo.has(u)) return memo.get(u); req++; const r = (env.GET || j)(u); if (/premiumIndex$/.test(u)) memo.set(u, r); return r }; /* 선물 전체 가격은 한 번만 받음 */
-  try { L = JSON.parse(await env.STATE.get('upl') || '[]') } catch (e) {}
   if (list) try { const cur = (await get(UPB + '/market/all')).map(x => x.market).filter(m => m.startsWith('KRW-')).map(m => m.slice(4)), old = JSON.parse(await env.STATE.get('upk') || 'null');
     if (cur.length > 100) { const S = new Set(old || cur), add = cur.filter(b => !S.has(b)); if (!old || add.length || cur.length !== old.length) await env.STATE.put('upk', JSON.stringify(cur));
       /* 한꺼번에 7개 넘게 늘면 지난번 목록이 잘려 왔던 것으로 보고 넘어감 */
@@ -763,10 +771,10 @@ async function run(env, cron = false) {
   EVQ = []; REQN = 0; PXS = {}; BULK = {}; MXT = 0;
   let flush = null, lst = 0;
   try { flush = await checkFlush(env, cfg, out, errs); } catch (e) { errs.push('flush ' + e.message); }
-  /* 투매 확인에 요청이나 CPU를 많이 쓴 분에는 급등 준비·급등락 기록·상장을 쉬고, 15분봉 신호를 찾는 분(마감 뒤 0~4분)이면 가격·펀딩비·김프도 다음 분으로 미룸 */
-  const min = Math.floor(Date.now() / 6e4), busy = !!(flush && (flush.req >= 10 || flush.made)) && !env.DRY, hot = busy && min % 15 <= 4, rec = !busy && !env.DRY && min % 5 === 4; /* rec = 급등락을 적는 분. 급등 준비는 쉼 */
+  /* 투매 확인에 요청이나 CPU를 많이 쓴 분에는 가격·펀딩비·김프·급등 준비·급등락 기록·상장을 다음 분으로 미룸 (4시간봉이 바뀐 뒤가 가장 길어서 10분쯤). 지갑과 알림선은 그대로 봄 */
+  const min = Math.floor(Date.now() / 6e4), busy = !!(flush && (flush.req >= 10 || flush.made)) && !env.DRY, rec = !busy && !env.DRY && min % 5 === 4; /* rec = 급등락을 적는 분. 급등 준비는 쉼 */
   if (!busy) try { lst = await checkListing(env, cfg, out, errs); } catch (e) { errs.push('상장 ' + e.message); }
-  for (const f of [hot ? null : checkPrice, hot ? null : checkKimp, checkWallets, busy || lst || rec ? null : checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
+  for (const f of [busy ? null : checkPrice, busy ? null : checkKimp, checkWallets, busy || lst || rec ? null : checkSignals, checkLines, checkWeekly, checkGap, checkCxw]) { if (!f) continue; try { await f(env, cfg, out, errs); } catch (e) { errs.push(e.message); } }
   /* 알림을 먼저 보내고 급등락 기록은 그 뒤에: 기록하다가 무료 플랜 CPU·요청 한도에 걸려도 알림은 이미 나간 뒤임 */
   let sendErr = null, scan = null, logged = 0;
   if (out.length && !env.DRY) { try { await tg(env, cfg, out.join('\n')); } catch (e) { sendErr = e.message; errs.push('텔레그램 ' + e.message); } }
