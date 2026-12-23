@@ -48,10 +48,10 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 /* 표시가 여러 개면 두세 줄로 접어서 표가 옆으로 넘치지 않게 (폰은 theme.css) */
 @media(min-width:701px){.grp .tgs{display:inline-flex;flex-wrap:wrap;gap:3px 0;max-width:200px;vertical-align:middle}.grp .tgs .tg{white-space:nowrap}
 /* 바로 가기 네 개는 자리가 모자라면 두 줄로 */
-.grp .tbl td:last-child{white-space:normal;min-width:100px}}
+.grp .tbl td:last-child{white-space:normal;min-width:100px}.grp .tbl td:last-child .wdl{white-space:nowrap}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=35">
+<link rel="stylesheet" href="./theme.css?v=36">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -84,7 +84,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=63"></script>
+<script src="./common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -147,9 +147,9 @@ const xRead=r=>{const X=r.X;if(!X)return'–';const a=[];if(X.dv!=null)a.push(`<
 const xTags=r=>OD.xRules(r).map(k=>{const R=OD.XRULE[k],f=R.ref;return`<span class="tg ${R.avoid?'':R.tr==='Ln'?'up':'dn'}" title="${esc(R.n)}: ${esc(R.d)}. 연구(과거 1년, 권유 아님): ${esc(OD.XTR[R.tr])} ${f[0]}건, 승률 ${f[1]}%, 거래당 ${f[2]>0?'+':''}${f[2]}% (앞 ${f[3]} / 뒤 ${f[4]})">${R.avoid?esc(OD.XTR[R.tr])+' 피하기':esc(OD.XTR[R.tr])+' 근거'}</span>`}).join('');
 let LC=null;
 function draw(R,info){LC=[R,info];const G=['bounce','bounceW','hotS','hot'].map(k=>[k,OD.setupNow(k)]);
-  const row=r=>{const M=r.M,ratio=M.sv>0?M.v24/M.sv:null;return`<tr><td class="l"><a href="./view.html#${encodeURIComponent(r.base)}"><b>${esc(r.base)}</b></a><span class="tgs">${OD.leadTag(r.M)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${r.fr!=null&&r.fr<=-.0005?'<span class="tg" title="펀딩 음수: 숏이 붐빔">숏 붐빔</span>':r.fr>=.0005?'<span class="tg" title="펀딩 양수: 롱이 붐빔">롱 붐빔</span>':''}${xTags(r)}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}</span></td>
+  const row=r=>{const M=r.M,ratio=M.sv>0?M.v24/M.sv:null,cu=OD.chartUrl(r.sym);return`<tr><td class="l"><a href="./view.html#${encodeURIComponent(r.base)}"><b>${esc(r.base)}</b></a><span class="tgs">${OD.leadTag(r.M)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${r.fr!=null&&r.fr<=-.0005?'<span class="tg" title="펀딩 음수: 숏이 붐빔">숏 붐빔</span>':r.fr>=.0005?'<span class="tg" title="펀딩 양수: 롱이 붐빔">롱 붐빔</span>':''}${xTags(r)}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}</span></td>
     <td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td>${usd(M.v24)}</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(M.fcv)}">${pc(M.fcv)}</td><td>${ratio==null?'–':(ratio>=10?ratio.toFixed(0):ratio.toFixed(1))+'배'}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td><td>${r.oiC==null?'–':(r.oiC*100).toFixed(1)+'%'}</td><td class="l sm">${xRead(r)}</td>
-    <td class="l"><a class="wdl" href="${esc(OD.chartUrl(r.sym))}" target="od-chart" title="${OD.CHARTTIP}">차트</a> <a class="wdl" href="./plan.html#${encodeURIComponent(r.base)}!${OD.SETUP[M.k]&&OD.SETUP[M.k].fam==='H'?'S':'L'}" title="진입 전 점검: 손절 폭, 물량, 필요한 승률">점검</a> <a class="wdl" href="./cvd.html#${encodeURIComponent(r.base)}">CVD</a> <a class="wdl" href="./coin.html#${encodeURIComponent(r.base)}!wd">출금</a></td></tr>`};
+    <td class="l">${cu?`<a class="wdl" href="${esc(cu)}" target="od-chart" title="${OD.CHARTTIP}">차트</a> `:''}<a class="wdl" href="./plan.html#${encodeURIComponent(r.base)}!${OD.SETUP[M.k]&&OD.SETUP[M.k].fam==='H'?'S':'L'}" title="진입 전 점검: 손절 폭, 물량, 필요한 승률">점검</a> <a class="wdl" href="./cvd.html#${encodeURIComponent(r.base)}">CVD</a> <a class="wdl" href="./coin.html#${encodeURIComponent(r.base)}!wd">출금</a></td></tr>`};
   const head='<thead><tr><th class="l">코인</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th>거래대금</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="선물 시장가 순매수 ÷ 선물 거래대금">선물 순매수</th><th title="선물 거래대금 ÷ 현물 거래대금. 크면 레버리지가 끌고 가는 움직임">선물÷현물</th><th>펀딩</th><th title="미결제약정 수량 ÷ 유통량">OI÷유통량</th><th class="l" title="과열 코인만. 큰손 = 바이낸스 상위 트레이더 롱 비중 − 전체 계정 롱 비중, 바이비트 = 계정 롱 비중, 빗썸 = 원화 값이 바이낸스보다 비싼 정도">롱숏 · 빗썸</th><th class="l">더 보기</th></tr></thead>';
   let h='';for(const [k,z] of G){const S=OD.SETUP[k],L=R.filter(r=>r.M.k===k).sort((a,b)=>b.M.vr-a.M.vr);
     h+=`<div class="grp ${z.tone||'nu'}"><h2>${esc(S.n)} <small>${L.length}개${z.weak?' · 성적이 약해서 참고용':''}</small></h2>${ev(S,k,z)}${L.length?`<div class="tbl"><table>${head}<tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="none">지금 해당하는 코인이 없어요.</p>'}</div>`}

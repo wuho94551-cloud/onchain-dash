@@ -176,6 +176,8 @@ header.band:has(#od-upd)>*{grid-column:1}header.band>#od-upd{grid-column:2;grid-
 .tbl th{background:var(--card)!important}
 .tbl tbody tr:hover td{background:var(--flash)!important}
 details,.od-read,.od-upd,.note,.pn,.kpi,.tot>div,.tile{background:var(--card);border-radius:8px}
+/* 버튼 옆 한 줄 설명(span)은 카드가 아니라 글이라 바탕을 두지 않아요 */
+span.note{background:none;border-radius:0}
 .seg button{background:var(--card)}
 .seg button[aria-pressed=true]{background:var(--acc)!important;color:var(--accink)!important;border-color:var(--acc)!important}
 td .on{background:var(--soft)!important;color:var(--acc)!important;font-weight:600;border-radius:4px}

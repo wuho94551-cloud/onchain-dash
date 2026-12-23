@@ -884,7 +884,7 @@ async function mountChart(host,base,opt={}){
   let ink=cvar('--ink'),mute=cvar('--mute'),line=cvar('--line');
   const chart=LightweightCharts.createChart(wrap,{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:mute,fontFamily:'JetBrains Mono, monospace',fontSize:11},
     grid:{vertLines:{color:alpha(line,.05)},horzLines:{color:alpha(line,.07)}},rightPriceScale:{borderColor:line,scaleMargins:{top:.08,bottom:.22}},timeScale:{borderColor:line,timeVisible:true,secondsVisible:false},crosshair:{mode:0},
-    localization:{locale:'ko-KR'},...CHART_NAV});chartNav(chart,wrap);
+    localization:CHART_LOC,...CHART_NAV});chartNav(chart,wrap);
   const cs=chart.addCandlestickSeries({});
   let COL=getCol();
   const applyCol=()=>{COL=getCol();const T='rgba(0,0,0,0)',c=COL;
@@ -946,8 +946,8 @@ async function mountChart(host,base,opt={}){
     if(late())return;
     /* 가격 소수 자리: 글자 끝의 0을 뺀 자리 수. 기본값(2자리)이면 싼 코인이 0.00으로 보여요 */
     let d=0;for(const a of R.slice(-300))for(let i=1;i<5;i++){const m=/\.(\d*?)0*$/.exec(String(a[i]));if(m&&m[1].length>d)d=m[1].length}if(d!==dec){dec=d;cs.applyOptions({priceFormat:{type:'price',precision:d,minMove:10**-d}})}
-    const same=got===src+sym+tf;K=R.map(a=>({time:Math.floor(a[0]/1000),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[5]}));got=src+sym+tf;gotAt=Date.now();label();paint();
-    /* 새로 받을 때마다 보던 자리와 확대가 풀리지 않게, 코인·간격이 바뀔 때만 맞춤 */const N=K.length;if(!same)chart.timeScale().setVisibleLogicalRange({from:Math.max(0,N-200),to:N+3});sched();
+    const day=tf==='D',same=got===src+sym+tf;K=R.map(a=>({time:chartT(Math.floor(a[0]/1000),day),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[5]}));got=src+sym+tf;gotAt=Date.now();label();paint();
+    /* 새로 받을 때마다 보던 자리와 확대가 풀리지 않게, 코인·간격이 바뀔 때만 맞춤 */const N=K.length;if(!same){chart.applyOptions({timeScale:{timeVisible:!day}});chart.timeScale().setVisibleLogicalRange({from:Math.max(0,N-200),to:N+3})}sched();
   }
   const fail=e=>{if(got!==src+sym+tf)$('info').textContent='차트를 불러오지 못했어요: '+e.message};
   await load().catch(fail);const onUp=()=>load().catch(fail);window.addEventListener('od-bin-up',onUp);
@@ -994,6 +994,9 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
 var WORKER_V=9;
+/* ---- 차트 시간: Lightweight Charts는 받은 시각을 늘 UTC로 적어서, 그대로 넣으면 한국에서는 9시간 늦게 보여요. 봉 시각(초)에 이 기기의 시차를 더해 시간 축과 십자선을
+   사이트의 다른 시각과 맞춰요. 하루 봉(day)은 날짜가 밀리지 않게 그대로 ---- */
+const CHART_TZ=-new Date().getTimezoneOffset()*60,CHART_LOC={locale:'ko-KR',dateFormat:'yyyy-MM-dd'},chartT=(sec,day)=>sec+(day?0:CHART_TZ);
 /* ---- 차트 조작: 휠·세로로 끌기는 페이지 스크롤로 넘기고, 확대는 Ctrl(맥은 ⌘)+휠·두 손가락·아래 시간 축 끌기로 ----
    (Lightweight Charts 기본값은 차트 위 휠이 차트를 확대해서 페이지가 안 내려가요) */
 const CHART_NAV={handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:false,pinch:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:true}};
@@ -1238,5 +1241,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
