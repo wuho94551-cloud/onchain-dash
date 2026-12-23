@@ -114,7 +114,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Binance USDⓈ-M 무기한 선물(fapi.binance.com). Binance에 없는 코인만 Bybit(api.bybit.com) 값을 쓰고, 그때는 칸마다 Bybit라고 적어요. '급등 준비' 점수만은 신호 검증과 같은 기준이어야 해서 예전처럼 Bybit 펀딩비·미결제약정과 Binance 체결을 함께 써요. CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 바이낸스가 요청을 잠시 막으면 5분까지는 막히기 전 값을 시각과 함께 두고, 그보다 길면 Bybit 값을 표시와 함께 보여줘요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
 </section>
-<script src="./common.js?v=64"></script>
+<script src="./common.js?v=65"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -191,7 +191,8 @@ async function load(){const b=BASE;if(LKB!==b){LKB=b;try{OD.coinLinks($('#clinks
   $('#fr-src').textContent=`${ex(BD&&BD.F.length)} · 양수면 롱이 숏에게 지불`;
   const F=BD&&BD.F.length?BD.F:fr.status==='fulfilled'?fr.value.result.list.map(a=>({time:+a.fundingRateTimestamp/1000,value:+a.fundingRate*100})).sort((x,y)=>x.time-y.time):[];cf._s.setData(F.map(x=>({...x,time:OD.chartT(x.time),color:x.value>=0?up:dn})));cf.timeScale().fitContent();
   // liquidation ladder (top = higher price)
-  if(K){const mx=Math.max(...K.bins)||1,ci=Math.floor((pg-K.lo)/K.st8);let h='';for(let i=K.NB-1;i>=0;i--){const pr=(K.lo+(i+.5)*K.st8)*SC,above=i>ci;
+  if(K&&!K.bins.some(v=>v>0))$('#lq').innerHTML=`<div><span></span><span class="mu">지금 가격 ±8% 안에는 남은 추정이 없어요. 최근 48시간에 열린 포지션의 청산 가격은 이미 지나갔거나 더 멀리 있어요</span><span></span></div>`;
+  else if(K){const mx=Math.max(...K.bins),ci=Math.floor((pg-K.lo)/K.st8);let h='';for(let i=K.NB-1;i>=0;i--){const pr=(K.lo+(i+.5)*K.st8)*SC,above=i>ci;
       if(i===ci)h+=`<div class="cur"><span>${fp(p)}</span><span>현재가</span><span></span></div>`;else h+=`<div class="${above?'u':'d'}"><span>${fp(+pr.toPrecision(5))}</span><span><i style="width:${(K.bins[i]/mx*100).toFixed(1)}%"></i></span><span>${K.bins[i]?usd(K.bins[i]):''}</span></div>`}
     $('#lq').innerHTML=h}else $('#lq').innerHTML=`<div><span></span><span class="mu">${fNo==='blk'?'바이낸스가 요청을 잠시 막아서 비워 뒀어요. 풀리면 다시 그려요':fNo!=='none'?'체결 기록을 받지 못해서 추정하지 못했어요. 1분 뒤 다시 받아요':'바이낸스·Gate 모두 이 코인 선물이 없어서 추정할 수 없어요'}</span><span></span></div>`;
   $('#stat').textContent=`${hm(old||Date.now())} 기준 · ${BD?'Binance '+B.s:'Bybit '+R.s} 무기한 선물`+(!no?'':old?` · ${no==='blk'?'바이낸스가 요청을 잠시 막아서 막히기 전 값이에요. 풀리면 알아서 다시 받아요':'바이낸스에 연결이 안 돼서 앞에 받은 값이에요'}`:` · ${no==='blk'?'바이낸스가 요청을 잠시 막아서 그동안은 Bybit 값이에요. 풀리면 돌아가요':'바이낸스에 연결이 안 돼서 Bybit 값이에요'}`);

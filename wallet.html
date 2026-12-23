@@ -130,13 +130,14 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
     <li>데이터는 Blockscout 공개 API예요. 키 없이 되는 체인만 넣었어요: Ethereum · Base · Arbitrum · Polygon · Unichain · zkSync · Soneium · Celo. BNB·Optimism·Solana 같은 체인은 무료로 브라우저에서 받을 길이 없어서 빠져 있어요.</li>
     <li>가격은 Blockscout가 붙여주는 시세예요. 가격이 없는 토큰은 총자산에 넣지 않아요. 스팸으로 표시된 토큰은 빼요.</li>
     <li>예치·대출·LP 같은 디파이 포지션은 지갑 밖(프로토콜 컨트랙트)에 있어서 여기 안 잡혀요. LP 토큰이 지갑에 있으면 '가격 없는 토큰'으로 보여요.</li>
-    <li>'거래소' 표시는 Blockscout가 거래소 지갑으로 라벨을 붙인 주소예요. 거래소가 사용자마다 만들어 주는 입금 주소는 라벨이 없는 경우가 많아요. 그런 주소는 '따라가기'로 다음 흐름을 보세요.</li>
-    <li>토큰 잔고 흐름: 지금 잔고에서 기간 안의 토큰 이동을 거꾸로 빼서 그 전 잔고를 만들어요. Ethereum·Base·Arbitrum·Polygon은 Blockscout, Optimism도 Blockscout, BSC·Avalanche는 공개 RPC 원본 기록이에요. BSC는 무료 노드가 기록을 약 6일만 남겨둬서 최근 5일까지만 돼요(12시간보다 오래된 구간은 느린 노드라 몇 분 걸려요). 가격은 바이낸스 현물 → 바이낸스 선물 → Bybit 순서로 있는 곳에서 받아요.</li>
-    <li>화살표의 '거래소'는 이름을 확인한 거래소 지갑(바이낸스·Gate 일부)이거나, 보낸 거래가 10만 건 넘는 일반 지갑(거래소 입출금 지갑의 특징)이에요. 거래소가 사용자마다 만들어 주는 입금 주소는 거래 수가 적어서 '일반 지갑'으로 보일 수 있어요.</li>
+    <li>'거래소' 표시는 이름이 공개된 거래소 지갑 목록(바이낸스·업비트·빗썸 등 66곳)과 Blockscout 라벨로 붙여요. 거래소가 사용자마다 만들어 주는 입금 주소는 자주 쓰이는 119개만 알아봐요. 나머지는 '따라가기'로 다음 흐름을 보세요.</li>
+    <li>토큰 잔고 흐름: 지금 잔고에서 기간 안의 토큰 이동을 거꾸로 빼서 그 전 잔고를 만들어요. Ethereum·Base·Arbitrum·Polygon은 Blockscout, Optimism도 Blockscout, BSC·Avalanche는 공개 RPC 원본 기록이에요. BSC는 무료 노드가 1분에 80번쯤만 받아 줘서 최근 3일까지만 돼요(3~4분 걸려요). 가격은 바이낸스 현물 → 바이낸스 선물 → Bybit 순서로 있는 곳에서 받아요.</li>
+    <li>화살표의 '거래소'는 이름이 공개된 거래소 지갑이거나, 보낸 거래가 10만 건 넘는 일반 지갑(거래소 입출금 지갑의 특징)이에요. 거래소가 사용자마다 만들어 주는 입금 주소는 거래 수가 적어서 '일반 지갑'으로 보일 수 있어요.</li>
     <li>'내 지갑 연결'은 확장프로그램에서 주소만 받아와요. 서명이나 거래 요청은 하지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=64"></script>
+<script src="./common.js?v=65"></script>
+<script src="./cexw.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -152,8 +153,10 @@ const price=p=>p==null?'–':p>=1?'$'+p.toLocaleString('en-US',{maximumFractionD
 const num=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(2)+'K':a>=1?n.toFixed(4).replace(/\.?0+$/,''):n.toPrecision(3)};
 const short=a=>a?a.slice(0,6)+'…'+a.slice(-4):'';
 const tm=s=>{const d=new Date(s);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
-const isCex=a=>{const t=a?.metadata?.tags||[];return t.some(x=>/^(exchange|cex|hot-wallet)$/.test(x.slug)||/exchange/i.test(x.name))};
-const label=a=>{if(!a)return'';const t=a.metadata?.tags||[];return t.find(x=>x.tagType==='name')?.name||a.name||a.ens_domain_name||''};
+/* 거래소 이름: 공개된 지갑 목록(cexw.js, 체인 공통 주소) → 없으면 Blockscout 라벨 */
+const CX=OD.CEX,exNm=CX.who;
+const isCex=a=>{if(exNm(a?.hash))return true;const t=a?.metadata?.tags||[];return t.some(x=>/^(exchange|cex|hot-wallet)$/.test(x.slug)||/exchange/i.test(x.name))};
+const label=a=>{if(!a)return'';const t=a.metadata?.tags||[];return exNm(a.hash)||t.find(x=>x.tagType==='name')?.name||a.name||a.ens_domain_name||''};
 /* 스팸: 스팸 표시 + 가격 없는데 기호에 보이지 않는 글자·비슷하게 생긴 외국 글자가 섞인 토큰(가짜 ETH·USDT 같은 주소 오염용) */
 const spam=t=>!t||t.is_scam||t.reputation==='scam'||(!t.exchange_rate&&/[^\x20-\x7E]/.test((t.symbol||'')+(t.name||'')));
 
@@ -271,8 +274,8 @@ async function poll(){for(const w of W){for(const c of (w.chains?.length?w.chain
 /* 체인: 이름, Blockscout id(있으면 그쪽), publicnode RPC, 탐색기 */
 /* 체인: 이름, Blockscout id(있으면 이동 기록은 그쪽, 기간 제한 없음), 쓰지 않음, 탐색기. RPC는 공통(OD.EVM) */
 const FL={eth:['Ethereum','eth',0,'etherscan.io'],bsc:['BSC',null,0,'bscscan.com'],base:['Base','base',0,'basescan.org'],arbitrum:['Arbitrum','arbitrum',0,'arbiscan.io'],polygon:['Polygon','polygon',0,'polygonscan.com'],optimism:['Optimism','optimism',0,'optimistic.etherscan.io'],avalanche:['Avalanche',null,0,'snowtrace.io']};
-/* 이름을 확인한 거래소 지갑(체인 공통 주소) */
-const EXK={'0x0d0707963952f2fba59dd06f2b425ace40b492fe':'Gate','0xc882b111a75c0c657fc507c04fbfcd2cc984f071':'Gate','0x8894e0a0c962cb723c1976a4421c95949be2d4e3':'바이낸스','0xf977814e90da44bfa03b6295a0616a897441acec':'바이낸스','0x28c6c06298d514db089934071355e5743bf21d60':'바이낸스','0x21a31ee1afc51d94c2efccaa2092ad1028285549':'바이낸스','0xdfd5293d8e347dfe59e90efd55b2956a1343963d':'바이낸스'};
+/* BSC는 무료 노드가 1분에 80번쯤만 받아 줘서 사흘까지만 (3~4분) */
+const BSCD=3;
 let FDAYS=LS.get('od-flow-days',30),FRUN=0;
 $('#fch').innerHTML=Object.entries(FL).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
 const fdSeg=()=>{$('#fdays').innerHTML=[7,30,90].map(d=>`<button type="button" data-d="${d}" aria-pressed="${d===FDAYS}">${d}일</button>`).join('')};fdSeg();
@@ -288,7 +291,7 @@ async function flowPrice(sym,from,days){const iv=days<=7?['1h','60']:days<=30?['
   try{const r=await tryB(`https://fapi.binance.com/fapi/v1/klines?symbol=${OD.binSym(S+'USDT')}&interval=${iv[0]}&startTime=${from}&limit=1000`);if(r){const k=OD.symScale(OD.binSym(S+'USDT'))||1;return{src:'바이낸스 선물',P:r.map(x=>[x[0],x[1]/k])}}}catch(e){}
   try{const d=await OD.fjson(`https://api.bybit.com/v5/market/kline?category=linear&symbol=${S}USDT&interval=${iv[1]}&start=${from}&limit=1000`);const l=d.result?.list||[];if(l.length)return{src:'Bybit 무기한',P:l.map(x=>[+x[0],+x[4]]).reverse()}}catch(e){}
   return null}
-async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLowerCase(),days=c==='bsc'?Math.min(FDAYS,5):FDAYS;tok=tok.toLowerCase();
+async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLowerCase(),days=c==='bsc'?Math.min(FDAYS,BSCD):FDAYS;tok=tok.toLowerCase();
   const msg=t=>{if(my===FRUN)out.innerHTML=`<div class="empty">${t}</div>`};$('#fgo').disabled=true;
   try{const f=FL[c],rpc=rpcOf(c),now=Date.now(),from=now-days*864e5;
     msg('토큰 정보 받는 중…');
@@ -303,21 +306,21 @@ async function loadFlow(c,tok,addr){const my=++FRUN,out=$('#fout'),me=addr.toLow
         msg(`토큰 이동 받는 중… ${E.length}건`);if(old||!d?.next_page_params)break;q=`type=ERC-20&token=${tok}&`+new URLSearchParams(d.next_page_params).toString()}}
     else{const HD=await OD.evmHead(c),{head,tH,spb,bt}=HD;let fb=Math.max(1,head-Math.round(days*86400/spb));
       const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',W=pad(me);
-      const LG=await OD.evmLogs(c,{address:tok,topicSets:[[TT,W],[TT,null,W]]},fb,head,HD,(d,n,k)=>{if(d%5===0||d===n)msg(`토큰 이동 받는 중… ${d}/${n} 구간 (${FL[c][0]} 공개 RPC) · ${k}건${c==='bsc'?' · 12시간보다 오래된 BSC 구간은 느린 노드라 몇 분 걸려요':''}`)},c==='bsc'?10:6);
+      const LG=await OD.evmLogs(c,{address:tok,topicSets:[[TT,W],[TT,null,W]]},fb,head,HD,(d,n,k)=>{if(d%5===0||d===n)msg(`토큰 이동 받는 중… ${d}/${n} 구간 (${FL[c][0]} 공개 RPC) · ${k}건${c==='bsc'?' · BSC는 무료 노드가 천천히 줘서 사흘치에 3~4분 걸려요':''}`)});
       const L=LG.logs.filter(l=>l.topics.length===3);if(LG.gap)GAP=Math.round((LG.gap[1]-LG.gap[0]+1)*spb/3600);
-      const seen=new Set(),BT=new Map(),ub=[...new Set(L.map(l=>parseInt(l.blockNumber,16)))];
-      if(ub.length<=400){msg('시각 확인 중…');await pool(ub,8,async b=>{try{BT.set(b,await bt(b))}catch(e){}})}
+      const seen=new Set(),BT=new Map(),ub=[...new Set(L.filter(l=>{const t=parseInt(l.blockTimestamp||'0',16),b=parseInt(l.blockNumber,16);if(t)BT.set(b,t);return!t}).map(l=>parseInt(l.blockNumber,16)))];
+      if(ub.length&&ub.length<=400){msg('시각 확인 중…');await pool(ub,8,async b=>{try{BT.set(b,await bt(b))}catch(e){}})}
       for(const l of L){const k=l.transactionHash+l.logIndex;if(seen.has(k))continue;seen.add(k);const fr='0x'+l.topics[1].slice(26),to='0x'+l.topics[2].slice(26);if(fr===to)continue;const b=parseInt(l.blockNumber,16),v=toN(big(l.data));
         E.push({t:(BT.get(b)??(tH-(head-b)*spb))*1000,v:fr===me?-v:v,o:fr===me?to:fr,tx:l.transactionHash,cex:false,nm:''})}}
     E.sort((a,b)=>a.t-b.t);
-    /* 상대 주소: 이름 확인 목록 + 보낸 거래 수(10만↑이면 거래소급) */
-    const vol=new Map();for(const e of E)vol.set(e.o,(vol.get(e.o)||0)+Math.abs(e.v));const top=[...vol].sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>x[0]);const NC=new Map();
+    /* 상대 주소: 이름이 공개된 거래소 목록 + 보낸 거래 수(10만↑이면 거래소급) */
+    const XW=CX.known([tok]),vol=new Map();for(const e of E)vol.set(e.o,(vol.get(e.o)||0)+Math.abs(e.v));const top=[...vol].sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>x[0]);const NC=new Map();
     msg('상대 주소 확인 중…');await pool(top,6,async a=>{try{const [n,code]=await Promise.all([rpc('eth_getTransactionCount',[a,'latest']),rpc('eth_getCode',[a,'latest'])]);NC.set(a,{n:parseInt(n,16),ct:!!code&&code!=='0x'})}catch(e){}});
-    for(const e of E){const x=NC.get(e.o);e.ex=EXK[e.o]?EXK[e.o]:e.cex?(e.nm||'거래소'):x&&!x.ct&&x.n>=1e5?'거래소급':'';e.n=x?.n;e.ct=x?.ct}
+    for(const e of E){const x=NC.get(e.o);e.ex=exNm(e.o,XW)||(e.cex?(e.nm||'거래소'):x&&!x.ct&&x.n>=1e5?'거래소급':'');e.n=x?.n;e.ct=x?.ct}
     /* 잔고: 지금에서 거꾸로 */
     let b=balNow;for(let i=E.length-1;i>=0;i--){E[i].after=b;b-=E[i].v;E[i].before=b}const b0=b;
     msg('가격 받는 중…');const PR=await flowPrice(sym,from,days);
-    if(my!==FRUN)return;drawFlow({c,tok,addr,sym,sup,dec,balNow,b0,E,PR,from,now,days,GAP,cut:c==='bsc'&&FDAYS>5})}
+    if(my!==FRUN)return;drawFlow({c,tok,addr,sym,sup,dec,balNow,b0,E,PR,from,now,days,GAP,cut:c==='bsc'&&FDAYS>BSCD})}
   catch(e){if(my===FRUN)out.innerHTML=`<div class="empty">실패: ${esc(e.message)}</div>`}finally{if(my===FRUN)$('#fgo').disabled=false}}
 function drawFlow(F){const {E,PR,from,now,sup}=F,X=FL[F.c][3],W0=1000,H0=340,ml=8,mr=8,mt=14,mb=26,w=W0-ml-mr,h=H0-mt-mb;
   const xs=t=>ml+(t-from)/(now-from)*w;
@@ -337,7 +340,7 @@ function drawFlow(F){const {E,PR,from,now,sup}=F,X=FL[F.c][3],W0=1000,H0=340,ml=
   const lp=PR?.P.at(-1)?.[1],uv=v=>lp?' · '+usd(v*lp):'';
   $('#fout').innerHTML=`<div class="kv" style="display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:4px 0 8px">
     <span><b>${esc(F.sym)}</b> · ${FL[F.c][0]}</span><span>지금 잔고 <b>${num(F.balNow)}</b>${sp(F.balNow)}${uv(F.balNow)}</span><span>${F.days}일 전 잔고 <b>${num(F.b0)}</b></span>
-    <span style="color:var(--up)">▲ 거래소에서 받음 ${exIn.length}번 <b>${num(sum(exIn))}</b>${sp(sum(exIn))}</span><span style="color:var(--dn)">▼ 거래소로 보냄 ${exOut.length}번 <b>${num(sum(exOut))}</b>${sp(sum(exOut))}</span><span>이동 ${E.length}건</span>${F.cut?'<span class="dn">BSC는 무료 노드에 기록이 약 6일만 남아 있어서 최근 5일만 봐요</span>':''}${F.GAP?`<span class="dn">앞쪽 약 ${F.GAP}시간은 기록이 없어 못 봤어요</span>`:''}</div>
+    <span style="color:var(--up)">▲ 거래소에서 받음 ${exIn.length}번 <b>${num(sum(exIn))}</b>${sp(sum(exIn))}</span><span style="color:var(--dn)">▼ 거래소로 보냄 ${exOut.length}번 <b>${num(sum(exOut))}</b>${sp(sum(exOut))}</span><span>이동 ${E.length}건</span>${F.cut?'<span class="dn">BSC는 무료 노드가 천천히 줘서 최근 '+BSCD+'일만 봐요</span>':''}${F.GAP?`<span class="dn">앞쪽 약 ${F.GAP}시간은 기록이 없어 못 봤어요</span>`:''}</div>
   <svg viewBox="0 0 ${W0} ${H0}" style="width:100%;height:auto;display:block;border:1px solid var(--line)" role="img" aria-label="잔고와 가격">
     <path d="${area}" fill="var(--ink)" opacity=".07"/><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>
     ${pl?`<path d="${pl}" fill="none" stroke="#e0a33a" stroke-width="1.3" opacity=".9"/>`:''}${mk}${ticks.join('')}
