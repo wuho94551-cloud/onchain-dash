@@ -22,7 +22,7 @@ async function loadCfg(env) {
   if (env.STATE && !env.DRY) { try { const v = await env.STATE.get('cfg'); if (v) { const o = JSON.parse(v); if (o && typeof o === 'object') return { ...o, _src: 'site' }; } } catch (e) {} }
   const c = cfgOf(env); return { ...c, _src: env.CONFIG == null || env.CONFIG === '' ? '' : 'cloudflare' };
 }
-const WORKER_V = 8; /* 8: 바이낸스가 Cloudflare를 막아서 시세를 MEXC·Bybit·쿠코인에서 받음, 알림을 먼저 보내고 기록은 나중에. 7: 업비트 원화 상장 되돌림 알림, 투매 반등에 '평소 변동의 2배' 기준. 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
+const WORKER_V = 9; /* 9: Bybit에서 이름이 다른 코인 7개 추가, 알림선을 화면에 보이던 계약 단위로 비교. 8: 바이낸스가 Cloudflare를 막아서 시세를 MEXC·Bybit·쿠코인에서 받음, 알림을 먼저 보내고 기록은 나중에. 7: 업비트 원화 상장 되돌림 알림, 투매 반등에 '평소 변동의 2배' 기준. 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
 async function tg(env, cfg, text) {
   if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
   if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
@@ -60,10 +60,10 @@ const XN = { mexc: 'MEXC', bybit: 'Bybit', kucoin: '쿠코인' };
 /* 바이낸스 코인 무기한 선물 515개 (2026-12-22). 워커는 바이낸스 목록을 못 받아서 적어 둠. 최근 넉 달에 6개 늘었을 만큼 천천히 바뀌고, 그 뒤에 생긴 코인은 투매 때 Bybit 목록에서 채움(newCoins) */
 const BNC = `BTC ETH BCH XRP LTC TRX ETC LINK XLM ADA XMR DASH ZEC XTZ BNB ATOM ONT IOTA BAT VET NEO QTUM IOST THETA ALGO ZIL KNC ZRX COMP DOGE KAVA BAND RLC SNX DOT YFI CRV TRB RUNE SUSHI EGLD SOL UNI AVAX ENJ KSM NEAR AAVE FIL RSR BEL AXS ZEN SKL GRT 1INCH CHZ SAND ANKR RVN SFP COTI CHR MANA ALICE HBAR ONE CELR HOT MTL OGN 1000SHIB GTC IOTX C98 MASK DYDX 1000XEC GALA CELO AR ARPA CTSI LPT ENS PEOPLE ROSE DUSK FLOW IMX API3 GMT APE WOO JASMY OP INJ SPELL 1000LUNC LUNA2 LDO ICP APT QNT FET MAGIC T MINA ASTR GMX CFX STX ACH SSV CKB LQTY USDC ID ARB JOE TLM XVS BLUR EDU SUI 1000PEPE 1000FLOKI UMA NMR MAV XVG WLD PENDLE ARKM AGLD YGG DODOX BNT SEI CYBER ARK BICO BIGTIME WAXP BSV RIF POLYX GAS POWR TIA CAKE MEME TWT ORDI STEEM ILV KAS BEAMX 1000BONK PYTH SUPER USTC ONG ETHW JTO 1000SATS AUCTION 1000RATS ACE XAI WIF MANTA ONDO LSK ALT JUP ZETA RONIN DYM PIXEL STRK GLM PORTAL AXL METIS AEVO BOME ETHFI ENA W TNSR SAGA TAO REZ BB NOT TURBO IO ZK MEW LISTA ZRO RENDER BANANA RARE G SYN BRETT POPCAT SUN DOGS FLUX RPL POL 1MBABYDOGE NEIRO FIDA CATI HMSTR EIGEN DIA 1000CAT SCR GOAT MOODENG SAFE SANTOS COW CETUS 1000000MOG GRASS DRIFT ACT BAN AKT 1000CHEEMS THE MORPHO CHILLGUY KAIA AERO ORCA MOVE RAYSOL KOMA VIRTUAL SPX ME AVA MOCA VANA PENGU LUMIA USUAL AIXBT FARTCOIN KMNO CGPT HIVE DEXE
 PHA GRIFFAIN ZEREBRO BIO COOKIE ALCH SWARMS SONIC PROM S SOLV ARC AVAAI TRUMP MELANIA VTHO ANIME PIPPIN VVV BERA TST LAYER GPS SHELL KAITO RED BMT MUBARAK FORM TUT BROCCOLI714 BROCCOLIF3B SIREN BANANAS31 BR PLUME NIL PARTI JELLYJELLY MAVIA PAXG WAL GUN ATH BABY STO FHE KERNEL WCT INIT BANK DEEP HYPER JST SIGN PUNDIX CTK AIOT DOLO HAEDAL SXT ASR ALPINE B2 SYRUP DOOD OG SKYAI NXPC CVC AGT AWE B SOON HUMA A SOPH MERL HYPE LA HOME RESOLV TAIKO SQD SPK MYX F NEWT H SAHARA ICNT BULLA IDOL M PUMP CROSS AIN C VELVET TAC ERA TA CVX SLP ZORA TAG ESPORTS TREE PLAY NAORIS TOWNS PROVE IN CARV AIO XNY USELESS SAPIEN XPL WLFI SOMI BAS BTR HEMI LINEA Q ARIA TAKE OPEN FLOCK SKY AVNT HOLO XPIN UB ZKC TOSHI STBL 0G BARD ASTER TRADOOR BLESS FLUID COAI HANA MIRA AKE ORDER LIGHT XAN FF EDEN NOM TRUTH 2Z EVAA KGEN 4 GIGGLE MON YB MET EUL ENSO CLO RECALL ZBT LAB RIVER 币安人生 BLUAI TURTLE APR ON KITE AT CC MMT TRUST UAI FOLKS STABLE JCT ALLO CLANKER BEAT PIEVERSE SENT IRYS POWER WET NIGHT US CYS RAVE ZKP LIT BREV COLLECT MAGMA ZAMA FOGO FRAX SPORTFUN AIA ACU 我踏马来了 ELSA SKR SPACE FIGHT BIRB GWEI MEGA INX TRIA ESP AZTEC OPN ROBO KAT MANTRA 龙虾 CFG EDGE BSB XAUT BASED PRL GENIUS CHIP OPG AIGENSYN BILL PHAROS STAR CTR SLX ZEST BTW RE ARX O CAP GRAM DATAIP GRVT DOS 牛来 MARSCOIN PONS 哈基米 CT PREDICT`.split(/\s+/), BNC_AT = Date.UTC(2026, 11, 22);
-/* 거래소마다 이름이 다른 코인 (2026-12-22, 가격을 대조해 확인). ''는 이름만 같은 다른 종목 */
+/* 거래소마다 이름이 다른 코인 (2026-12-23, 바이낸스 목록 515개의 가격을 대조해 확인). ''는 이름만 같은 다른 종목 */
 const XA = {
   mexc: { BONK: '1000BONK', RATS: '1000RATS', MOG: '1000000MOG', BABYDOGE: '1000000BABYDOGE', ARC: 'ARCSOL', BROCCOLI714: 'BROCCOLI', DATAIP: 'DATA', DODOX: 'DODO', FIL: 'FILECOIN', LUNA2: 'LUNANEW', MON: 'MONAD', NEIRO: 'NEIROCTO', OPEN: 'OPENLEDGER', PUMP: 'PUMPFUN', RAYSOL: 'RAY', SOON: 'SOONNETWORK', TRUMP: 'TRUMPOFFICIAL', ZK: 'ZKSYNC', 哈基米: 'HAJIMI', 币安人生: 'BIANRENSHENG', 我踏马来了: 'WOTAMALAILE', 牛来: 'NIULAI', 龙虾: 'LONGXIA' },
-  bybit: { SATS: '10000SATS', SHIB: 'SHIB1000', BABYDOGE: '1000000BABYDOGE', BROCCOLI714: 'BROCCOLI', DATAIP: 'DATA', PUMP: 'PUMPFUN', TAG: '1000TAG', TOSHI: '1000TOSHI', TURBO: '1000TURBO', 牛来: 'NIULAI', 龙虾: 'LONGXIA', ON: '' },
+  bybit: { SATS: '10000SATS', SHIB: 'SHIB1000', BABYDOGE: '1000000BABYDOGE', BROCCOLI714: 'BROCCOLI', BEAMX: 'BEAM', DATAIP: 'DATA', LAYER: 'SOLAYER', NEIRO: '1000NEIROCTO', ON: 'OROCHI', PLAY: 'PLAYSOUT', PUMP: 'PUMPFUN', RAYSOL: 'RAYDIUM', SKYAI: 'SKYAI1', TAG: '1000TAG', TOSHI: '1000TOSHI', TURBO: '1000TURBO', 牛来: 'NIULAI', 龙虾: 'LONGXIA' },
   kucoin: { BTC: 'XBT', SHIB: 'SHIB', LUNC: 'LUNC', LUNA2: 'LUNA', PEPE: 'PEPE', FLOKI: 'FLOKI', XEC: 'XEC', SATS: '10000SATS', CAT: '10000CAT', DODOX: 'DODO', NEIRO: 'NEIROCTO', ACT: 'ACTSOL', RAYSOL: 'RAY', TST: 'TSTBSC', LAYER: 'SOLAYER', RED: 'REDSTONE', PHAROS: 'PROS', DATAIP: 'DATA', 币安人生: 'BINANCELIFE', 哈基米: 'HAJIMI', 牛来: 'NIULAI', 龙虾: 'LONGXIA' } };
 /* 계약 하나에 든 코인 수와 코인 이름: 1000PEPE → 1000, PEPE */
 const odd = n => n.charCodeAt(0) === 49 || n.charCodeAt(n.length - 1) === 48; /* 1로 시작하거나 0으로 끝나는 이름만 묶음일 수 있음 */
@@ -124,12 +124,12 @@ const bulk = x => BULK[x] || (BULK[x] = ask(x, x === 'mexc' ? MXU + '/ticker' : 
   for (let i = 1; i < P.length; i++) m.set(P[i].slice(0, P[i].indexOf('"')), P[i]); if (!m.size) throw new Error(XN[x] + ' 전체 시세가 비어 있음'); return m; }));
 const fld = (p, k) => { const i = p.indexOf('"' + k + '":'); if (i < 0) return null; let a = i + k.length + 3; const c0 = p.charCodeAt(a); if (c0 === 34) return p.slice(++a, p.indexOf('"', a)); if (c0 === 91) a++;
   let b = a; for (let c; b < p.length && (c = p.charCodeAt(b)) !== 44 && c !== 125 && c !== 93; b++); return p.slice(a, b); };
-/* 코인 이름으로 지금 값 찾기 (Bybit, 막힌 분에는 MEXC). 코인 1개 기준: p 가격, c 24시간 변동 %, f 펀딩비 %, ix 지수(현물 평균) 가격. k = Bybit 계약 하나에 든 코인 수 */
+/* 코인 이름으로 지금 값 찾기 (Bybit, 막힌 분에는 MEXC). 코인 1개 기준: p 가격, c 24시간 변동 %, f 펀딩비 %, ix 지수(현물 평균) 가격. k = 사이트 '한눈에'가 보여 주는 계약(바이낸스, 거기 없으면 Bybit) 하나에 든 코인 수 */
 async function quotes() { let x = 'bybit', m; try { m = await bulk(x); } catch (e) { x = 'mexc'; m = await bulk(x); }
   return { src: XN[x], of(b) { const a = xname(x, bnSym(b)); if (!a) return null;
     /* 바이낸스 목록에 있는 코인은 이름을 확인해 둔 것이라 그 이름으로만 찾음 (이름만 같은 다른 코인을 집지 않게) */
     for (const n of BNM.has(b) ? [a[0]] : [a[0], '1000' + b, '10000' + b]) { const p = m.get(n + (x === 'mexc' ? '_USDT' : 'USDT')); if (!p) continue; const k = unit(n), g = q => +fld(p, q), v = g('lastPrice'); if (!(v > 0)) continue;
-      return { p: v / k, c: g(x === 'mexc' ? 'riseFallRatesOfTimezone' : 'price24hPcnt') * 100, f: g('fundingRate') * 100, ix: (g('indexPrice') || v) / k, k: x === 'bybit' ? k : unit((xname('bybit', bnSym(b)) || [''])[0]) }; } return null; } }; }
+      return { p: v / k, c: g(x === 'mexc' ? 'riseFallRatesOfTimezone' : 'price24hPcnt') * 100, f: g('fundingRate') * 100, ix: (g('indexPrice') || v) / k, k: BNM.has(b) ? unit(BNM.get(b)) : x === 'bybit' ? k : 1 }; } return null; } }; }
 
 async function checkPrice(env, cfg, out) {
   const coins = cfg.coins || []; if (!coins.length || !(cfg.move > 0 || cfg.fund > 0)) return;
@@ -291,15 +291,19 @@ async function checkSurge(env, cfg, room) {
     B[x.b] = [K.t.length >= 18 ? Math.round(K.q.reduce((a, v) => a + v, 0) / K.t.length * 6) : 1e18, now]; see(x); } catch (e) {} }));
   if (dirty) { for (const k in B) if (now - B[k][1] > D) delete B[k]; for (const k in L) if (now - L[k] > D) delete L[k]; await env.STATE.put('surge', JSON.stringify(Z)); }
   return { n: pick.length, ask: ask1.length, got }; }
-/* ---- 가격 알림선: 사이트에서 /lines 로 올린 가격에 닿으면 한 번 알리고 지움 ---- */
+/* ---- 가격 알림선: 사이트에서 /lines 로 올린 가격에 닿으면 한 번 알리고 지움 ----
+   · 선은 '한눈에'에 보이던 계약 값(1000PEPE처럼 묶음이면 그 묶음 값)으로 그은 것. sc = 그 계약 하나에 든 코인 수. sc가 없는 예전 선(v8까지)은 바이낸스 계약, 거기 없으면 Bybit 계약 단위로 봄
+   · 사이트도 창이 열려 있으면 같은 함수로 봄 (lines.check) ---- */
+async function lineCheck(L) { const Q = await quotes(), hit = [], keep = [];
+  for (const l of L) { const q = Q.of(l.sym), p = q && +(q.p * (l.sc || q.k)).toPrecision(12);
+    if (q && (l.dir === 'above' ? p >= l.price : p <= l.price)) hit.push({ l, p }); else keep.push(l); }
+  return { hit, keep }; }
+const lines = { check(L) { BULK = {}; PXS = {}; return lineCheck(L); } };
 async function checkLines(env, cfg, out) {
   if (!env.STATE) return; const L = JSON.parse(await env.STATE.get('lines') || '[]'); if (!L.length) return;
-  const Q = await quotes(), keep = [];
-  /* 알림선은 사이트 한눈에 페이지의 Bybit 계약 가격(1000PEPE처럼 묶음이면 그 묶음 값)으로 그은 것 */
-  for (const l of L) { const q = Q.of(l.sym); if (!q) { keep.push(l); continue; } const p = +(q.p * q.k).toPrecision(12);
-    const hit = l.dir === 'above' ? p >= l.price : p <= l.price;
-    if (hit) out.push(`🎯 ${l.sym} ${l.dir === 'above' ? '상향 돌파' : '하향 이탈'} ${fmt(l.price)} · 지금 ${fmt(p)}${l.note ? ' · ' + l.note : ''}`); else keep.push(l); }
-  if (keep.length !== L.length && !env.DRY) await env.STATE.put('lines', JSON.stringify(keep));
+  const { hit, keep } = await lineCheck(L);
+  for (const { l, p } of hit) out.push(`🎯 ${l.sym} ${l.dir === 'above' ? '상향 돌파' : '하향 이탈'} ${fmt(l.price)} · 지금 ${fmt(p)}${l.note ? ' · ' + l.note : ''}`);
+  if (hit.length && !env.DRY) await env.STATE.put('lines', JSON.stringify(keep));
 }
 /* ---- 주간 리포트: 매주 월요일 오전 9시(한국)에 지난 7일 매매 요약 ---- */
 async function checkWeekly(env, cfg, out) {
@@ -815,6 +819,7 @@ const jsn = (o, status = 200) => new Response(JSON.stringify(o), { status, heade
 export default {
   run, // 사이트의 '폰 알림' 페이지가 미리보기에 씀
   listing, // 사이트의 '상장 되돌림' 페이지가 같은 계산을 씀
+  lines, // 사이트가 알림선을 볼 때 같은 계산을 씀
   async scheduled(ev, env, ctx) { ctx.waitUntil(run(env, true)); },
   async fetch(req, env) {
     const u = new URL(req.url); const cfg = await loadCfg(env);

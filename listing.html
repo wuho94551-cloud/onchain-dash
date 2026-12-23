@@ -83,7 +83,7 @@ details .tbl{margin-top:10px;max-height:460px}
   </details>
   <details><summary>과거 160건 하나씩 보기</summary><div class="tbl"><table><thead><tr><th class="l">원화 거래 시작</th><th class="l">코인</th><th>숏 진입가</th><th>손절 폭</th><th>펀딩비</th><th>결과</th><th>R</th></tr></thead><tbody id="all"></tbody></table></div></details>
 </section>
-<script src="./common.js?v=63"></script>
+<script src="./common.js?v=64"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -100,7 +100,7 @@ const EX=[["AVAX",0,27405300,86.21,8.2,-2.5,-0.31,0,0],["CELO",0,27458340,3.112,
   $('#yr').innerHTML=Object.keys(Y).map(y=>row(y+'년',Y[y])).join('')+row('<b>전체</b>',EX);
   $('#all').innerHTML=[...EX].reverse().map(x=>`<tr><td class="l">${new Date(x[2]*M).toLocaleString('ko-KR',{year:'2-digit',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l">${esc(x[0])}${x[1]?` <span class="mu">(${esc(x[1])})</span>`:''}</td><td>${px(x[3])}</td><td>${x[4].toFixed(1)}%</td><td>${x[7]?sg(x[7])+'%':'0%'}</td><td>${pc(x[5])}${x[8]?' <span class="mu">손절</span>':''}</td><td>${sg(x[6],2)}</td></tr>`).join('')}
 /* 규칙과 계산은 알림 워커와 같은 코드(worker/odesk-alert.js의 listing)를 그대로 불러 써요. 진행 상황은 이 기기(localStorage)에 */
-let W=null,busy=false;const mod=async()=>W||(W=(await import('./worker/odesk-alert.js?v=24')).default.listing);
+let W=null,busy=false;const mod=async()=>W||(W=(await import('./worker/odesk-alert.js?v=25')).default.listing);
 const STATE={get:async k=>localStorage.getItem('od-ul-'+k),put:async(k,v)=>{try{localStorage.setItem('od-ul-'+k,v)}catch(e){}}};
 /* 업비트는 브라우저 요청을 10초에 1번만 받아서 차례를 기다리고, 원화 시세는 다른 화면이 받아 둔 값을 같이 써요 */
 const GET=async u=>{if(/\/v1\/ticker\?/.test(u)){const o=await OD.upbitAny(60e3);return u.split('markets=')[1].split(',').map(m=>({market:m,trade_price:(o.m[m.slice(4)]||[])[0]}))}
