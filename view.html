@@ -63,7 +63,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=35">
+<link rel="stylesheet" href="./theme.css?v=36">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -114,7 +114,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Binance USDⓈ-M 무기한 선물(fapi.binance.com). Binance에 없는 코인만 Bybit(api.bybit.com) 값을 쓰고, 그때는 칸마다 Bybit라고 적어요. '급등 준비' 점수만은 신호 검증과 같은 기준이어야 해서 예전처럼 Bybit 펀딩비·미결제약정과 Binance 체결을 함께 써요. CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 바이낸스가 요청을 잠시 막으면 5분까지는 막히기 전 값을 시각과 함께 두고, 그보다 길면 Bybit 값을 표시와 함께 보여줘요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
 </section>
-<script src="./common.js?v=62"></script>
+<script src="./common.js?v=63"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -126,7 +126,7 @@ const fp=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):n>=1?(+n
 const LEV=[[10,.25],[20,.25],[25,.2],[50,.2],[100,.1]],MMR=.005;
 let BASE=(decodeURIComponent(location.hash.slice(1))||localStorage.getItem('vw-last')||'BTC').toUpperCase(),CH=null,MC={},timer=0,GM=null,RR=null; /* RR: 마지막 자동 판독. 언락 목록이 뒤늦게 오면 다시 그려요 */
 function mini(id){if(MC[id])return MC[id];const el=document.getElementById(id),m=cv('--mute'),l=cv('--line');
-  const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:m,fontFamily:'JetBrains Mono, monospace',fontSize:10},grid:{vertLines:{visible:false},horzLines:{color:l}},rightPriceScale:{borderColor:l},timeScale:{borderColor:l,timeVisible:true},localization:{locale:'ko-KR'},handleScroll:false,handleScale:false});
+  const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:m,fontFamily:'JetBrains Mono, monospace',fontSize:10},grid:{vertLines:{visible:false},horzLines:{color:l}},rightPriceScale:{borderColor:l},timeScale:{borderColor:l,timeVisible:true,secondsVisible:false},localization:OD.CHART_LOC,handleScroll:false,handleScale:false});
   return MC[id]=c}
 const cv=k=>{const e=document.createElement('span');e.style.color=`var(${k})`;document.body.appendChild(e);const c=getComputedStyle(e).color;e.remove();return c};
 async function resolve(b){for(const s of [b+'USDT','1000'+b+'USDT','10000'+b+'USDT','1000000'+b+'USDT',b+'1000USDT']){const r=await j(`https://api.bybit.com/v5/market/tickers?category=linear&symbol=${s}`).catch(()=>null);if(r?.result?.list?.length)return{s,t:r.result.list[0],sc:OD.symScale(s)}}return null}
@@ -185,11 +185,11 @@ async function load(){const b=BASE;if(LKB!==b){LKB=b;try{OD.coinLinks($('#clinks
   $('#sig').innerHTML=NM.map((n,i)=>P.on[i]?`<span class="${sg.C[i]?'on':''}" title="${esc(OD.sigText(P)[i])}">${n}${sg.C[i]==null?' (데이터 없음)':''}</span>`:'').join('');
   // mini charts
   const ink=cv('--ink'),up=cv('--up'),dn=cv('--dn');
-  const co=mini('c-oi');if(!co._s)co._s=co.addLineSeries({color:ink,lineWidth:2,priceLineVisible:false,priceFormat:{type:'volume'}});$('#oi-src').textContent=`${OD_===O?'Bybit':ex(1)} · 1시간 단위 · 계약 수량 기준`;co._s.setData(OD_.map(([ts,v])=>({time:ts/1000,value:v})));co.timeScale().fitContent();
-  const cc=mini('c-cvd');if(!cc._s)cc._s=cc.addAreaSeries({lineColor:ink,topColor:'rgba(0,0,0,0)',bottomColor:'rgba(0,0,0,0)',lineWidth:2,priceLineVisible:false,priceFormat:{type:'custom',formatter:usd}});let acc=0;cc._s.setData(S.map(a=>({time:a.time,value:acc+=a.v})));cc.timeScale().fitContent();
+  const co=mini('c-oi');if(!co._s)co._s=co.addLineSeries({color:ink,lineWidth:2,priceLineVisible:false,priceFormat:{type:'volume'}});$('#oi-src').textContent=`${OD_===O?'Bybit':ex(1)} · 1시간 단위 · 계약 수량 기준`;co._s.setData(OD_.map(([ts,v])=>({time:OD.chartT(ts/1000),value:v})));co.timeScale().fitContent();
+  const cc=mini('c-cvd');if(!cc._s)cc._s=cc.addAreaSeries({lineColor:ink,topColor:'rgba(0,0,0,0)',bottomColor:'rgba(0,0,0,0)',lineWidth:2,priceLineVisible:false,priceFormat:{type:'custom',formatter:usd}});let acc=0;cc._s.setData(S.map(a=>({time:OD.chartT(a.time),value:acc+=a.v})));cc.timeScale().fitContent();
   const cf=mini('c-fr');if(!cf._s)cf._s=cf.addHistogramSeries({priceFormat:{type:'custom',formatter:v=>v.toFixed(4)+'%'},priceLineVisible:false});
   $('#fr-src').textContent=`${ex(BD&&BD.F.length)} · 양수면 롱이 숏에게 지불`;
-  const F=BD&&BD.F.length?BD.F:fr.status==='fulfilled'?fr.value.result.list.map(a=>({time:+a.fundingRateTimestamp/1000,value:+a.fundingRate*100})).sort((x,y)=>x.time-y.time):[];cf._s.setData(F.map(x=>({...x,color:x.value>=0?up:dn})));cf.timeScale().fitContent();
+  const F=BD&&BD.F.length?BD.F:fr.status==='fulfilled'?fr.value.result.list.map(a=>({time:+a.fundingRateTimestamp/1000,value:+a.fundingRate*100})).sort((x,y)=>x.time-y.time):[];cf._s.setData(F.map(x=>({...x,time:OD.chartT(x.time),color:x.value>=0?up:dn})));cf.timeScale().fitContent();
   // liquidation ladder (top = higher price)
   if(K){const mx=Math.max(...K.bins)||1,ci=Math.floor((pg-K.lo)/K.st8);let h='';for(let i=K.NB-1;i>=0;i--){const pr=(K.lo+(i+.5)*K.st8)*SC,above=i>ci;
       if(i===ci)h+=`<div class="cur"><span>${fp(p)}</span><span>현재가</span><span></span></div>`;else h+=`<div class="${above?'u':'d'}"><span>${fp(+pr.toPrecision(5))}</span><span><i style="width:${(K.bins[i]/mx*100).toFixed(1)}%"></i></span><span>${K.bins[i]?usd(K.bins[i]):''}</span></div>`}
