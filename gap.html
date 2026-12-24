@@ -55,7 +55,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .leg i.dot{width:8px;height:8px;border-radius:50%}
 .pill{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid var(--line);margin-right:4px;font-family:var(--sans)}
 .pill.ok{color:var(--up);border-color:var(--up)}.pill.no{color:var(--dn);border-color:var(--dn)}.pill.q{color:var(--mute)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px 22px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px 22px}
 .addr{font-family:var(--mono);font-size:12px}
 .note{font-size:13px;color:var(--mute)}
 .prog{height:2px;background:var(--line);margin:8px 0}.prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .3s}
@@ -65,7 +65,7 @@ table.ov tbody tr{cursor:pointer}
 .tag{font-size:12px;color:var(--mute);font-family:var(--sans)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -225,7 +225,7 @@ table.ov tbody tr{cursor:pointer}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -36,7 +36,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .pill{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid var(--line);margin-right:4px;font-family:var(--sans)}
 .pill.ok{color:var(--up);border-color:var(--up)}.pill.no{color:var(--dn);border-color:var(--dn)}.pill.q{color:var(--mute)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px 22px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px 22px}
 .addr{font-family:var(--mono);font-size:12px}
 .note{font-size:13px;color:var(--mute)}
 tr.on td,tr.best td{background:var(--soft)}
@@ -54,7 +54,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -80,7 +80,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
   </div>
   <div class="prog" id="prog" hidden><i></i></div>
   <div class="ctl" id="qbar" hidden style="margin-top:0"><button type="button" class="ghost mini" id="qgo">위 8개 실제 견적 (1,000달러)</button><span class="note" id="qst">싼 체인에서 1,000달러어치 사서 비싼 체인에서 팔면 얼마가 되는지 DEX 견적으로 확인해요. 브릿지·출금 비용은 빼기 전이에요.</span></div>
-  <div class="tbl"><table id="res"><tbody><tr><td class="l mu">"찾기"를 누르면 시작해요. 30초~1분쯤 걸려요.</td></tr></tbody></table></div>
+  <div class="tbl pin"><table id="res"><tbody><tr><td class="l mu">"찾기"를 누르면 시작해요. 30초~1분쯤 걸려요.</td></tr></tbody></table></div>
   <p class="note" id="srcn"></p>
 
   <details>
@@ -111,7 +111,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
     <span class="sub" id="xstat" style="margin:0"></span>
   </div>
   <div class="ctl" id="xqbar" hidden style="margin-top:0"><button type="button" class="ghost mini" id="xqgo">위 8개 실제 호가 (1,000달러)</button><span class="note" id="xqst">싼 곳 매도 호가로 1,000달러어치 사서 비싼 곳 매수 호가에 팔면 얼마가 되는지 두 거래소 호가창으로 계산해요. 출금 수수료는 알려 주는 곳(비트겟·쿠코인)만 빼고, 거래 수수료는 빼기 전이에요.</span></div>
-  <div class="tbl"><table id="xres"><tbody><tr><td class="l mu">"찾기"를 누르면 시작해요. 5~10초쯤 걸려요.</td></tr></tbody></table></div>
+  <div class="tbl pin"><table id="xres"><tbody><tr><td class="l mu">"찾기"를 누르면 시작해요. 5~10초쯤 걸려요.</td></tr></tbody></table></div>
   <p class="note" id="xsrc"></p>
   <p class="note" id="xwbox" hidden><b>열리면 알림</b> <span id="xwl"></span><br><span id="xwmsg"></span></p>
 
@@ -132,7 +132,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
     </ul>
   </details>
 </section>
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script src="./xgap.js?v=1"></script>
 <script>
 {

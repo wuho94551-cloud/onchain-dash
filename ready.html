@@ -60,7 +60,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 @media(max-width:700px){table{font-size:13px}.hide-sm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -106,7 +106,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <span class="sub" style="margin:0" id="stat">준비 중…</span>
   </div>
   <div class="prog"><i id="bar"></i></div>
-  <div class="tbl"><table><thead><tr>
+  <div class="tbl pin"><table><thead><tr>
     <th class="l">심볼</th><th>충족</th><th class="hide-sm">가격</th><th>24H</th><th>OI 24H</th><th title="지금 펀딩비가 하루 이어지면 얼마인지. 정산이 코인마다 1·4·8시간으로 달라서 하루로 맞췄어요">펀딩 (하루)</th><th class="hide-sm" title="바이낸스 선물 시장가 매수 − 매도. 관심 코인 표의 CVD는 현물이라 다를 수 있어요">선물 CVD 24H</th><th class="hide-sm">위/아래 청산비</th>
     <th class="c" title="① 포지션 누적"><span class="cs">①</span><span class="cl">① 포지션 누적</span></th><th class="c" title="② 펀딩 음수"><span class="cs">②</span><span class="cl">② 펀딩 음수</span></th><th class="c" title="③ 체결 매수 우위"><span class="cs">③</span><span class="cl">③ 체결 매수 우위</span></th><th class="c" title="④ 상단 숏 클러스터"><span class="cs">④</span><span class="cl">④ 상단 숏 클러스터</span></th><th class="c" title="⑤ 바닥권"><span class="cs">⑤</span><span class="cl">⑤ 바닥권</span></th>
   </tr></thead><tbody id="rows"><tr><td colspan="13" class="l">점검 중…</td></tr></tbody></table></div>
@@ -121,7 +121,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>if(location.hash.length>1)location.replace("./coin.html"+location.hash);</script>
 <script>
 {

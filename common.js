@@ -711,8 +711,18 @@ function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dat
   const bb=document.createElement('div');bb.className='od-bb';
   bb.innerHTML=NAV.map((g,i)=>`<a href="${g[1][0][0]}"${i===gi?' aria-current="true"':''}>${g[0]}</a>`).join('')+'<a href="#" data-srch>검색</a>';
   document.body.appendChild(bb);bb.querySelector('[data-srch]').onclick=e=>{e.preventDefault();openSearch()};
-  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);if(here==='./')homeUpd();pageUpd(here);unverNote(here);snapInit(here);
+  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);folds();if(here==='./')homeUpd();pageUpd(here);unverNote(here);snapInit(here);
   mood()}
+/* ---- 폰: 긴 페이지를 제목별로 접기 ---- data-folds="h3"가 붙은 단락에서 그 제목마다 다음 제목 앞까지를 접어 둬요. PC에서는 아무것도 안 해요.
+   제목 안의 .fs는 접혀 있을 때만 보이는 한 줄 결과예요. 주소(#)가 접힌 곳을 가리키면 펴서 보여 줘요 */
+const isNarrow=()=>matchMedia('(max-width:700px)').matches;
+function folds(){if(!isNarrow())return;let n=0;
+  for(const box of document.querySelectorAll('[data-folds]')){const tag=box.dataset.folds,end=tag==='h3'?'h1,h2,h3,details':'h1,h2,details';
+    for(const h of box.querySelectorAll(':scope>'+tag+':not(.nofold)')){const d=document.createElement('details'),s=document.createElement('summary');d.className='od-fold';h.classList.remove('ph-only');h.before(d);s.append(h);d.append(s);n++;
+      for(let e=d.nextSibling,x;e&&!(e.nodeType===1&&e.matches(end));e=x){x=e.nextSibling;d.append(e)}}}
+  if(!n)return;const go=()=>{let t=null;try{t=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch(e){}const d=t&&t.closest('.od-fold');if(d){d.open=true;t.scrollIntoView()}};go();addEventListener('hashchange',go)}
+/* 폰: 내려 읽는 동안 위 메뉴(화면의 6분의 1)를 숨기고, 조금만 올려도 다시 보여 줘요. 모양은 theme.css */
+{let y0=0;addEventListener('scroll',()=>{const el=document.querySelector('nav.top'),y=Math.max(0,scrollY);if(!el||innerWidth>700||Math.abs(y-y0)<6)return;el.classList.toggle('od-hid',y>y0&&y>el.offsetHeight);y0=y},{passive:true})}
 /* ---- 단락 설명: 각 페이지의 소제목(h2) 아래에 "이 칸은 무엇을 보는 곳인지" 한 줄을 붙임.
    페이지 HTML은 그대로 두고 여기 표만 고치면 됨. 키는 소제목 앞부분(그 글자로 시작하면 맞음) ---- */
 const SEC={
@@ -770,11 +780,11 @@ document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.
 /* 표 CSV 저장: 정해진 페이지의 표 위에 버튼. 지금 보이는 표 그대로(엑셀에서 한글 깨지지 않게 BOM) */
 function tableCSV(tb,name){const rows=[...tb.querySelectorAll('tr')].filter(r=>r.offsetParent!==null||r.closest('thead'));
   const q=v=>{v=String(v).replace(/\s+/g,' ').trim();return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const cell=c=>{const k=c.cloneNode(true);k.querySelectorAll('.wdl,.kb,.pill,.od-ul,button.cn+a').forEach(x=>x.remove());k.querySelectorAll('.tag,br').forEach(x=>x.after(' · '));return k.textContent.replace(/( · )+$/,'')};
+  const cell=c=>{const k=c.cloneNode(true);k.querySelectorAll('.wdl,.kb,.pill,.od-ul,button.cn+a,.ph-only').forEach(x=>x.remove());k.querySelectorAll('.tag,br').forEach(x=>x.after(' · '));return k.textContent.replace(/( · )+$/,'')};
   const csv=rows.map(r=>[...r.children].map(c=>q(cell(c))).join(',')).join('\r\n');
   const d=new Date(),p=n=>String(n).padStart(2,'0');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
   a.download=`${name}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const CSVP={'ready.html':['.tbl','급등준비'],'cand.html':['.logs','후보기록'],'study.html':['.res','작업신호연구'],'scan.html':['.tbl','스캐너'],'pump.html':['#rows','세력의심'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
+const CSVP={'ready.html':['.tbl','급등준비'],'cand.html':['#log','후보기록'],'study.html':['.res','작업신호연구'],'scan.html':['.tbl','스캐너'],'pump.html':['#rows','세력의심'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
 function csvButtons(){const pg=location.pathname.split('/').pop(),c=CSVP[pg];if(!c)return;const el=document.querySelector(c[0]);if(!el)return;const box=el.closest('.tbl')||el.closest('table')?.parentElement;if(!box||box.previousElementSibling?.classList?.contains('od-csv'))return;
   const w=document.createElement('div');w.className='od-csv';w.style.cssText='display:flex;justify-content:flex-end;margin:6px 0';w.innerHTML='<button type="button" class="ghost" style="min-height:30px;padding:0 10px;font-size:13px" title="지금 보이는 표를 CSV 파일로 저장">CSV 저장</button>';
   w.firstChild.onclick=()=>{const t=box.querySelector('table');if(t)tableCSV(t,c[1])};box.parentNode.insertBefore(w,box)}
@@ -1415,8 +1425,8 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
   return out}
 /* 폰처럼 마우스가 없는 화면: title 설명을 눌러서 보기 */
 (()=>{let box=null,tm=0;const hide=()=>{if(box){box.remove();box=null}clearTimeout(tm)};
-document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
+document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;let el=e.target.closest&&e.target.closest('[title]');if(!el&&e.target.closest){const d=e.target.closest('.pt td[data-l]');el=d&&d.closest('table').tHead?.rows[0].cells[d.cellIndex]}if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={FUND,fx:fxNow,isPhone,cgCirc,uBoth,uFar,uShare,uEv,listTick,listTag,ulOpen,ulMerge,ulRisk,ulGet,ULN,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,listTag,ulOpen,ulMerge,ulRisk,ulGet,ULN,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
