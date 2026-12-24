@@ -403,7 +403,7 @@ const regimeLast=()=>{try{const r=JSON.parse(localStorage.getItem('od-regime')||
    반등 쪽은 55% 이상 맞고 거래당 플러스여야, 과열 쪽은 55% 이상 맞아야 색을 입혀요. 아니면 weak = 회색, 참고용 */
 function setupNow(k){const S=SETUP[k];if(!S)return null;const x=studySet(k),R=regimeLast(),y=R&&x.reg&&x.reg[R.g],on=!!(y&&y.n>=20),u=on?y:x,L=S.fam==='L',dy=studyNow().days;
   const weak=!(u.n>=20&&u.ok>=.55&&(!L||u.a15>0)),base=on?`지금 같은 BTC ${REGNM[R.g]}에는`:dy>=350?'지난 1년':`지난 ${dy}일`;
-  return{k,weak,tone:weak?'':S.tone,base,n:u.n,ok:u.ok,a15:u.a15,txt:setupTxt(S.fam,base,u.n,u.ok,u.a15)}}
+  return{k,weak,tone:weak?'':S.tone,base,n:u.n,ok:u.ok,med:u.med,a15:u.a15,txt:setupTxt(S.fam,base,u.n,u.ok,u.a15)}}
 const setupTxt=(fam,base,n,ok,a15)=>`${base} ${n.toLocaleString('en-US')}건 중 ${Math.round(ok*100)}%${ok<.5?'만':'가'} 3일 뒤 ${fam==='L'?`오름, 거래당 ${sPct(a15)}`:'내림'}`;
 function setupSt(k){const S=SETUP[k],x=studySet(k),ok=Math.round(x.ok*100);
   const weak=x.n<30||x.ok<.55?' · ⚠ 최근 연구에서는 성적이 약해요':'';
@@ -415,6 +415,27 @@ function setupSt(k){const S=SETUP[k],x=studySet(k),ok=Math.round(x.ok*100);
 async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
   try{const r=await fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=33');const D=r.filter(k=>k[6]<Date.now());if(D.length<31)return null;const x=+D.at(-1)[4]/+D.at(-31)[4]-1,o={t:Date.now(),g:x>=.1?'u':x<=-.1?'d':'f',r:x};localStorage.setItem('od-regime',JSON.stringify(o));return o}catch(e){return null}}
 const setupAt=()=>{const ss=studyNow();return`연구 ${new Date(ss.at).toLocaleDateString('ko-KR')} 기준 (${ss.n}종목, ${ss.days}일, 수수료 0.15% 반영)`};
+/* ---- 펀딩비 ----
+   정산이 코인마다 1·4·8시간으로 달라서 한 번치만 보면 서로 견줄 수 없어요 (−0.5%도 한 시간마다면 하루 −12%). 그래서 하루치를 앞에 보여 주고, 한 번치와 주기는 옆이나 설명에 적어요.
+   바이낸스는 8시간이 아닌 코인을 fundingInfo에 적어 두고, 급하면 1시간으로 바꾸기도 해서 10분만 저장해요. Bybit는 시세에 주기가 같이 와요 (fundingIntervalHour).
+   r은 한 번치(0.0001 = 0.01%), h는 몇 시간마다인지. 주기를 모르면(null) 하루치를 지어내지 않고 한 번치를 그대로 적어요.
+   BIG(하루 1%)부터는 들고 있는 비용이 커서 코인 이름 옆에 표시하고, CROWD(하루 0.15%, 8시간마다 0.05%와 같은 값)부터는 쏠림으로 봐요 ---- */
+let FHP=null;
+const FUND={BIG:.01,CROWD:.0015,
+  /* 한 번만 물어봐요: 못 받아도 화면이 기다리지 않게. 여러 곳에서 같이 불러도 요청은 하나 */
+  hours:()=>FHP||(FHP=memo('bin-fund-h',10*6e4,async()=>{const r=await tfetch('https://fapi.binance.com/fapi/v1/fundingInfo',{},8e3),m={};if(!r.ok)throw r.status;for(const x of await r.json()){const h=+x.fundingIntervalHours;if(h>0&&h!==8)m[x.symbol]=h}return m}).catch(()=>null).finally(()=>{FHP=null})),
+  of:(m,sym)=>m?m[sym]||8:null,day:(r,h)=>r==null||!isFinite(r)||!(h>0)?null:r*24/h,
+  p:(v,d=2)=>{const s=Math.abs(v*100).toFixed(d);return(+s===0?'':v>0?'+':'−')+s+'%'},one:r=>FUND.p(r,Math.abs(r)<1e-4?4:3),
+  per:(r,h)=>(h>0?h+'시간마다 ':'정산 한 번에 ')+FUND.one(r),
+  txt:(r,h)=>{const d=FUND.day(r,h);return d==null?FUND.per(r,h):`하루 ${FUND.p(d)} (${FUND.per(r,h)})`},
+  /* 표 칸. 주기를 모르면 한 번치 뒤에 /회 */
+  cell:(r,h)=>{if(r==null||!isFinite(r))return'–';const d=FUND.day(r,h),c=r>0?'up':r<0?'dn':'';return d==null?`<span class="${c}" title="정산 주기를 확인하지 못해서 한 번치를 적었어요">${FUND.one(r)}<span class="sm">/회</span></span>`:`<span class="${c}" title="${FUND.per(r,h)}, 하루에 ${24/h}번 정산해요">${FUND.p(d)}</span>`},
+  /* 코인 이름 옆 표시: 비용이 크면 하루 얼마인지, 아니면 어느 쪽이 붐비는지 */
+  tag:(r,h)=>{if(r==null||!isFinite(r))return'';const d=FUND.day(r,h),a=Math.abs(d??r*3),[me,ot]=r<0?['숏','롱']:['롱','숏'];
+    return d!=null&&a>=FUND.BIG?`<span class="tg wn" title="펀딩비가 ${FUND.per(r,h)}예요. 지금 값이 이어지면 ${me}을 들고 있는 동안 하루에 ${(a*100).toFixed(1)}%를 내고, ${ot}은 그만큼 받아요">${me} 비용 하루 ${(a*100).toFixed(1)}%</span>`:a>=FUND.CROWD?`<span class="tg" title="펀딩비 ${FUND.txt(r,h)}: ${me}이 붐벼서 ${me}이 내요">${me} 붐빔</span>`:''},
+  /* 정산 기록 [{time 초, value %}]을 하루치로: 앞 정산과 몇 시간 떨어졌는지로 바꿔요 (중간에 주기가 바뀌어도 맞게) */
+  hist:L=>L.map((x,i)=>{const a=L[i?i-1:i],b=L[i?i:i+1],h=a&&b?Math.max(1,Math.round((b.time-a.time)/3600)):8;return{...x,value:x.value*24/Math.min(h,24)}}),
+  mid:L=>{const a=L.filter(v=>v!=null&&isFinite(v)).sort((x,y)=>x-y),n=a.length;return n?(a[(n-1)>>1]+a[n>>1])/2:null}};
 /* 바이낸스 현물에 있는 코인 (1시간 저장). 못 받으면 '현물 없음'으로 넘기지 않고 멈춤: 현물 흐름을 모르면 조합 이름이 달라져요 */
 const spotSyms=()=>memo('bin-spot-syms',36e5,async()=>(await fjson('https://api.binance.com/api/v3/ticker/price')).map(x=>x.symbol)).then(a=>new Set(a));
 /* 후보 하나의 선물 200시간·현물 30시간 봉. 중간에 막히면 풀릴 때까지 기다렸다가 이어서 */
@@ -426,14 +447,14 @@ async function candScan(onProg,force){const F='https://fapi.binance.com',H=3600e
   {const b=binBlock();if(b)throw binErr(b)}
   {const W=await candFromWorker(onProg);if(W)return W}
   const pool=async(items,k,fn)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<items.length){const x=i++;await fn(items[x],x)}}))};
-  const [TK,PR,SP,COIN]=await Promise.all([fjson(`${F}/fapi/v1/ticker/24hr`),fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),spotSyms(),
+  const [TK,PR,SP,FH,COIN]=await Promise.all([fjson(`${F}/fapi/v1/ticker/24hr`),fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),spotSyms(),FUND.hours(),
     /* 주식·원자재·지수 무기한은 빼고 코인만 (exchangeInfo의 underlyingType) */
     memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null)]);
   const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
   const all=TK.filter(x=>/USDT$/.test(x.symbol)&&(!COIN||COIN.has(x.symbol))&&!/_/.test(x.symbol)&&!isStable(x.symbol)&&+x.quoteVolume>=5e5&&Date.now()-x.closeTime<6*H);
   const pick=all.filter(x=>Math.abs(+x.priceChangePercent)>=4),R=[];let dn=0,bad=0;
   await pool(pick,8,async x=>{try{const sym=x.symbol,base=symBase(sym),[K,S]=await candBars(sym,SP.has(base+'USDT')?base+'USDT':null,()=>onProg&&onProg(dn,pick.length,true));
-      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){bad++}
+      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null,fh:FUND.of(FH,sym)})}}catch(e){bad++}
     dn++;onProg&&onProg(dn,pick.length)});
   if(bad>Math.max(3,pick.length*.1)){const b=binBlock();throw b?binErr(b):new Error(`${pick.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
   const CM=await circMap(true);if(CM)await pool(R.filter(r=>r.M.k!=='vol'),6,async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await binTry(()=>fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`));r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}});
@@ -465,9 +486,9 @@ async function candFromWorker(onProg){const w=workerCfg();if(!w)return null;let 
   const COIN=await memo('bin-coin-set',6*36e5,async()=>(await fjson(`${F}/fapi/v1/exchangeInfo`)).symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING').map(x=>x.symbol)).then(a=>new Set(a)).catch(()=>null);
   const LOGS=D.log.filter(x=>x&&x.s&&(!COIN||COIN.has(x.s))&&!isStable(x.s));candMerge(LOGS);
   const syms=[...new Set(LOGS.filter(x=>now-x.t<24*36e5).map(x=>x.s))],R=[];let dn=0,bad=0;
-  const [PR,SP]=await Promise.all([fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),syms.length?spotSyms():new Set()]);const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
+  const [PR,SP,FH]=await Promise.all([fjson(`${F}/fapi/v1/premiumIndex`).catch(()=>[]),syms.length?spotSyms():new Set(),FUND.hours()]);const FR=new Map(PR.map(x=>[x.symbol,+x.lastFundingRate]));
   let qi=0;await Promise.all(Array.from({length:6},async()=>{while(qi<syms.length){const sym=syms[qi++];try{const base=symBase(sym),[K,S]=await candBars(sym,SP.has(base+'USDT')?base+'USDT':null,()=>onProg&&onProg(dn,syms.length,true));
-      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null})}}catch(e){bad++}dn++;onProg&&onProg(dn,syms.length)}}));
+      const M=setupCalc(K,S);if(M&&M.vr!=null){if(!M.k&&M.vr>=3)M.k='vol';if(M.k)R.push({sym,base,M,fr:FR.get(sym)??null,fh:FUND.of(FH,sym)})}}catch(e){bad++}dn++;onProg&&onProg(dn,syms.length)}}));
   if(bad>Math.max(2,syms.length*.2)){const b=binBlock();throw b?binErr(b):new Error(`${syms.length}종목 중 ${bad}종목을 받지 못했어요. 지난 결과를 그대로 둬요`)}
   const CM=await circMap(true);if(CM)await Promise.all(R.filter(r=>r.M.k!=='vol').map(async r=>{try{const circ=CM[r.base];if(!circ)return;const o=await binTry(()=>fjson(`${F}/fapi/v1/openInterest?symbol=${r.sym}`));r.oiC=+o.openInterest*(symScale(r.sym)||1)/circ;r.oiHi=r.oiC>=.047}catch(e){}}));
   await candExtra(R);
@@ -603,7 +624,7 @@ async function autoRead(base){const sym=await binFind(base);
   const wait=e=>({base,wait:1,none:e&&e.binBlock||binBlock()?'바이낸스가 요청을 잠시 막아서 판독을 못 했어요. 풀리면 알아서 다시 해요.':'바이낸스에 연결하지 못해서 판독을 못 했어요.'});
   if(sym==null)return wait();if(!sym)return{base,none:'바이낸스 선물에 없는 코인이라 자동 판독을 못 해요.'};
   const F='https://fapi.binance.com',ER=[],g=u=>fjson(u).catch(e=>{if(!e||e.status!==400)ER.push([u,e]);return null});
-  const [K,S,OI,PR,TP,GA,CM]=await Promise.all([g(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),g(`https://api.binance.com/api/v3/klines?symbol=${base}USDT&interval=1h&limit=30`),g(`${F}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=30`),g(`${F}/fapi/v1/premiumIndex?symbol=${sym}`),g(`${F}/futures/data/topLongShortPositionRatio?symbol=${sym}&period=4h&limit=8`),g(`${F}/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=4h&limit=8`),circMap(true)]);
+  const [K,S,OI,PR,TP,GA,CM,FH]=await Promise.all([g(`${F}/fapi/v1/klines?symbol=${sym}&interval=1h&limit=200`),g(`https://api.binance.com/api/v3/klines?symbol=${base}USDT&interval=1h&limit=30`),g(`${F}/futures/data/openInterestHist?symbol=${sym}&period=1h&limit=30`),g(`${F}/fapi/v1/premiumIndex?symbol=${sym}`),g(`${F}/futures/data/topLongShortPositionRatio?symbol=${sym}&period=4h&limit=8`),g(`${F}/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=4h&limit=8`),circMap(true),FUND.hours()]);
   /* 현물 봉만 못 받아도 멈춤: 현물이 팔고 있는지에 따라 조합 이름이 달라져요 */const no=ER.find(x=>/klines/.test(x[0]));if(no)return wait(no[1]);
   const M=setupCalc(K,Array.isArray(S)?S:null);if(!M)return{base,none:'봉 데이터가 모자라서 판독을 못 해요 (상장한 지 얼마 안 됐을 수 있어요).'};
   const pc=(v,d=1)=>(v>=0?'+':'−')+Math.abs(v*100).toFixed(d)+'%',usd=v=>{const a=Math.abs(v),s=v<0?'−':'';return s+'$'+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(1)+'M':a>=1e3?(a/1e3).toFixed(0)+'K':a.toFixed(0))};
@@ -620,7 +641,8 @@ async function autoRead(base){const sym=await binFind(base);
     else if(M.fcv<=-.02&&M.r24>=0)add('up','받아내는 쪽','시장가 매도가 우세한데 가격이 안 빠져요. 누군가 지정가 매수로 받아내는 중일 수 있어요 (물량을 모으는 모양)')}
   if(M.scv!=null)add(M.spotSell?'dn':M.scv>=.02?'up':'','현물 흐름',`현물 순매수 ${usd(M.sNet)} (현물 거래대금의 ${pc(M.scv)})${M.spotSell?': 현물에서 던지는 중':M.spotBuy?(M.r24>=.05?': 현물이 이끄는 매수. 급등 중일 때는 연구에서 오히려 꼭대기 신호였어요':': 현물이 이끄는 매수'):M.scv>=.02?': 현물 매수 우위':': 중립'}`);
   const fr=PR&&PR.lastFundingRate!=null?+PR.lastFundingRate:null;
-  if(fr!=null)add(Math.abs(fr)>=.0005?'warn':'','펀딩비',`${pc(fr,3)}${fr<=-.0005?': 숏이 붐벼요. 위로 튈(숏 스퀴즈) 위험이 있어요':fr>=.0005?': 롱이 붐벼요. 아래로 털릴(롱 청산) 위험이 있어요':': 한쪽 쏠림 없음'}`);
+  if(fr!=null){const h=FUND.of(FH,sym),a=Math.abs(FUND.day(fr,h)??fr*3),me=fr<0?'숏':'롱';
+    add(a>=FUND.CROWD?'warn':'','펀딩비',`${FUND.txt(fr,h)}${a<FUND.CROWD?': 한쪽 쏠림 없음':`: ${me}이 붐벼요.${h&&a>=FUND.BIG?` ${me}을 들고 있으면 하루에 ${(a*100).toFixed(1)}%씩 내요.`:''} ${fr<0?'위로 튈(숏 스퀴즈)':'아래로 털릴(롱 청산)'} 위험이 있어요`}`)}
   const ch=A=>Array.isArray(A)&&A.length>=7?+A.at(-1).longShortRatio/+A.at(-7).longShortRatio-1:null,tch=ch(TP),gch=ch(GA);
   if(tch!=null&&gch!=null)add(tch>=.1&&gch<=0?'up':tch<=-.1&&gch>=0?'dn':'','큰손 vs 전체',`24시간 동안 큰손 롱숏 비율 ${pc(tch,0)}, 전체 계정 ${pc(gch,0)}${tch>=.1&&gch<=0?': 큰손만 롱 쪽으로':tch<=-.1&&gch>=0?': 큰손만 숏 쪽으로':''} (표본이 적어 참고만)`);
   const circ=CM&&CM[symBase(sym)];if(circ&&oiQ){const r=oiQ*symScale(sym)/circ;add(r>=.047?'warn':'','포지션 크기',`미결제약정이 유통량의 ${(r*100).toFixed(1)}%${r>=.047?': 큰 편이라 위아래 모두 크게 흔들리기 쉬워요':r<=.02?': 작은 편':''}`)}
@@ -744,7 +766,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
   if(e.key==='?'){e.preventDefault();keyHelp();return}
   if(e.key==='w'||e.key==='W'){const b=document.querySelector('[data-fav]');if(b){e.preventDefault();b.click();b.scrollIntoView({block:'nearest'})}return}
   const k=KEYS.find(x=>x[0]===e.key);if(k){e.preventDefault();const h=/coin|view|watch|cvd/.test(k[1])&&location.hash.length>1?location.hash.replace(/!wd$/,''):'';location.href=k[1]+h}});
-/* ---- 시장 분위기 한 줄: BTC 추세, 상위 30 펀딩 평균, BTC 미결제약정, 김프 (2분 캐시) ---- */
+/* ---- 시장 분위기 한 줄: BTC 추세, 상위 30 펀딩비(하루치 가운데 값), BTC 미결제약정, 김프 (2분 캐시) ---- */
 function ema(a,n){const k=2/(n+1);let e=a[0];const o=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
 async function moodData(){try{const c=JSON.parse(sessionStorage.getItem('od-mood')||'null');if(c&&Date.now()-c.t<120e3)return c}catch(e){}
   const [tk,kl,oi,up,fx]=await Promise.allSettled([j('https://api.bybit.com/v5/market/tickers?category=linear'),j('https://api.bybit.com/v5/market/kline?category=linear&symbol=BTCUSDT&interval=240&limit=60'),
@@ -752,7 +774,7 @@ async function moodData(){try{const c=JSON.parse(sessionStorage.getItem('od-mood
     (async()=>{try{const c=JSON.parse(localStorage.getItem('od-fx')||'null');if(c&&Date.now()-c.t<3600e3)return c.v}catch(e){}const r=await j('https://open.er-api.com/v6/latest/USD');const v=r.rates.KRW;localStorage.setItem('od-fx',JSON.stringify({t:Date.now(),v}));return v})()]);
   const m={t:Date.now()};
   if(tk.status==='fulfilled'){const L=tk.value.result.list.filter(x=>x.symbol.endsWith('USDT'));const b=L.find(x=>x.symbol==='BTCUSDT');if(b){m.p=+b.lastPrice;m.c=+b.price24hPcnt*100}
-    const top=L.sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,30);m.fr=top.reduce((a,x)=>a+ +x.fundingRate*100,0)/top.length;m.neg=top.filter(x=>+x.fundingRate<0).length}
+    const top=L.sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,30);m.fd=FUND.mid(top.map(x=>FUND.day(+x.fundingRate,+x.fundingIntervalHour)));m.neg=top.filter(x=>+x.fundingRate<0).length}
   if(kl.status==='fulfilled'){const c=kl.value.result.list.map(a=>+a[4]).reverse(),e=ema(c,20),n=c.length-1;const r=e[n]>e[n-6];m.tr=c[n]>e[n]&&r?'up':c[n]<e[n]&&!r?'dn':'side'}
   if(oi.status==='fulfilled'){const l=oi.value.result.list;if(l.length>1)m.oi=(+l[0].openInterest/+l.at(-1).openInterest-1)*100}
   if(up.status==='fulfilled'&&fx.status==='fulfilled'&&m.p){m.kp=(up.value[0].trade_price/(m.p*fx.value)-1)*100}
@@ -761,7 +783,7 @@ async function mood(){const el=document.getElementById('od-mood');if(!el)return;
   const sg=v=>v==null||!isFinite(v)?'–':(v>0?'+':'')+v.toFixed(2)+'%';const cl=v=>v>0?'u':v<0?'d':'';
   const TR={up:['상승 추세','u'],dn:['하락 추세','d'],side:['방향 없음','']}[m.tr]||['–',''];
   el.innerHTML=`<span title="BTC 4시간 봉이 20EMA 위인지 아래인지와 그 기울기. 홈의 상승기·하락기는 30일 수익률 기준이라 다를 수 있어요"><i>BTC 4시간 봉</i><b class="${TR[1]}">${TR[0]}</b></span><span><i>BTC</i>${m.p?m.p.toLocaleString('en-US',{maximumFractionDigits:0}):'–'} <b class="${cl(m.c)}">${sg(m.c)}</b></span>`+
-    `<span title="거래대금 상위 30개 무기한 선물 펀딩비 평균"><i>펀딩 평균</i><b class="${m.fr>0.01?'d':m.fr<0?'u':''}">${m.fr!=null?(m.fr>0?'+':'')+m.fr.toFixed(4)+'%':'–'}</b>${m.neg!=null?` · 음수 ${m.neg}/30`:''}</span>`+
+    `<span title="거래대금 상위 30개 무기한 선물의 펀딩비 가운데 값. 정산 주기가 1·4·8시간으로 달라서 하루치로 맞췄어요. 평소에는 하루 +0.03%예요"><i>펀딩 (하루)</i><b class="${m.fd>.0003001?'d':m.fd<0?'u':''}">${m.fd!=null?FUND.p(m.fd,3):'–'}</b>${m.neg!=null?` · 음수 ${m.neg}/30`:''}</span>`+
     `<span><i>BTC 미결제약정 24h</i><b>${sg(m.oi)}</b></span><span><i>김프</i><b>${sg(m.kp)}</b></span>`;
   window.OD_MOOD=m;window.dispatchEvent(new Event('od-mood'))}catch(e){el.textContent=''}}
 setInterval(()=>{if(!document.hidden){sessionStorage.removeItem('od-mood');mood()}},120e3);
@@ -1328,5 +1350,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;const el=e.target.closest&&e.target.closest('[title]');if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={FUND,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

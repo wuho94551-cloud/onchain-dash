@@ -135,7 +135,7 @@ const SIG={
   vol:{n:'거래량 폭증',b:1,d:'최근 1시간 거래량이 직전 23시간 평균의 3배 이상'},
   brk:{n:'돌파 임박',b:1,d:'24시간 고점까지 1% 이내이고 거래량이 평소 이상'},
   sqz:{n:'압축',b:0,d:'최근 12시간 고저폭이 2.5% 이하로 좁아짐 (큰 움직임 전조)'},
-  fund:{n:'펀딩 극단',b:0,d:'펀딩비 절댓값 0.05% 이상 (한쪽 쏠림)'},
+  fund:{n:'펀딩 극단',b:0,d:'펀딩비가 하루 0.15% 이상 (8시간마다 0.05%와 같은 값, 한쪽 쏠림)'},
   oi:{n:'OI 쌓임',b:0,d:'미결제약정이 24시간 동안 10% 이상 늘었는데 가격은 3% 이내로 정체'},
   ssq:{n:'숏스퀴즈 후보',b:1,d:'펀딩비 마이너스(숏 쏠림)인데 가격과 미결제약정이 함께 상승'},
   cvd:{n:'매수 체결 우위',b:1,d:'24시간 CVD가 플러스이고 최근 4시간도 순매수'},
@@ -152,7 +152,7 @@ seg('#topn',TOPS,()=>TOPN,v=>{TOPN=v;store.set('sc-top',v);scan()});
 seg('#minsc',MINS,()=>MINSC,v=>{MINSC=v;store.set('sc-min',v);render()});
 $('#leg').innerHTML=Object.values(SIG).map(s=>`<dt>${s.n}</dt><dd>${s.d}</dd>`).join('')+'<dt>종류별 판독</dt><dd>모멘텀 상위 20%와 RS는 같은 종류끼리 비교해요. 코인은 BTC 대비, 주식·ETF·원자재·외환은 그 종류의 중앙값 대비</dd><dt>점수</dt><dd>신호와 상대강도, 거래량 배수, CVD를 합쳐 0~100으로 환산한 값</dd>';
 
-const COLS=[['sym','심볼','l'],['p','가격','hide-sm'],['c24','24H'],['c1','1H'],['rs','RS','hide-sm'],['vx','거래량배수'],['fr','펀딩'],['doi','ΔOI 24H','hide-sm'],['cvd','선물 CVD 24H'],['score','점수'],['tags','신호','l']];
+const COLS=[['sym','심볼','l'],['p','가격','hide-sm'],['c24','24H'],['c1','1H'],['rs','RS','hide-sm'],['vx','거래량배수'],['fd','펀딩 (하루)'],['doi','ΔOI 24H','hide-sm'],['cvd','선물 CVD 24H'],['score','점수'],['tags','신호','l']];
 function head(){$('#hd').innerHTML=COLS.map(([k,l,c])=>`<th class="${c||''}" data-k="${k}" aria-sort="${sortK===k?(sortD<0?'descending':'ascending'):'none'}" tabindex="0">${l}</th>`).join('')}
 $('#hd').addEventListener('click',e=>{const th=e.target.closest('th');if(!th||th.dataset.k==='tags')return;const k=th.dataset.k;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k==='sym'?1:-1}head();render()});
 head();
@@ -168,7 +168,7 @@ function render(){
   $('#chips').innerHTML=`<button class="chip" data-s="" aria-pressed="${!fSig}">전체<b>${KD.length}</b></button>`+Object.entries(SIG).map(([k,s])=>`<button class="chip" data-s="${k}" aria-pressed="${fSig===k}">${s.n}<b>${cnt[k]||0}</b></button>`).join('');
   const f=KD.filter(d=>d.score>=MINSC&&(!fSig||d.tags.includes(fSig)));
   f.sort((a,b)=>sortK==='sym'?sortD*a.sym.localeCompare(b.sym):sortD*((a[sortK]??-1e18)-(b[sortK]??-1e18)));
-  $('#rows').innerHTML=f.length?f.map((d,i)=>`<tr data-s="${esc(d.base)}" data-k="${esc(d.kind)}"><td class="l sym"><a href="./coin.html#${encodeURIComponent(d.base)}">${esc(d.base)}</a><span class="kb">${esc(d.kind)}</span> <a class="wdl" href="./coin.html#${encodeURIComponent(d.base)}!wd" title="거래소 대량 출금 점검">출금</a></td><td class="hide-sm">${px(d.p)}</td><td>${pc(d.c24)}</td><td>${pc(d.c1)}</td><td class="hide-sm">${pc(d.rs)}</td><td>${d.vx!=null?d.vx.toFixed(1)+'x':'–'}</td><td>${pc(d.fr,3)}</td><td class="hide-sm">${pc(d.doi,1)}</td><td>${d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–'}</td><td><span class="score"><i style="width:${(d.score*.5).toFixed(0)}px"></i>${d.score}</span></td><td class="tags">${d.tags.map(t=>`<span class="tag ${SIG[t].b>0?'b':SIG[t].b<0?'s':''}">${SIG[t].n}</span>`).join('')}</td></tr>`).join(''):`<tr><td colspan="11" class="l tags">${DATA.length?'조건에 맞는 종목이 없어요.':'스캔 대기 중…'}</td></tr>`;
+  $('#rows').innerHTML=f.length?f.map((d,i)=>`<tr data-s="${esc(d.base)}" data-k="${esc(d.kind)}"><td class="l sym"><a href="./coin.html#${encodeURIComponent(d.base)}">${esc(d.base)}</a><span class="kb">${esc(d.kind)}</span> <a class="wdl" href="./coin.html#${encodeURIComponent(d.base)}!wd" title="거래소 대량 출금 점검">출금</a></td><td class="hide-sm">${px(d.p)}</td><td>${pc(d.c24)}</td><td>${pc(d.c1)}</td><td class="hide-sm">${pc(d.rs)}</td><td>${d.vx!=null?d.vx.toFixed(1)+'x':'–'}</td><td>${OD.FUND.cell(d.fr/100,d.fh)}</td><td class="hide-sm">${pc(d.doi,1)}</td><td>${d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–'}</td><td><span class="score"><i style="width:${(d.score*.5).toFixed(0)}px"></i>${d.score}</span></td><td class="tags">${d.tags.map(t=>`<span class="tag ${SIG[t].b>0?'b':SIG[t].b<0?'s':''}">${SIG[t].n}</span>`).join('')}</td></tr>`).join(''):`<tr><td colspan="11" class="l tags">${DATA.length?'조건에 맞는 종목이 없어요.':'스캔 대기 중…'}</td></tr>`;
 }
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fSig=b.dataset.s;render()});
 
@@ -182,16 +182,16 @@ async function scan(){
     const btc24=Number(btc.price24hPcnt)*100;
     const ups=all.filter(x=>Number(x.price24hPcnt)>0).length;
     const top=all.sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,TOPN);
-    const avgF=top.reduce((s,x)=>s+Number(x.fundingRate||0),0)/top.length*100;
+    const midF=OD.FUND.mid(top.map(x=>OD.FUND.day(+x.fundingRate,+x.fundingIntervalHour)));
     const breadth=ups/all.length*100;
     const regime=btc24>2&&breadth>60?['상승장','up']:btc24<-2&&breadth<40?['하락장','dn']:['횡보','']
     $('#mk').innerHTML=[
       ['BTC',px(Number(btc.lastPrice)),pc(btc24)],['ETH',px(Number(eth.lastPrice)),pc(Number(eth.price24hPcnt)*100)],
-      ['평균 펀딩 (상위)',pc(avgF,4),avgF>0.01?'롱 쏠림':avgF<0?'숏 쏠림':'중립'],
+      ['펀딩 하루 (상위 가운데 값)',midF==null?'–':pc(midF*100,3),midF>.0003001?'롱 쏠림':midF<0?'숏 쏠림':'중립'],
       ['상승 / 하락 종목',`${ups} / ${all.length-ups}`,`상승 비율 ${breadth.toFixed(0)}%`],
       ['오늘 시장 (24시간)',`<span class="${regime[1]}">${regime[0]}</span>`,'BTC 24시간 ±2%와 상승 종목 비율 기준']
     ].map(([l,v,r])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="r">${r}</div></div>`).join('');
-    const rows=top.map(x=>{const base=x.symbol.replace(/USDT$/,'');return{sym:x.symbol,base:base.replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:Number(x.lastPrice),c24:Number(x.price24hPcnt)*100,fr:Number(x.fundingRate)*100,oiv:Number(x.openInterestValue),hi:Number(x.highPrice24h),lo:Number(x.lowPrice24h)}});
+    const rows=top.map(x=>{const base=x.symbol.replace(/USDT$/,''),fd=OD.FUND.day(+x.fundingRate,+x.fundingIntervalHour);return{sym:x.symbol,base:base.replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:Number(x.lastPrice),c24:Number(x.price24hPcnt)*100,fr:Number(x.fundingRate)*100,fh:+x.fundingIntervalHour,fd:fd==null?null:fd*100,oiv:Number(x.openInterestValue),hi:Number(x.highPrice24h),lo:Number(x.lowPrice24h)}});
     await OD.loadTypes();for(const r of rows)r.kind=OD.kindOf(r.sym);
     $('#stat').textContent=OLDN+`${rows.length}개 종목 세부 분석 중…`;
     await pool(rows,6,async r=>{
@@ -219,7 +219,7 @@ async function scan(){
       if(r.vx>=3)T.push('vol');
       if(r.hi&&r.p>=r.hi*.99&&(r.vx||0)>=1)T.push('brk');
       if(r.rng!=null&&r.rng<=2.5)T.push('sqz');
-      if(Math.abs(r.fr)>=.05)T.push('fund');
+      if(Math.abs(r.fd)>=.15)T.push('fund');
       if(r.doi>=10&&Math.abs(r.c24)<3)T.push('oi');
       if(r.fr<0&&r.c24>0&&r.doi>0)T.push('ssq');
       if(r.cvd>0&&r.cvd4>0)T.push('cvd');

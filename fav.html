@@ -83,7 +83,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </header>
 <section class="band" style="padding-top:0">
   <div class="tbl"><table class="wl"><thead><tr>
-    <th class="l">코인</th><th>가격</th><th>24시간</th><th title="Bybit 무기한 선물 현재 펀딩비 (8시간 기준이 아닌 코인도 있어요)">펀딩비</th><th title="Bybit 미결제약정(달러)과 24시간 변화">미결제약정 · 24h</th><th title="업비트 원화 가격 ÷ (해외 가격 × 환율) − 1">김프</th><th title="Binance 현물 캔들의 시장가 매수 − 매도. 현물에 없는 코인은 선물. 칸마다 어느 쪽인지 적어요. 24시간 / 최근 4시간">CVD 24h / 4h</th><th class="l" title="빗썸·게이트 입금/출금 가능 여부">입출금</th><th class="l"></th>
+    <th class="l">코인</th><th>가격</th><th>24시간</th><th title="Bybit 무기한 선물의 지금 펀딩비가 하루 이어지면 얼마인지. 정산이 코인마다 1·4·8시간으로 달라서 하루로 맞췄어요">펀딩비 (하루)</th><th title="Bybit 미결제약정(달러)과 24시간 변화">미결제약정 · 24h</th><th title="업비트 원화 가격 ÷ (해외 가격 × 환율) − 1">김프</th><th title="Binance 현물 캔들의 시장가 매수 − 매도. 현물에 없는 코인은 선물. 칸마다 어느 쪽인지 적어요. 24시간 / 최근 4시간">CVD 24h / 4h</th><th class="l" title="빗썸·게이트 입금/출금 가능 여부">입출금</th><th class="l"></th>
   </tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">불러오는 중…</td></tr></tbody></table></div>
 </section>
 <script src="./common.js?v=67"></script>
@@ -110,7 +110,7 @@ async function load(){
     $('#pg').style.width='40%';
     const bySym=new Map(tk.result.list.map(x=>[x.symbol,x]));
     const R=F.map(b=>{let t=null,mult=1;for(const [p,m] of [['',1],['1000',1e3],['10000',1e4],['1000000',1e6]]){const x=bySym.get(p+b+'USDT');if(x){t=x;mult=m;break}}
-      return{b,t,mult,p:t?+t.lastPrice/mult:null,c:t?+t.price24hPcnt*100:null,fr:t?+t.fundingRate*100:null,oiv:t?+t.openInterestValue:null}});
+      return{b,t,mult,p:t?+t.lastPrice/mult:null,c:t?+t.price24hPcnt*100:null,fr:t?+t.fundingRate:null,fh:t?+t.fundingIntervalHour:null,oiv:t?+t.openInterestValue:null}});
     const [up,...rest]=await Promise.all([
       OD.upbitAny(55e3).then(o=>Object.fromEntries(Object.entries(o.m).map(([k,v])=>[k,v[0]]))).catch(()=>({})), // 사이트 공용 업비트 창구 (업비트는 브라우저 요청을 10초에 1번만 받아요)
       ...R.map(async r=>{
@@ -126,7 +126,7 @@ async function load(){
     const ws=(lab,x)=>{const c=v=>v==null?'na':v?'ok':'no';return`<span>${lab}</span><i class="${c(x?.d)}">입</i><i class="${c(x?.w)}">출</i>`};
     const bar=(v,vol)=>{if(v==null||!vol)return'';const f=Math.max(-1,Math.min(1,v/vol*8));return`<span class="cvdc" title="24시간 거래대금 대비 ${(v/vol*100).toFixed(1)}%"><i style="${f>=0?'left:50%':'right:50%'};width:${Math.abs(f)*50}%;background:var(${f>=0?'--up':'--dn'})"></i></span>`};
     $('#rows').innerHTML=R.map(r=>`<tr><td class="l"><b style="display:inline-flex;align-items:center;gap:8px">${OD.coinIcon(r.b,22)}<a href="./coin.html#${encodeURIComponent(r.b)}">${esc(r.b)}</a></b>${OD.unlockTag(r.b,r.p)}</td>
-      <td data-l="가격">${px(r.p)}</td><td data-l="24시간">${pc(r.c)}</td><td data-l="펀딩비">${r.fr==null?'<span class="mu">–</span>':pc(r.fr,4)}</td>
+      <td data-l="가격">${px(r.p)}</td><td data-l="24시간">${pc(r.c)}</td><td data-l="펀딩비 (하루)">${r.fr==null?'<span class="mu">–</span>':OD.FUND.cell(r.fr,r.fh)}</td>
       <td data-l="미결제약정 · 24h">${usd(r.oiv)} ${pc(r.doi,1)}</td><td data-l="김프">${pc(r.kimp)}</td>
       <td data-l="CVD 24h / 4h" title="${esc(r.cvdm?'Binance '+r.cvdm:'')}">${r.cvd==null?`<span class="mu">${r.no==='blk'?'막힘, 풀리면 다시':r.no==='net'?'못 받음':'Binance 없음'}</span>`:`<small class="mk">${esc(r.cvdm)}</small> <span class="${r.cvd>=0?'up':'dn'}">${usd(r.cvd)}</span> / <span class="${r.cvd4>=0?'up':'dn'}">${usd(r.cvd4)}</span>${bar(r.cvd,r.vol)}`}</td>
       <td class="l ws" data-l="입출금">${ws('빗',r.wb)}${ws('게',r.wg)}</td>

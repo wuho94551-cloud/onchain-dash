@@ -78,7 +78,7 @@ function tile(b){const d=D.get(b)||{};const t=d.t;
   const hot=sig.length>0;
   return`<div class="tile${hot?' hot':''}" data-b="${esc(b)}"><div class="th">${OD.coinIcon(b,20)}<b>${esc(b)}</b>${t?`<span class="ch">${pc(t.c24)}</span>`:''}<span class="px">${t?px(t.p):'–'}</span></div>
     ${spark(d.cs)}
-    <div class="m"><span>선물 CVD 24시간<b>${d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–'}</b></span><span>미결제약정 24h<b>${pc(d.doi,1)}</b></span><span>펀딩<b>${t?pc(t.fr,4):'–'}</b></span>
+    <div class="m"><span>선물 CVD 24시간<b>${d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–'}</b></span><span>미결제약정 24h<b>${pc(d.doi,1)}</b></span><span>펀딩 (하루)<b>${t?OD.FUND.cell(t.fr,t.fh):'–'}</b></span>
       <span>최근 60분 청산<b>${d.liq!=null?usd(d.liq):'–'}</b></span><span>롱 / 숏 청산<b>${d.liq!=null?`<span class="dn">${usd(d.lL)}</span> / <span class="up">${usd(d.lS)}</span>`:'–'}</b></span><span>거래대금<b>${t?usd(t.vol):'–'}</b></span></div>
     <div class="sig">${hot?sig.map(e=>`<em>${esc(e.kind)}</em> ${esc(e.why||'')} · ${new Date(e.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`).join('<br>'):'24시간 안 신호 없음'}${d.err?` · <span class="dn">${esc(d.err)}</span>`:''}</div></div>`}
 const draw=()=>{$('#grid').innerHTML=list().map(tile).join('')};
@@ -87,7 +87,7 @@ function find(b){for(const s of [b+'USDT','1000'+b+'USDT','10000'+b+'USDT','1000
 async function load(){if(busy)return;busy=true;$('#stat').textContent='새로 받는 중…';
   try{TK=await tickers();const L=list();let i=0;
     await Promise.all([0,1,2].map(async()=>{while(i<L.length){const b=L[i++],x=find(b);if(!x){D.set(b,{err:'선물 없음'});continue}
-      const sc=OD.symScale(x.symbol),t={p:+x.lastPrice/sc,c24:+x.price24hPcnt*100,fr:+x.fundingRate*100,vol:+x.turnover24h};const d={t};
+      const sc=OD.symScale(x.symbol),t={p:+x.lastPrice/sc,c24:+x.price24hPcnt*100,fr:+x.fundingRate,fh:+x.fundingIntervalHour,vol:+x.turnover24h};const d={t};
       try{const fs=await OD.flowStats({sym:x.symbol,base:b,scale:sc,hours:48,wait:1});const st=fs.st,cut=Date.now()/1000-24*3600;
         d.cvd=st.filter(r=>r.time>=cut).reduce((s,r)=>s+(r.buy_usd||0)-(r.sell_usd||0),0);d.cs=fs.cs.slice(-48);
         const o=fs.oi||[];if(o.length>24){const a=o.at(-1)[1],p=o.at(-25)[1];if(p>0)d.doi=(a/p-1)*100}}catch(e){d.err=e&&e.binBlock?'바이낸스가 막혀서 CVD를 못 받음':'CVD를 못 받음'}

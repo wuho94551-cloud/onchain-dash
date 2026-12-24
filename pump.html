@@ -110,7 +110,7 @@ let DATA=[],busy=false;
 async function run(){if(busy)return;busy=true;$('#go').disabled=true;$('#bar').style.width='2%';$('#stat').textContent='종목 불러오는 중…';
   try{const t=await j('https://api.bybit.com/v5/market/tickers?category=linear');
     await OD.loadTypes();
-    const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&OD.kindOf(x.symbol)==='코인'&&!OD.isStable(x)).sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,TOPN).map(x=>{const m=[0,OD.symScale(x.symbol)];return{sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),scale:m?+m[1]:1,p:+x.lastPrice,c24:+x.price24hPcnt*100,fr:+x.fundingRate*100}});
+    const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&OD.kindOf(x.symbol)==='코인'&&!OD.isStable(x)).sort((a,b)=>b.turnover24h-a.turnover24h).slice(0,TOPN).map(x=>{const m=[0,OD.symScale(x.symbol)];return{sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),scale:m?+m[1]:1,p:+x.lastPrice,c24:+x.price24hPcnt*100,fr:+x.fundingRate*100,fh:+x.fundingIntervalHour}});
     const P=B?.P||OD.sigP();
     for(let w=0;w<40&&!window.OD_MOOD?.tr;w++)await sleep(250);const RBb=B?.rb||OD.ALLN.length,RG=window.OD_MOOD?.tr==='up'?1<<RBb:window.OD_MOOD?.tr==='dn'?1<<(RBb+1):0;
     await pool(top,4,async c=>{
@@ -148,7 +148,7 @@ function preview(base){const c=DATA.find(x=>x.base===base);if(!c)return;const r=
   $('#pv-i').innerHTML=OD.coinIcon(c.base,28);$('#pv-t').textContent=c.base;$('#pv-p').innerHTML=`${fp(c.p)} ${pc(c.c24)}`;
   const rel=(v,sh)=>v&&isFinite(v)?`${fp(v)} <small class="${(c.p>=v)!==!!sh?'up':'dn'}">${c.p>=v?'+':''}${((c.p/v-1)*100).toFixed(1)}%</small>`:'–';
   const usd=v=>v==null?'–':(v<0?'−':'+')+'$'+(Math.abs(v)>=1e6?(Math.abs(v)/1e6).toFixed(1)+'M':(Math.abs(v)/1e3).toFixed(0)+'K');
-  const K=[['거래대금 배수',r.vs!=null?r.vs.toFixed(1)+'x':'–','24시간 ÷ 7일 하루 평균'],['미결제약정 24시간',pc(r.doi),'늘면 새 포지션 유입'],['펀딩비',c.fr!=null?c.fr.toFixed(4)+'%':'–','양수면 롱이 지불'],
+  const K=[['거래대금 배수',r.vs!=null?r.vs.toFixed(1)+'x':'–','24시간 ÷ 7일 하루 평균'],['미결제약정 24시간',pc(r.doi),'늘면 새 포지션 유입'],['펀딩비 (하루)',c.fr!=null?OD.FUND.cell(c.fr/100,c.fh):'–',c.fr!=null?OD.FUND.per(c.fr/100,c.fh)+', 양수면 롱이 지불':'양수면 롱이 지불'],
     ['선물 CVD 24시간',usd(r.cvd),'시장가 매수 − 매도'],['선물 CVD 7일 / 체결량',r.cvdr7!=null?(r.cvdr7*100).toFixed(1)+'%':'–','+3% 이상이면 매수 우위'],['7일 가격',pc(r.c7),'⑪은 +2% 이하일 때'],
     ['48시간 위치',r.pos!=null?(r.pos*100).toFixed(0)+'%':'–','0% = 48시간 최저'],['7일 ±20% 확률',c.vb?c.vb.te.big.toFixed(0)+'%':'–',c.vb?esc(c.vb.name):'맞는 검증 조합 없음']];
   const on=OD.ALLN.map((n,i)=>c.m&1<<i?n:null).filter(Boolean);
