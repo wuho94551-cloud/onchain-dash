@@ -42,7 +42,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .lead{max-width:760px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -51,16 +51,18 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <p class="sub lead">사이트에서 바뀐 것을 날짜별로 짧게 적어 둬요. 새로 생긴 건 <span class="k n">추가</span>, 좋아진 건 <span class="k">개선</span>, 고친 오류는 <span class="k f">수정</span>이에요.</p>
 </header>
 <section class="band" style="padding-top:0"><div id="list"><div class="empty">불러오는 중…</div></div></section>
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NM={'index.html':'홈','ready.html':'급등 준비','cand.html':'오늘의 후보','study.html':'작업 신호 연구','notes.html':'분석 노트','wallet.html':'지갑','scan.html':'스캐너','fav.html':'관심 코인','./':'홈','coin.html':'코인 분석','liq.html':'실시간 청산','liqmap.html':'청산 압력','unlock.html':'언락','watch.html':'호가 감시','bt.html':'신호 검증','pump.html':'세력 의심','journal.html':'매매 일지','view.html':'한눈에','alert.html':'폰 알림','cvd.html':'CVD','kimp.html':'김프','monitor.html':'모니터'};
+const NM={'index.html':'홈','ready.html':'급등 준비','cand.html':'오늘의 후보','study.html':'작업 신호 연구','notes.html':'분석 노트','wallet.html':'지갑','scan.html':'스캐너','fav.html':'관심 코인','./':'홈','coin.html':'코인 분석','liq.html':'실시간 청산','liqmap.html':'청산 압력','unlock.html':'언락','watch.html':'호가 감시','bt.html':'신호 검증','pump.html':'세력 의심','journal.html':'매매 일지','view.html':'한눈에','alert.html':'폰 알림','cvd.html':'CVD','kimp.html':'김프','monitor.html':'모니터','listing.html':'상장 되돌림','os.html':'과매도 반등','plan.html':'진입 전 점검','gap.html':'체인 갭','gapfind.html':'갭 찾기'};
 const wd=['일','월','화','수','목','금','토'];
 fetch('./changes.json?t='+Date.now()).then(r=>r.json()).then(L=>{const by=new Map();for(const e of L){if(!by.has(e.d))by.set(e.d,[]);by.get(e.d).push(e)}
   const ord={'추가':0,'개선':1,'수정':2};
-  $('#list').innerHTML=[...by.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([d,es])=>{const t=new Date(d+'T00:00:00');
-    return`<div class="day"><h2>${t.getFullYear()}. ${t.getMonth()+1}. ${t.getDate()} (${wd[t.getDay()]})</h2><ul>${es.sort((a,b)=>ord[a.k]-ord[b.k]).map(e=>`<li><span class="k ${e.k==='추가'?'n':e.k==='수정'?'f':''}">${esc(e.k)}</span><span>${esc(e.x)}${e.p?`<a href="./${e.p==='./'?'':e.p}">${esc(NM[e.p]||e.p)} →</a>`:''}</span></li>`).join('')}</ul></div>`}).join('');
+  $('#list').innerHTML=[...by.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([d,es],i)=>{const t=new Date(d+'T00:00:00'),n=k=>es.filter(e=>e.k===k).length;
+    /* 폰에서는 최근 이틀 치만 펴 두고, 그 앞은 날짜별로 접어요 */
+    const [a,b,z]=OD.isNarrow()&&i>1?['<details class="day od-fold"><summary>',`<span class="fs">${Object.keys(ord).filter(n).map(k=>`${k} ${n(k)}`).join(' · ')}</span>`,'</details>']:['<div class="day">','','</div>'];
+    return`${a}<h2>${t.getFullYear()}. ${t.getMonth()+1}. ${t.getDate()} (${wd[t.getDay()]})${b}</h2>${b?'</summary>':''}<ul>${es.sort((a,b)=>ord[a.k]-ord[b.k]).map(e=>`<li><span class="k ${e.k==='추가'?'n':e.k==='수정'?'f':''}">${esc(e.k)}</span><span>${esc(e.x)}${e.p?`<a href="./${e.p==='./'?'':e.p}">${esc(NM[e.p]||e.p)} →</a>`:''}</span></li>`).join('')}</ul>${z}`}).join('');
 }).catch(e=>{$('#list').innerHTML='<div class="empty">불러오지 못했어요: '+esc(e.message)+'</div>'});
 }
 </script>

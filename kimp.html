@@ -71,10 +71,12 @@ td.ws{white-space:nowrap}
 tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 .wleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:8px 0 0;align-items:center}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;font-weight:600;display:none;z-index:9;max-width:92vw}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px}.arow label{width:100%}.hide-sm{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.arow label{width:100%}.hide-sm{display:none}}
+/* 폰: 위 요약 여섯 칸을 두 줄로 줄여서 표가 첫 화면에 걸리게 */
+@media(max-width:600px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi{padding:8px 9px}#kp .v{font-size:16px!important}.kpi .r{font-size:11px;white-space:normal;line-height:1.35}.kpi .l{font-size:12px}.kbar{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -110,7 +112,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
       <div class="seg" id="kmin"></div>
       <label class="sub" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="usdt" style="min-height:auto;width:18px;height:18px"> 테더 가격 기준으로 계산</label>
     </div>
-    <div class="tbl"><table><thead><tr id="hd"></tr></thead><tbody id="rows"><tr><td colspan="8" class="l nm">불러오는 중…</td></tr></tbody></table></div>
+    <div class="tbl pin"><table><thead><tr id="hd"></tr></thead><tbody id="rows"><tr><td colspan="8" class="l nm">불러오는 중…</td></tr></tbody></table></div>
     <div class="wleg"><span>입출금:</span><span class="wx">업<i class="ok">입</i><i class="no">출</i></span> 순서로 업비트·빗썸·게이트(해외) <span class="wx"><i class="ok">입</i></span>가능 <span class="wx"><i class="no">입</i></span>막힘 <span class="wx"><i class="na">?</i></span>정보 없음 · 5분마다 갱신 · 칸에 마우스를 올리거나 누르면 체인(네트워크)별 상태가 보여요 <span id="wst"></span></div>
     <p class="sub">김프 = 국내 원화 가격 ÷ (해외 USDT 가격 × 환율) − 1. 환율 기준이 기본이고(CoinGecko에서 10분마다 받아요), 체크하면 업비트 테더(USDT) 가격으로 환산해요. 같은 심볼이 다른 코인인 경우가 있어 ±40%가 넘는 값은 숨겨요.</p>
   </div>
@@ -147,7 +149,7 @@ tr.lock td:first-child{box-shadow:inset 3px 0 0 #d23b3b}
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

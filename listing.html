@@ -40,7 +40,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 details .tbl{margin-top:10px;max-height:460px}
 </style>
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 </head>
 <body>
@@ -65,12 +65,12 @@ details .tbl{margin-top:10px;max-height:460px}
   <div id="log"></div>
   <h2 class="s">과거 410건의 성적</h2>
   <p class="sub">2020년 4월부터 2026년 12월까지 상장된 코인 가운데, 그때 바이낸스 무기한 선물이 하루 넘게 있던 코인이에요. 지금은 업비트나 빗썸 원화 마켓에서 빠진 코인은 첫 거래 시각을 확인할 수 없어 넣지 않았어요. 같은 코인을 상장과 상관없는 날(7일 전, 7일 뒤, 14일 뒤)에 똑같이 숏하면 1,157번 평균 0R, 승률 51%로 남는 게 없었어요. 상장 직후라서 나온 결과라는 뜻이에요.</p>
-  <div class="tbl"><table><thead><tr><th class="l">상장한 곳</th><th>건수</th><th>승률</th><th>거래당 평균</th><th>평균 R</th><th>합계 R</th><th>ETH 롱과 같이</th><th>가장 크게 진 거래</th></tr></thead><tbody id="vn"></tbody></table></div>
+  <div class="tbl"><table class="pt"><thead><tr><th class="l nm">상장한 곳</th><th class="k">건수</th><th class="k">승률</th><th class="k">거래당 평균</th><th>평균 R</th><th>합계 R</th><th>ETH 롱과 같이</th><th>가장 크게 진 거래</th></tr></thead><tbody id="vn"></tbody></table></div>
   <h2 class="s">시장이 오른 날과 내린 날</h2>
   <p class="sub">숏만 잡으면 시장이 오르는 날에는 거의 남지 않아요. 같은 금액만큼 ETH를 롱으로 같이 잡으면 평균은 그대로인데 오른 날과 내린 날의 차이가 거의 사라져요 (ETH 쪽 수수료와 펀딩비 0.13%를 뺀 값).</p>
-  <div class="tbl"><table><thead><tr><th class="l">방법</th><th>전체</th><th>ETH가 오른 때</th><th>ETH가 내린 때</th></tr></thead><tbody id="mk"></tbody></table></div>
+  <div class="tbl"><table class="pt"><thead><tr><th class="l nm">방법</th><th>전체</th><th>ETH가 오른 때</th><th>ETH가 내린 때</th></tr></thead><tbody id="mk"></tbody></table></div>
   <h2 class="s">해마다</h2>
-  <div class="tbl"><table><thead><tr><th class="l">해</th><th>건수</th><th>승률</th><th>거래당 평균</th><th>평균 R</th><th>합계 R</th><th>ETH 롱과 같이</th><th>가장 크게 진 거래</th></tr></thead><tbody id="yr"></tbody></table></div>
+  <div class="tbl"><table class="pt"><thead><tr><th class="l nm">해</th><th class="k">건수</th><th class="k">승률</th><th class="k">거래당 평균</th><th>평균 R</th><th>합계 R</th><th>ETH 롱과 같이</th><th>가장 크게 진 거래</th></tr></thead><tbody id="yr"></tbody></table></div>
   <details><summary>검증 결과와 주의할 점</summary>
     <ul>
       <li>거래 시작 30분 뒤와 비교해 24시간 뒤 가격이 내려가 있던 경우가 410번 중 71%였고, 가운데 값은 −4.9%였어요. 손절, 수수료, 펀딩비를 모두 넣으면 승률 62%, 거래당 평균 +3.3%, 손절 폭 대비 +0.34R이에요. 이길 때는 평균 +1.0R, 질 때는 평균 −0.8R이에요.</li>
@@ -94,7 +94,7 @@ details .tbl{margin-top:10px;max-height:460px}
     <div class="tbl"><table><thead><tr><th class="l">첫 거래</th><th class="l">상장한 곳</th><th class="l">코인</th><th>숏 진입가</th><th>손절 폭</th><th>펀딩비</th><th>결과</th><th>R</th><th>ETH 롱과 같이</th></tr></thead><tbody id="all"></tbody></table></div></details>
 </section>
 <script src="./listing-data.js?v=2"></script>
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -108,10 +108,10 @@ const VN=OD.ULN,vn=v=>VN[v]||VN.up,HF=.13;
 /* 과거 기록(listing-data.js): R 손절 폭 대비, Rh 같은 금액만큼 ETH 롱을 같이 잡았을 때, h 그동안 ETH가 움직인 % */
 const EX=Object.entries(window.LISTING||{}).flatMap(([v,t])=>t.split(';').map(r=>{const[b,s,at,e,sp,pct,f,h,o]=r.split(',');return{v,b,s,t:+at*M,e:+e,sp:+sp,pct:+pct,f:+f,h:+h,o:o?'s':'h',R:pct/sp,Rh:(+pct+ +h-HF)/sp}})).sort((a,b)=>a.t-b.t);
 const win=(L,k)=>Math.round(L.filter(x=>x[k]>0).length/L.length*100),mR=(L,k='R')=>sg(avg(L.map(x=>x[k])),2)+'R';
-{const row=(n,L)=>{const w=[...L].sort((a,b)=>a.R-b.R)[0];return`<tr><td class="l">${n}</td><td>${L.length}건</td><td>${win(L,'R')}%</td><td>${pc(avg(L.map(x=>x.pct)))}</td><td>${mR(L)}</td><td>${sg(L.reduce((s,x)=>s+x.R,0))}R</td><td>${mR(L,'Rh')}</td><td>${esc(w.b)} ${sg(w.R,2)}R</td></tr>`},Y={};for(const x of EX){const y=new Date(x.t+9*H).getUTCFullYear();(Y[y]=Y[y]||[]).push(x)}
+{const row=(n,L)=>{const w=[...L].sort((a,b)=>a.R-b.R)[0];return`<tr><td class="l nm">${n}</td><td class="k">${L.length}건</td><td class="k">${win(L,'R')}%</td><td class="k">${pc(avg(L.map(x=>x.pct)))}</td><td data-l="평균">${mR(L)}</td><td data-l="합계">${sg(L.reduce((s,x)=>s+x.R,0))}R</td><td data-l="ETH 롱과 같이">${mR(L,'Rh')}</td><td data-l="가장 크게 진 거래">${esc(w.b)} ${sg(w.R,2)}R</td></tr>`},Y={};for(const x of EX){const y=new Date(x.t+9*H).getUTCFullYear();(Y[y]=Y[y]||[]).push(x)}
   if(EX.length){$('#vn').innerHTML=Object.keys(VN).map(v=>row(VN[v],EX.filter(x=>x.v===v))).join('')+row('<b>전체</b>',EX);$('#yr').innerHTML=Object.keys(Y).map(y=>row(y+'년',Y[y])).join('');
-    const U=EX.filter(x=>x.h>0),D=EX.filter(x=>x.h<=0),c=(L,k)=>`<td>${mR(L,k)} <span class="mu">승률 ${win(L,k)}% · ${L.length}건</span></td>`;
-    $('#mk').innerHTML=[['숏만','R'],['숏 + 같은 금액 ETH 롱','Rh']].map(([n,k])=>`<tr><td class="l">${n}</td>${c(EX,k)}${c(U,k)}${c(D,k)}</tr>`).join('')}
+    const U=EX.filter(x=>x.h>0),D=EX.filter(x=>x.h<=0),c=(L,k,t)=>`<td class="fw" data-l="${t}">${mR(L,k)} <span class="mu">승률 ${win(L,k)}% · ${L.length}건</span></td>`;
+    $('#mk').innerHTML=[['숏만','R'],['숏 + 같은 금액 ETH 롱','Rh']].map(([n,k])=>`<tr><td class="l nm">${n}</td>${c(EX,k,'전체')}${c(U,k,'ETH가 오른 때')}${c(D,k,'ETH가 내린 때')}</tr>`).join('')}
   const all=v=>{$('#fv').innerHTML=[['','전체'],...Object.entries(VN)].map(([k,n])=>`<button type="button" class="${k===v?'':'ghost'}" data-v="${k}" aria-pressed="${k===v}">${n}</button>`).join('');
     $('#all').innerHTML=EX.filter(x=>!v||x.v===v).reverse().map(x=>`<tr><td class="l">${new Date(x.t).toLocaleString('ko-KR',{year:'2-digit',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td class="l">${VN[x.v]}</td><td class="l">${esc(x.b)}${x.s?` <span class="mu">(${esc(x.s)})</span>`:''}</td><td>${px(x.e)}</td><td>${x.sp.toFixed(1)}%</td><td>${x.f?sg(x.f)+'%':'0%'}</td><td>${pc(x.pct)}${x.o==='s'?' <span class="mu">손절</span>':''}</td><td>${sg(x.R,2)}</td><td>${sg(x.Rh,2)}</td></tr>`).join('')};
   $('#dt').addEventListener('toggle',()=>{if($('#dt').open&&!$('#fv').firstChild)all('')});$('#fv').onclick=e=>{const b=e.target.closest('button');if(b)all(b.dataset.v)}}
@@ -140,7 +140,7 @@ function draw(){const now=Date.now(),L=OD.ulOpen();
   /* 같은 코인은 24시간에 한 번만 셈 (이 페이지와 워커가 서로 다른 곳의 상장으로 잡았을 때) */
   const D=G.filter(x=>fin(x.R)&&!G.some(y=>y.b===x.b&&fin(y.R)&&y.ta<x.ta&&x.ta-y.ta<24*H)),D2=D.filter(x=>fin(x.Rh));
   $('#log').innerHTML=(D.length?`<div class="kp"><div><small>결과가 나온 신호</small><b>${D.length}건</b><i>${D.length<30?'30건 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>평균 (손절 폭 대비)</small><b>${mR(D)}</b><i>승률 ${win(D,'R')}%</i></div><div><small>ETH 롱과 같이</small><b>${D2.length?mR(D2,'Rh'):'–'}</b><i>${D2.length?`승률 ${win(D2,'Rh')}% · ${D2.length}건`:'아직 없음'}</i></div>${EX.length?`<div><small>과거 ${EX.length}건</small><b>${mR(EX)}</b><i>승률 ${win(EX,'R')}%</i></div>`:''}</div>`:'')
-    +(G.length?`<div class="tbl"><table><thead><tr><th class="l">거래 시작</th><th class="l">상장한 곳</th><th class="l">코인</th><th class="l">신호</th><th>진입가</th><th>손절 폭</th><th>펀딩비</th><th>결과</th><th>ETH 롱과 같이</th></tr></thead><tbody>${G.slice(0,100).map(x=>`<tr><td class="l">${x.st?hm(x.st):'–'}</td><td class="l">${vn(x.v)}</td><td class="l">${esc(x.b)}</td>`+(x.k==='list-no'?`<td class="l mu" colspan="6">건너뜀: ${esc(x.why||'')}</td></tr>`:`<td class="l">숏 후보 ${x.ta?hm(x.ta):''}${x.late?' <span class="mu">나중에 계산</span>':''}</td><td>${px(x.p)}</td><td>${fin(x.sp)?'+'+x.sp.toFixed(1)+'%':'–'}</td><td>${fin(x.f)?sg(x.f)+'%':'–'}</td><td>${fin(x.R)?`${pc(x.pct)} <span class="mu">${x.o==='s'?'손절':x.o==='f'?'펀딩비':'24시간'} (${sg(x.R,2)}R)</span>`:`<span class="mu">${x.ta?hm(x.ta+24*H)+'까지':'대기'}</span>`}</td><td>${fin(x.Rh)?sg(x.Rh,2)+'R':'–'}</td></tr>`)).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">아직 기록된 상장이 없어요.</p>')}
+    +(G.length?`<div class="tbl"><table class="pt" style="--k:150px"><thead><tr><th class="l">거래 시작</th><th class="l">상장한 곳</th><th class="l nm">코인</th><th class="l">신호</th><th>진입가</th><th>손절 폭</th><th>펀딩비</th><th class="k">결과</th><th>ETH 롱과 같이</th></tr></thead><tbody>${G.slice(0,100).map(x=>`<tr><td class="l" data-l="">${x.st?hm(x.st):'–'}</td><td class="l" data-l="">${vn(x.v)}</td><td class="l nm">${esc(x.b)}</td>`+(x.k==='list-no'?`<td class="l mu" colspan="6">건너뜀: ${esc(x.why||'')}</td></tr>`:`<td class="l" data-l="">숏 후보 ${x.ta?hm(x.ta):''}${x.late?' <span class="mu">나중에 계산</span>':''}</td><td data-l="진입가">${px(x.p)}</td><td data-l="손절 폭">${fin(x.sp)?'+'+x.sp.toFixed(1)+'%':'–'}</td><td data-l="펀딩비">${fin(x.f)?sg(x.f)+'%':'–'}</td><td class="k">${fin(x.R)?`${pc(x.pct)} <span class="mu">${x.o==='s'?'손절':x.o==='f'?'펀딩비':'24시간'} (${sg(x.R,2)}R)</span>`:`<span class="mu">${x.ta?hm(x.ta+24*H)+'까지':'대기'}</span>`}</td><td data-l="ETH 롱과 같이">${fin(x.Rh)?sg(x.Rh,2)+'R':'–'}</td></tr>`)).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">아직 기록된 상장이 없어요.</p>')}
 $('#risk').onchange=()=>LS.set('od-ul',{risk:$('#risk').value});$('#sym').onkeydown=e=>{if(e.key==='Enter')$('#calc').click()};$('#scan').onclick=scan;
 draw();fromWorker();scan();setInterval(draw,M);
 const h=decodeURIComponent(location.hash.slice(1)).toUpperCase();if(/^[A-Z0-9]{1,15}$/.test(h)){$('#sym').value=h;$('#calc').click()}

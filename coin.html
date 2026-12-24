@@ -94,7 +94,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .keyrow label{width:9em;font-size:14px}
 .keyrow input{flex:1 1 220px}
 .addr{font-family:ui-monospace,Consolas,monospace;font-size:14px}
-@media(max-width:600px){table{font-size:14px}.fig{min-height:240px}.kpi .v{font-size:22px}.keyrow label{width:100%}}
+@media(max-width:600px){table{font-size:14px}.fig{min-height:240px}.kpi .v{font-size:22px;white-space:normal}.kpi .v .sub{display:inline-block}.keyrow label{width:100%}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 tr.mu td{color:var(--mute)}
 /* 유입(주황)·유출(강조색) 막대 */
@@ -102,7 +102,7 @@ tr.mu td{color:var(--mute)}
 #xf .kpis{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}#xf ul.ev li{grid-template-columns:6.6em minmax(0,1fr);font-size:14px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -202,7 +202,7 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script src="./cexw.js?v=1"></script>
 <script>
 {

@@ -45,7 +45,7 @@ details{border:1px solid var(--line);padding:12px 16px;margin-top:22px}
 summary{cursor:pointer;font-weight:600;min-height:28px}
 details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 </head>
 <body>
@@ -99,7 +99,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -242,16 +242,16 @@ function draw(h,W,G){const now=Date.now();$('#gate').innerHTML=gateBox(h,W,G);
     const size=risk?risk/((q.sp+FEE)/100):0,jr=new URLSearchParams({new:b,p:px(e.c),side:'L',stop:px(q.sl),setup:'투매 반등 A+',note:`익절 ${px(q.tg)} / ${hm(due(e))}까지 정리`});if(size)jr.set('size',Math.round(size));
     return`<div class="sg"><b>${esc(b)} 투매 반등 A+</b> · ${hm(e.ct+1)} 마감 (${late(e)}) · 종가 ${px(e.c)}<br>${bk} · <b>${hm(due(e))}</b>까지 정리<br><span class="mu">레버리지 ${q.lev}배 이하 (넘으면 손절 전에 청산될 수 있음)${size?` · 물량 약 ${usd(size)} (손실 한도 ${usd(risk)})`:''} · 7일 ${e.d7.toFixed(0)}% · 4시간 RSI ${e.r4.toFixed(1)} (${d4s(e.d4)}) · 동시 ${e.n4}개 · </span><a href="./journal.html#${esc(jr.toString())}">일지에 적기</a></div>`}).join('')}</div>`:'';
   const rows=[...W].sort((a,b)=>(qual(b)-qual(a))||(qual(a)?(fast(b)-fast(a))||a.d7-b.d7:a.r4-b.r4));
-  $('#list').innerHTML=rows.length?`<div class="tbl"><table><thead><tr><th class="l">코인</th><th>4시간 RSI (변화)</th><th>7일</th><th class="l">코인 조건</th><th>15분 RSI</th><th class="l">지금 상태</th><th>24시간</th><th></th></tr></thead><tbody>${rows.map(x=>{const b=bs(x.sym),s=x.s,ok=qual(x);
+  $('#list').innerHTML=rows.length?`<div class="tbl"><table class="pt" style="--k:52px"><thead><tr><th class="l nm">코인</th><th class="k" style="--k:100px">4시간 RSI (변화)</th><th class="k">7일</th><th class="l">코인 조건</th><th>15분 RSI</th><th class="l">지금 상태</th><th>24시간</th><th></th></tr></thead><tbody>${rows.map(x=>{const b=bs(x.sym),s=x.s,ok=qual(x);
     const fl=s&&s.E.filter(e=>isF(e.k)).at(-1),ot=s&&s.E.filter(e=>!isF(e.k)&&e.k!=='zone').at(-1),e=fl&&now-fl.ct<=6*MS?fl:ot&&now-ot.ct<=6*MS?ot:null;
     const st=!G?'–':!G.recent?'<span class="mu">시장 투매 아님</span>':!s?'–':e?(apx(e)?'<b>투매 반등 A+</b>':e.k==='fa'?`투매 반등 ${gr(e)}`:e.k==='fb'?`투매 반등 B <span class="mu">(${whyB(e)})</span>`:`<span class="mu">참고: ${KN[e.k]}</span>`):!ok?'<span class="mu">7일 낙폭 부족</span>':s.r<=30?'반등 캔들 대기':'<span class="mu">신호 없음</span>';
-    return`<tr class="${ok?'pick':''}"><td class="l">${esc(b)}${OD.unlockTag(b,x.px/OD.symScale(x.sym))}</td><td>${x.r4.toFixed(1)} <span class="mu">(${d4s(h4d(x))})</span></td><td>${fin(x.d7)?pc(x.d7,0):'–'}</td><td class="l">${!ok?'<span class="mu">7일 낙폭 부족</span>':fast(x)?'<b>A+ 가능</b>':'A까지만 <span class="mu">(RSI 급락 아님)</span>'}</td><td>${s?s.r.toFixed(1):'–'}</td><td class="l">${st}</td><td>${pc(x.ch,1)}</td><td><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
+    return`<tr class="${ok?'pick':''}"><td class="l nm">${esc(b)}${OD.unlockTag(b,x.px/OD.symScale(x.sym))}</td><td class="k" style="--k:100px">${x.r4.toFixed(1)} <span class="mu">(${d4s(h4d(x))})</span></td><td class="k">${fin(x.d7)?pc(x.d7,0):'–'}</td><td class="l" data-l="조건">${!ok?'<span class="mu">7일 낙폭 부족</span>':fast(x)?'<b>A+ 가능</b>':'A까지만 <span class="mu">(RSI 급락 아님)</span>'}</td><td data-l="15분 RSI"${s?'':' class="na"'}>${s?s.r.toFixed(1):'–'}</td><td class="l" data-l="지금">${st}</td><td data-l="24시간">${pc(x.ch,1)}</td><td data-l=""><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
     :`<p class="mu" style="font-size:14px">지금은 4시간 RSI 30 이하인 코인이 없어요. 시장이 크게 빠진 날에만 생겨요.</p>`;
   drawLog()}
 /* 요약은 v3.2부터의 규칙으로 기록한 A+만 (저점 값 lo가 있는 기록). 나머지는 모두 참고 */
 function drawLog(){const L=LS.get('od-os-log',[]),avg=a=>a.reduce((s,v)=>s+v,0)/a.length,sg=v=>(v>0?'+':'')+v.toFixed(2),is=x=>apx(x)&&x.lo!=null,A=L.filter(x=>is(x)&&x.R!=null),O=L.filter(x=>!is(x)&&x.br!=null),days=new Set(A.map(x=>Math.floor(x.ct/864e5))).size;
   const sum=A.length||O.length?`<div class="kp"><div><small>결과가 나온 A+</small><b>${A.length}건</b><i>${days}일 · ${A.length<30||days<10?'30건·10일 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>A+ 평균 (손절 폭 대비)</small><b>${A.length?sg(avg(A.map(x=>x.R)))+'R':'–'}</b><i>${A.length?'승률 '+Math.round(A.filter(x=>x.R>0).length/A.length*100)+'%':'아직 없음'}</i></div><div><small>과거 검증 A+ (2021~2025년)</small><b>+2.01R</b><i>승률 88% · 최근 1년 +1.25R, 승률 89%</i></div><div><small>A·B와 참고 신호</small><b>${O.length}건</b><i>${O.length?'평균 '+sg(avg(O.map(x=>x.br)))+'%':'아직 없음'}</i></div></div>`:'';
-  $('#log').innerHTML=sum+(L.length?`<div class="tbl"><table><thead><tr><th class="l">마감 시각</th><th class="l">코인</th><th class="l">신호</th><th>4시간 RSI</th><th>7일</th><th>진입가</th><th>12봉 뒤</th><th>결과</th></tr></thead><tbody>${L.slice(0,100).map(x=>`<tr><td class="l">${hm(x.ct+1)}</td><td class="l">${esc(x.base)}</td><td class="l">${x.k==='fa'?`${x.p?`<b>${KN.fa}+</b>`:KN.fa+' <span class="mu">(참고)</span>'}${x.n4!=null?` <span class="mu">· 동시 ${x.n4}</span>`:''}`:isF(x.k)?KN[x.k]:`<span class="mu">참고: ${KN[x.k]||esc(x.k)}</span>`}</td><td>${fin(x.r4)?x.r4.toFixed(1):'–'}</td><td>${fin(x.d7)?pc(x.d7,0):'–'}</td><td>${px(x.e??x.c)}</td><td>${x.f12==null?'<span class="mu">대기</span>':pc(x.f12)}</td><td>${x.br==null?`<span class="mu">${isF(x.k)?hm(due(x))+'까지':'대기'}</span>`:pc(x.br)+` <span class="mu">${x.o?({s:'손절',t:'익절',h:'시간'})[x.o]:''}${x.R!=null?` (${x.R>0?'+':''}${x.R.toFixed(2)}R)`:''}</span>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">아직 기록된 신호가 없어요.</p>')}
+  $('#log').innerHTML=sum+(L.length?`<div class="tbl"><table class="pt" style="--k:118px"><thead><tr><th class="l">마감 시각</th><th class="l nm">코인</th><th class="l">신호</th><th>4시간 RSI</th><th>7일</th><th>진입가</th><th>12봉 뒤</th><th class="k">결과</th></tr></thead><tbody>${L.slice(0,100).map(x=>`<tr><td class="l" data-l="">${hm(x.ct+1)}</td><td class="l nm">${esc(x.base)}</td><td class="l" data-l="">${x.k==='fa'?`${x.p?`<b>${KN.fa}+</b>`:KN.fa+' <span class="mu">(참고)</span>'}${x.n4!=null?` <span class="mu">· 동시 ${x.n4}</span>`:''}`:isF(x.k)?KN[x.k]:`<span class="mu">참고: ${KN[x.k]||esc(x.k)}</span>`}</td><td data-l="4시간 RSI">${fin(x.r4)?x.r4.toFixed(1):'–'}</td><td data-l="7일">${fin(x.d7)?pc(x.d7,0):'–'}</td><td data-l="진입가">${px(x.e??x.c)}</td><td data-l="12봉 뒤">${x.f12==null?'<span class="mu">대기</span>':pc(x.f12)}</td><td class="k">${x.br==null?`<span class="mu">${isF(x.k)?hm(due(x))+'까지':'대기'}</span>`:pc(x.br)+` <span class="mu">${x.o?({s:'손절',t:'익절',h:'시간'})[x.o]:''}${x.R!=null?` (${x.R>0?'+':''}${x.R.toFixed(2)}R)`:''}</span>`}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">아직 기록된 신호가 없어요.</p>')}
 for(const k of ['top','auto','risk'])$('#'+k).onchange=()=>{P[k]=$('#'+k).value;LS.set('od-os',P);if(k==='top')run(true);else if(k==='risk'&&H4C&&H4C.R)draw(H4C,H4C.R.filter(x=>x.r4<=NEAR),GATE)};
 $('#go').onclick=()=>run(true);
 if(H4C&&H4C.R)draw(H4C,H4C.R.filter(x=>x.r4<=NEAR),null);else drawLog();

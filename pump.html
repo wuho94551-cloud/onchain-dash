@@ -62,7 +62,7 @@ dialog#pv::backdrop{background:rgb(0 0 0/.45)}
 @media(max-width:700px){.hide-sm{display:none}.pvc{}.pvk{grid-template-columns:repeat(2,1fr)}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -78,12 +78,12 @@ dialog#pv::backdrop{background:rgb(0 0 0/.45)}
   <p class="sub" id="stat">불러오는 중…</p>
 </header>
 <section class="band" style="padding-top:0">
-  <div class="tbl"><table><thead><tr><th class="l">코인</th><th class="l">큰 움직임 조합</th><th title="뒤 기간: 7일 안 위든 아래든 20% 이상 움직인 비율">7일 ±20% 확률</th><th class="l" title="검증 통과한 돌파 전략: 신호 가격에서 ±E% 먼저 깨지는 쪽으로 진입">돌파 진입</th><th class="l">방향 규칙</th><th class="l">방향</th><th>현재가</th><th>익절가</th><th>손절가</th><th title="뒤 기간(안 보고 남겨둔 기간) 승률">승률</th><th title="한 번 매매당 평균 손익, 수수료 뺀 %">기대값</th><th title="7일 안 +10%와 −10% 중 먼저 닿은 비율">위 / 아래 먼저</th><th title="바이낸스 상위 트레이더가 최근 7일 새로 연 롱 물량의 평균가 추정. 작은 글씨는 현재가가 평단보다 몇 % 위(+)/아래(−)인지">큰손 롱 평단</th><th title="바이낸스 상위 트레이더가 최근 7일 새로 연 숏 물량의 평균가 추정">큰손 숏 평단</th><th class="l">흔적 (①~⑪)</th><th class="hide-sm">24시간</th><th class="hide-sm" title="24시간 거래대금 ÷ 지난 7일 하루 평균">거래대금 배수</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="tbl pin"><table><thead><tr><th class="l">코인</th><th class="l">큰 움직임 조합</th><th title="뒤 기간: 7일 안 위든 아래든 20% 이상 움직인 비율">7일 ±20% 확률</th><th class="l" title="검증 통과한 돌파 전략: 신호 가격에서 ±E% 먼저 깨지는 쪽으로 진입">돌파 진입</th><th class="l">방향 규칙</th><th class="l">방향</th><th>현재가</th><th>익절가</th><th>손절가</th><th title="뒤 기간(안 보고 남겨둔 기간) 승률">승률</th><th title="한 번 매매당 평균 손익, 수수료 뺀 %">기대값</th><th title="7일 안 +10%와 −10% 중 먼저 닿은 비율">위 / 아래 먼저</th><th title="바이낸스 상위 트레이더가 최근 7일 새로 연 롱 물량의 평균가 추정. 작은 글씨는 현재가가 평단보다 몇 % 위(+)/아래(−)인지">큰손 롱 평단</th><th title="바이낸스 상위 트레이더가 최근 7일 새로 연 숏 물량의 평균가 추정">큰손 숏 평단</th><th class="l">흔적 (①~⑪)</th><th class="hide-sm">24시간</th><th class="hide-sm" title="24시간 거래대금 ÷ 지난 7일 하루 평균">거래대금 배수</th></tr></thead><tbody id="rows"></tbody></table></div>
   <details style="margin-top:14px;border:1px solid var(--line);padding:12px 16px"><summary>조건 설명과 한계</summary><ul id="desc" style="font-size:14px"></ul>
     <p class="sub">'세력'을 직접 볼 수는 없어요. 여기 나오는 건 작업이 있을 때 자주 같이 보이는 흔적일 뿐이고, 같은 흔적이 급락 전에도 나와요. 승률·기대값은 신호 검증에서 계산한 과거 값이라 앞으로도 같다는 보장이 없어요. 익절·손절은 신호가 뜬 시점 가격 기준이에요. 7일 안에 둘 다 안 닿으면 7일 뒤 종가로 정리한 결과예요. 롱·숏 평단은 Gate 선물에서 최근 7일 미결제약정이 늘어난 시간마다 시장가 매수 비중만큼 롱, 나머지는 숏이 새로 열렸다고 보고 가격을 가중평균한 추정치예요. 실제 세력의 평단을 아는 방법은 없어요. 현재가가 롱 평단보다 아래면 롱이 손실 중(아래로 털릴 연료), 숏 평단보다 위면 숏이 손실 중(위로 털릴 연료)이라는 뜻으로 보세요.</p></details>
   <dialog id="pv" aria-labelledby="pv-t"><div class="pvh"><span id="pv-i"></span><h2 id="pv-t"></h2><span id="pv-p" style="font-family:var(--mono)"></span><button type="button" class="x" id="pv-x">닫기</button></div><div class="pvb" id="pv-b"></div></dialog>
 </section>
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s);

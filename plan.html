@@ -44,7 +44,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=37">
+<link rel="stylesheet" href="./theme.css?v=38">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -82,7 +82,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <p>적정 제한 시간은 검증한 값이 없어요. 일지에 보유 시간이 쌓이면 내 매매에서 찾아야 해요. 과거 통계라 앞으로도 같다는 보장은 없어요.</p>
   </details>
 </section>
-<script src="./common.js?v=68"></script>
+<script src="./common.js?v=69"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -137,7 +137,7 @@ function draw(){if(!D)return;const d=D,c=calc(d),sn=d.r24<0?'급락':'급등',ul
   if(ul)h+=`<div class="note"><b>큰 언락이 있어요.</b> ${esc(OD.unlockTxt(ul))}. <a href="./unlock.html">언락 달력</a></div>`;
   if(d.rng*2<c.fee*3)h+=`<div class="note">지금 이 코인은 5분봉 폭(${pct(d.rng)})이 수수료(${pct(c.fee)})에 비해 작아요. 짧게 먹고 나오는 매매는 수수료가 대부분을 가져가요.</div>`;
   h+=`<h2 class="s">손절 폭별 물량과 필요 승률</h2><p class="sub">${c.risk?`손절에 닿았을 때 ${c.fcost?'수수료와 펀딩비':'수수료'}까지 합쳐 ${usd(c.risk)}를 잃도록 맞춘 물량이에요.`:'잃어도 되는 금액을 넣으면 물량이 나와요.'} ${c.tp?`익절 목표 ${pct(c.tp)} (${px(c.tpPx)}) 기준 필요 승률이에요.`:'익절 목표를 넣으면 필요 승률이 나와요.'}</p>
-  <div class="tbl"><table><thead><tr><th class="l">손절 위치</th><th>손절 폭</th><th>손절가</th><th>물량 (USDT)</th><th>흔들림에 걸림 15분</th><th>흔들림에 걸림 1시간</th><th>필요 승률</th><th>손익비</th></tr></thead><tbody>${c.rows.map(r=>`<tr class="${r.k===3?'pick':''}"><td class="l">평균 폭의 ${r.k}배${r.k===3?' (기본)':''}</td><td>${pct(r.sl)}</td><td>${px(r.stop)}</td><td>${usd(r.size)}</td><td>${NOISE[r.k][0]}</td><td>${NOISE[r.k][1]}</td><td>${r.need==null?'–':`<span class="${r.need>=60?'dn':''}">${r.need.toFixed(0)}%</span>`}</td><td>${c.tp?(c.tp/r.sl).toFixed(2):'–'}</td></tr>`).join('')}</tbody></table></div>
+  <div class="tbl"><table class="pt"><thead><tr><th class="l nm">손절 위치</th><th class="k">손절 폭</th><th>손절가</th><th class="k">물량 (USDT)</th><th>흔들림에 걸림 15분</th><th>흔들림에 걸림 1시간</th><th class="k">필요 승률</th><th>손익비</th></tr></thead><tbody>${c.rows.map(r=>`<tr class="${r.k===3?'pick':''}"><td class="l nm">평균 폭의 ${r.k}배${r.k===3?' (기본)':''}</td><td class="k">${pct(r.sl)}</td><td data-l="손절가">${px(r.stop)}</td><td class="k">${usd(r.size)}</td><td data-l="흔들림에 걸림 15분">${NOISE[r.k][0]}</td><td data-l="1시간">${NOISE[r.k][1]}</td><td class="k">${r.need==null?'–':`<span class="${r.need>=60?'dn':''}">${r.need.toFixed(0)}%</span>`}</td><td data-l="손익비"${c.tp?'':' class="na"'}>${c.tp?(c.tp/r.sl).toFixed(2):'–'}</td></tr>`).join('')}</tbody></table></div>
   <p class="sub">'흔들림에 걸림'은 방향이 맞든 틀리든 가격 흔들림만으로 손절에 닿은 과거 비율이에요. 필요 승률이 60%를 넘으면 빨갛게 표시해요. 가격 손절은 사고 방지용이고, 실제로는 근거가 깨지거나 제한 시간이 지나면 먼저 나오는 걸 기본으로 해요.</p>`;
   const r3=c.rows[1],why=F.why.value.trim(),tl=num('tl');
   const q=new URLSearchParams({new:d.base,p:px(d.price),side:c.side,stop:px(r3.stop),setup:'단타'});if(r3.size)q.set('size',Math.round(r3.size));
