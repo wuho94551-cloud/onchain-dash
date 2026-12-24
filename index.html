@@ -156,10 +156,10 @@ function nowRow(){const el=$('#now');if(!el)return;listRow();const G=k=>{try{ret
     C.push(`<a href="./gapfind.html#cex" title="두 거래소 모두 하루 거래대금이 5만 달러를 넘고 가격이 10% 넘게 벌어진 같은 코인이에요. 입금이나 출금이 막혀서 벌어진 경우가 많아요${O.length?'. 2주 넘게 벌어진 것: '+nm(O):''}"><i>거래소 갭${z?' · '+GX.nthTxt(z.l):''}</i><b>${z?gx(z):xr?'새로 벌어진 것 없음':XBAD?'확인 못 함':'보는 중…'}</b><small>${z?`${GX.XN[z.c]} ${xp(z.pc)}, ${GX.XN[z.x]} ${xp(z.px)}${N.length>1?' · '+nm(N.slice(1)):''}`:O.length?`2주 넘은 것: ${nm(O)}`:xr?'10% 넘게 벌어진 코인이 없어요':XBAD?'거래소 시세를 받지 못했어요. 5분 뒤 다시 봐요':'같은 코인의 거래소별 가격을 비교해요'}${xr?` · ${ago(xr.t)}`:''}</small></a>`)}
   /* 판독으로 가격을 아는 코인은 가격도 맞춰 봐요: 심볼만 같은 다른 코인의 언락을 거르려고 (목록 가격과 1.6배 넘게 다르면 버림) */
   const PX=b=>{const r=RD.get(b);return r&&r.M?r.M.p/OD.symScale(r.sym):0},far=(b,x)=>{const p=PX(b);return p>0&&x>0&&(p/x>1.6||x/p>1.6)};
-  const U=OD.unlockGet(),FV=OD.favs()||[];if(U){const F=new Set(FV),fu=U.e.filter(e=>F.has(e[0])&&e[1]>now&&e[1]<now+7*864e5&&!far(e[0],e[4]));const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()}`};
+  const U=OD.unlockGet(),FV=OD.favs()||[];if(U){const F=new Set(FV),fu=U.e.filter(e=>F.has(e[0])&&e[1]>now&&e[1]<now+7*864e5&&!far(e[0],e[4]));const d=t=>{const x=new Date(t);return `${x.getMonth()+1}/${x.getDate()}`},sh=e=>{const z=OD.uEv(e,PX(e[0]));return z?` (유통량 ${OD.uShare(z)})`:''};
     /* 7일 안에 없으면, 관심 코인의 다음 큰 언락(30일 안 1% 이상 또는 90일 안 10% 이상)을 대신 */
     const big=fu.length?null:FV.map(b=>[b,OD.unlockBig(b,PX(b))]).filter(x=>x[1]).sort((a,b)=>a[1].t-b[1].t)[0],u=big&&big[1];
-    C.push(`<a href="./unlock.html"><i>관심 코인 언락 · ${u?'다음 큰 것':'7일 안'}</i><b>${fu.length?fu.slice(0,2).map(e=>`${esc(e[0])} ${d(e[1])}`).join(' · '):u?`${esc(big[0])} ${d(u.t)} · ${OD.uPct(u.p)}%`:'없음'}</b><small>${fu.length?fu.slice(0,3).map(e=>`${esc(e[0])} ${OD.uUsd(e[2])}${e[3]!=null?` (유통량 ${e[3]}%)`:''}`).join(' · '):u?`${OD.uIn(u)} 유통량의 ${OD.uPct(u.p)}%, 약 ${OD.uUsd(u.v)}`:ago(U.t)+' 받은 언락 목록 기준'}</small></a>`)}
+    C.push(`<a href="./unlock.html"><i>관심 코인 언락 · ${u?'다음 큰 것':'7일 안'}</i><b>${fu.length?fu.slice(0,2).map(e=>`${esc(e[0])} ${d(e[1])}`).join(' · '):u?`${esc(big[0])} ${d(u.t)} · ${OD.uShare(u)}`:'없음'}</b><small>${fu.length?fu.slice(0,3).map(e=>`${esc(e[0])} ${OD.uUsd(e[2])}${sh(e)}`).join(' · '):u?`${OD.uIn(u)} 유통량의 ${OD.uShare(u)}, 약 ${OD.uUsd(u.v)}`:ago(U.t)+' 받은 언락 목록 기준'}</small></a>`)}
   else C.push(`<a href="./unlock.html"><i>관심 코인 언락</i><b>아직 모름</b><small>언락 페이지를 한 번 열면 여기 떠요</small></a>`);
   el.innerHTML=C.join('')}
 /* 거래소 갭은 첫 화면을 그린 뒤 10분마다 조용히 봐요. 폰과 데이터 절약 모드는 30분마다 */

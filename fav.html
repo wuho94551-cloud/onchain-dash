@@ -104,7 +104,7 @@ async function load(){
   try{
     const [tk,fx,bt,gt]=await Promise.all([
       j('https://api.bybit.com/v5/market/tickers?category=linear'),
-      once('fx',3600e3,()=>j('https://open.er-api.com/v6/latest/USD').then(d=>d.rates.KRW)).catch(()=>null),
+      OD.fx().then(r=>r.v).catch(()=>null),
       once('bt',300e3,()=>j('https://api.bithumb.com/public/assetsstatus/ALL').then(d=>d.data||{})).catch(()=>({})),
       once('gt',300e3,()=>j('https://api.gateio.ws/api/v4/spot/currencies').then(d=>{const m={};for(const c of d){if(!c.delisted)m[c.currency.toUpperCase()]={d:!c.deposit_disabled,w:!c.withdraw_disabled}}return m})).catch(()=>({}))]);
     $('#pg').style.width='40%';
