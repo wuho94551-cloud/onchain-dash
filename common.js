@@ -617,7 +617,7 @@ function unlockSave(idx){const now=Date.now(),lim=now+90*864e5,E=[];
   E.sort((a,b)=>a[1]-b[1]);try{localStorage.setItem('od-unlock-sum',JSON.stringify({v:2,t:now,e:E.slice(0,600)}))}catch(e){}dispatchEvent(new Event('od-unlock'))}
 const unlockGet=()=>{try{const r=localStorage.getItem('od-unlock-sum')||'';if(r!==UNL_R){UNL_R=r;UNL_O=r?JSON.parse(r):null}return UNL_O&&Array.isArray(UNL_O.e)?UNL_O:null}catch(e){return null}};
 /* 유통량은 곳마다 다르게 세요: DefiLlama는 재단이 들고 있는 것까지 넣기도 하고, CoinGecko가 늦게 고치기도 해요 (2026-12-24에 30일 안 언락 35건 중 10건이 25% 넘게 달랐음).
-   그래서 둘 다 계산해서 많이 다르면 '0.7~1.8%'처럼 같이 보여 주고, 큰 언락인지는 큰 쪽으로 봐요. CoinGecko 유통량은 바이낸스 선물과 가격까지 맞춰 고른 코인(circIds)의 것만 */
+   그래서 둘 다 계산해서 많이 다르면 '0.72~1.9%'처럼 같이 보여 주고, 큰 언락인지는 큰 쪽으로 봐요. CoinGecko 유통량은 바이낸스 선물과 가격까지 맞춰 고른 코인(circIds)의 것만 */
 let CGR='',CGO=null;const cgCirc=b=>{try{const r=localStorage.getItem('od-circ')||'';if(r!==CGR){CGR=r;CGO=r?JSON.parse(r):null}return CGO&&CGO.i&&CGO.i[b]&&CGO.m[b]||0}catch(e){return 0}};
 /* a DefiLlama 유통량 대비 %, b CoinGecko 유통량 대비 % → {p 큰 쪽, lo 작은 쪽, a, b}. 둘 다 모르면 null */
 const uBoth=(a,b)=>{const L=[a,b].filter(v=>v>0);return L.length?{p:Math.max(...L),lo:Math.min(...L),a,b}:null},uFar=u=>u.p>u.lo*1.25,uShare=u=>(uFar(u)&&uPct(u.lo)!==uPct(u.p)?uPct(u.lo)+'~':'')+uPct(u.p)+'%';

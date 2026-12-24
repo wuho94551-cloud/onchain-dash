@@ -79,7 +79,7 @@ td.l small{display:block;color:var(--mute);font-size:12px;white-space:normal;max
   <div class="tbl"><table><thead><tr><th class="l">코인</th><th>풀리는 수량</th><th>가치</th><th title="지금 유통량 대비. 유통량을 DefiLlama와 CoinGecko가 25% 넘게 다르게 세면 둘 다 보여줘요">유통량 대비</th><th class="l">받는 쪽</th></tr></thead><tbody id="rows"></tbody></table></div>
   <details><summary>데이터 출처와 읽는 법</summary><ul>
     <li>DefiLlama 언락 데이터(emissions)의 한 번에 풀리는 물량(클리프)이에요. 매일 조금씩 풀리는 선형 물량은 빼고 한 번에 풀리는 물량만 보여줘요.</li>
-    <li>유통량 대비 비율은 DefiLlama와 CoinGecko의 유통량으로 각각 계산해요. 재단이 들고 있는 물량을 넣느냐, 언제 고쳤느냐에 따라 달라서, 25% 넘게 다르면 0.72~1.8%처럼 둘 다 보여줘요. 어느 쪽이 맞는지는 코인마다 달라요. CoinGecko 값은 바이낸스 선물에 있고 가격까지 맞는 코인만 있어요.</li>
+    <li>유통량 대비 비율은 DefiLlama와 CoinGecko의 유통량으로 각각 계산해요. 재단이 들고 있는 물량을 넣느냐, 언제 고쳤느냐에 따라 달라서, 25% 넘게 다르면 0.72~1.9%처럼 둘 다 보여줘요. 옆의 막대는 10%에서 꽉 차요. 어느 쪽이 맞는지는 코인마다 달라요. CoinGecko 값은 바이낸스 선물에 있고 가격까지 맞는 코인만 있어요.</li>
     <li>가치는 지금 가격 기준이에요. 일정은 프로젝트 공시를 바탕으로 DefiLlama가 정리한 거라 실제와 다를 수 있어요.</li>
     <li>받는 쪽이 팀·투자자(insiders, privateSale)면 매도 압력이 큰 편이고, 생태계·커뮤니티 물량은 바로 팔리지 않는 경우가 많아요.</li>
     <li>데이터는 6시간 동안 브라우저에 저장해서 다시 열 때 빨라요.</li>
@@ -122,15 +122,16 @@ async function load(){
 const share=e=>{const p=PX[e.sym],c=p>0&&e.price>0&&Math.max(p/e.price,e.price/p)<=1.6?OD.cgCirc(e.sym):0;return OD.uBoth(e.pct,c?e.amt/c*100:null)};
 function render(){const now=Date.now(),F=new Set(OD.favs());
   const L=EV.filter(e=>e.ts<=now+DAYS*864e5&&(e.val??0)>=MINV&&(!$('#fut').checked||PERP.has(e.sym))&&(!$('#fav').checked||F.has(e.sym)));
-  const Z=new Map(L.map(e=>[e,share(e)])),mx=Math.max(1,...L.map(e=>Z.get(e)?.p||0));let html='',day='';
+  let html='',day='';
   const wd=['일','월','화','수','목','금','토'];
   for(const e of L){const d=new Date(e.ts),k=d.toDateString();if(k!==day){day=k;const n=L.filter(x=>new Date(x.ts).toDateString()===k);const dd=Math.ceil((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(new Date().setHours(0,0,0,0)))/864e5);
       html+=`<tr class="day"><td colspan="5">${d.getMonth()+1}월 ${d.getDate()}일 (${wd[d.getDay()]})<small>${dd===0?'오늘':'D-'+dd} · ${n.length}건 · ${usd(n.reduce((a,x)=>a+(x.val||0),0))}</small></td></tr>`}
     html+=`<tr><td class="l"><b>${esc(e.sym||e.name)}</b>${PERP.has(e.sym)?'<span class="pill f">선물</span>':''}${F.has(e.sym)?'<span class="pill">★</span>':''}<small>${esc(e.name)}</small></td>
-      <td>${num(e.amt)}</td><td class="${e.val>=1e7?'big':''}">${usd(e.val)}</td><td>${pctCell(Z.get(e),mx)}</td>
+      <td>${num(e.amt)}</td><td class="${e.val>=1e7?'big':''}">${usd(e.val)}</td><td>${pctCell(share(e))}</td>
       <td class="l" style="white-space:normal">${Object.entries(e.who).map(([k,v])=>`${esc(k)} ${num(v)}`).join(', ')}${e.ins?' <span class="pill" style="border-color:#d23b3b;color:#d23b3b">팀·투자자</span>':''}</td></tr>`}
   $('#rows').innerHTML=html||'<tr><td colspan="5" class="empty">조건에 맞는 언락이 없어요.</td></tr>'}
-const pctCell=(z,mx)=>{if(!z)return'–';const far=OD.uFar(z);return`${far?OD.uShare(z):z.p.toFixed(2)+'%'}<span class="bar" style="width:${Math.max(2,z.p/mx*60)}px"></span>${far?`<small class="two">DefiLlama ${OD.uPct(z.a)}%<br>CoinGecko ${OD.uPct(z.b)}%</small>`:''}`};
+/* 막대는 10%에서 꽉 차요. 가장 큰 값에 맞추면 유통량이 거의 없는 코인 하나(242% 같은) 때문에 나머지가 다 점으로 보여요 */
+const pctCell=z=>{if(!z)return'–';const far=OD.uFar(z);return`${far?OD.uShare(z):z.p.toFixed(2)+'%'}<span class="bar" style="width:${Math.max(2,Math.min(60,z.p*6))}px"></span>${far?`<small class="two">DefiLlama ${OD.uPct(z.a)}%<br>CoinGecko ${OD.uPct(z.b)}%</small>`:''}`};
 window.addEventListener('od-fav',render);
 load();
 }
