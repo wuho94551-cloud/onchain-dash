@@ -249,6 +249,8 @@ nav.top .od-dm a.od-ref{color:var(--mute)}
   .pin :is(td,th){padding-inline:var(--px,7px)}.pin th{white-space:normal;word-break:keep-all}.pin .wdl{padding-inline:6px}
   .pin :is(td,th):first-child:not([colspan]){position:sticky;left:0;z-index:2;background:var(--card);box-shadow:1px 0 0 var(--line)}
   .od-src{margin-top:10px;padding-bottom:10px}
+  /* 아래에 뜨는 알림이 아래 메뉴를 가리거나 그 뒤에 숨지 않게 */
+  #od-slow,#toast{bottom:calc(62px + env(safe-area-inset-bottom))!important}
   /* 띄어쓰기 없이 긴 말(체인 이름을 이어 적은 것 등)이 칸 밖으로 잘리지 않게 */
   body{overflow-wrap:break-word}
 }
