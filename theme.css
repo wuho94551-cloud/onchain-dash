@@ -208,6 +208,7 @@ input,select{border-radius:6px;background:var(--card)}
 /* 눈여겨볼 상태(급변동, 큰 언락)는 노랑: 오름·내림 색과 섞이지 않게 */
 .wn{color:light-dark(#8a5a00,#e0a33a)}
 .tg.od-ul{display:inline-block;font-family:var(--sans);font-weight:400;font-size:12px;line-height:1.5;border:1px solid #e0a33a;border-radius:4px;padding:0 6px;margin-left:6px;color:light-dark(#8a5a00,#e0a33a);white-space:nowrap}
+.tg.wn{border-color:#e0a33a}
 /* 표 칸 바로 안에 붙을 때(관심 코인, 과매도 반등)는 이름 아래 줄로: 표가 옆으로 넓어지지 않게 */
 .tbl td>.tg.od-ul{display:block;width:max-content;margin:3px 0 0}
 .mk{font-family:var(--sans);font-size:12px;color:var(--mute);margin-right:2px}

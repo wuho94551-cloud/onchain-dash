@@ -62,7 +62,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=36">
+<link rel="stylesheet" href="./theme.css?v=37">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -109,7 +109,7 @@ details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </details>
 </section>
 
-<script src="./common.js?v=67"></script>
+<script src="./common.js?v=68"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -182,7 +182,7 @@ function render(){
         <div>점화<b class="${a.ign?'L':''}">${a.ign?a.ignx.toFixed(1)+'배':'조용'}</b></div>
         <div title="OKX · 지금부터 거꾸로 60분">최근 60분 청산<b>${a.liq1==null?'–':usd(a.liq1)}</b></div>
         <div>롱/숏 계정<b>${a.lsr?a.lsr.toFixed(2):'–'}</b></div>
-        <div>펀딩<b>${pc(a.fr,4)}</b></div>
+        <div>펀딩 (하루)<b>${OD.FUND.cell(d.fr/100,d.fh)}</b></div>
         <div title="Bybit 계약 수량 기준, 직전 1시간 대비">1시간 OI<b>${pc(a.doi1,2)}</b></div>
       </div></article>`}).join(''):`<div class="sub">${DATA.length?'조건에 맞는 종목이 없어요.':'계산 중…'}</div>`;
   const ig=DATA.filter(d=>d.a&&d.a.ign).sort((x,y)=>y.a.ignx-x.a.ignx);
@@ -194,7 +194,7 @@ async function run(){
   try{
     const t=await j('https://api.bybit.com/v5/market/tickers?category=linear');
     const top=t.result.list.filter(x=>x.symbol.endsWith('USDT')&&!OD.isStable(x)).sort((a,b)=>b.turnover24h-a.turnover24h)
-      .map(x=>({sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:+x.lastPrice,sc:OD.symScale(x.symbol),c24:+x.price24hPcnt*100,vol:+x.turnover24h,fr:+x.fundingRate*100}))
+      .map(x=>({sym:x.symbol,base:x.symbol.replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,''),p:+x.lastPrice,sc:OD.symScale(x.symbol),c24:+x.price24hPcnt*100,vol:+x.turnover24h,fr:+x.fundingRate*100,fh:+x.fundingIntervalHour}))
       .slice(0,TOPN);
     await OD.loadTypes();for(const d of top)d.kind=OD.kindOf(d.sym);
     DATA=top;$('#stat').textContent=`${top.length}개 종목 계산 중…`;

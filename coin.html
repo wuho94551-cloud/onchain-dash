@@ -102,7 +102,7 @@ tr.mu td{color:var(--mute)}
 #xf .kpis{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}#xf ul.ev li{grid-template-columns:6.6em minmax(0,1fr);font-size:14px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=36">
+<link rel="stylesheet" href="./theme.css?v=37">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -202,7 +202,7 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=67"></script>
+<script src="./common.js?v=68"></script>
 <script src="./cexw.js?v=1"></script>
 <script>
 {
@@ -319,13 +319,13 @@ async function loadCVD(){
     const LQ=lq.status==='fulfilled'?lq.value:null,hasLiq=!!LQ;if(LQ)for(const r of LQ.rows){liqL+=r.L;liqS+=r.S}
     chart(box,[{pts,color:'var(--acc)',name:'CVD',area:true}],(v,f)=>num(v)+(f?' '+C.sym:''),dfmt);
     $('#cvd-src').textContent=src;
-    let oiV=null,oiChg=null,fr=null;if(by){oiV=+by.t.openInterestValue;fr=+by.t.fundingRate*100;try{const l=(await j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${by.s}&intervalTime=1h&limit=25`)).result.list;if(l.length>1)oiChg=(+l[0].openInterest/+l.at(-1).openInterest-1)*100}catch(e){}}
+    let oiV=null,oiChg=null,fr=null;if(by){oiV=+by.t.openInterestValue;fr=OD.FUND.cell(+by.t.fundingRate,+by.t.fundingIntervalHour)+` <span class="sub">${OD.FUND.per(+by.t.fundingRate,+by.t.fundingIntervalHour)}</span>`;try{const l=(await j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${by.s}&intervalTime=1h&limit=25`)).result.list;if(l.length>1)oiChg=(+l[0].openInterest/+l.at(-1).openInterest-1)*100}catch(e){}}
     const top=tp.status==='fulfilled'&&tp.value[0]?+tp.value[0].longShortRatio:null;
     $('#cvdk').innerHTML=[
       ['구간 순체결 ('+src+')',sgn(cum,v=>num(v))+` <span class="sub">${esc(C.sym)}</span>`],
       ['순체결 (USD)',sgn(cumU,usd)],
       ['미결제약정 (Bybit)',oiV!=null?usd(oiV)+(oiChg!=null?` <span class="sub">24시간 ${oiChg>=0?'+':''}${oiChg.toFixed(1)}%</span>`:''):'–'],
-      ['펀딩비 (Bybit)',fr!=null?sgn(fr,v=>v.toFixed(4)+'%'):'–'],
+      ['펀딩비 하루 (Bybit)',fr??'–'],
       [`롱 청산 ${LQ?Math.round(LQ.hours)+'시간':''} (OKX)`,hasLiq?usd(liqL):'–'],[`숏 청산 ${LQ?Math.round(LQ.hours)+'시간':''} (OKX)`,hasLiq?usd(liqS):'–'],
       ['상위 트레이더 롱/숏 (바이낸스)',top!=null?top.toFixed(2):'–']
     ].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
