@@ -68,7 +68,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 @media(max-width:700px){.hide-sm{display:none}#hd th[data-k=cvd]{white-space:normal}table{font-size:13px}dl.leg{grid-template-columns:1fr}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=36">
+<link rel="stylesheet" href="./theme.css?v=37">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -117,7 +117,7 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
   </details>
 </section>
 
-<script src="./common.js?v=67"></script>
+<script src="./common.js?v=68"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -187,7 +187,7 @@ async function scan(){
     const regime=btc24>2&&breadth>60?['상승장','up']:btc24<-2&&breadth<40?['하락장','dn']:['횡보','']
     $('#mk').innerHTML=[
       ['BTC',px(Number(btc.lastPrice)),pc(btc24)],['ETH',px(Number(eth.lastPrice)),pc(Number(eth.price24hPcnt)*100)],
-      ['펀딩 하루 (상위 가운데 값)',midF==null?'–':pc(midF*100,3),midF>.0003001?'롱 쏠림':midF<0?'숏 쏠림':'중립'],
+      ['펀딩비 (하루)',midF==null?'–':pc(midF*100,3),'상위 종목 가운데 값 · '+(midF>.0003001?'롱 쏠림':midF<0?'숏 쏠림':'중립')],
       ['상승 / 하락 종목',`${ups} / ${all.length-ups}`,`상승 비율 ${breadth.toFixed(0)}%`],
       ['오늘 시장 (24시간)',`<span class="${regime[1]}">${regime[0]}</span>`,'BTC 24시간 ±2%와 상승 종목 비율 기준']
     ].map(([l,v,r])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="r">${r}</div></div>`).join('');
