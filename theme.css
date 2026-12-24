@@ -245,7 +245,8 @@ nav.top .od-dm a.od-ref{color:var(--mute)}
   .pt td:is([data-l],.fw){display:block;order:4;font-size:13px;line-height:1.5;text-align:left;white-space:normal}.pt td.fw{flex:1 0 100%}.pt td.na{display:none}
   .pt td[data-l]::before{content:attr(data-l) " ";font-family:var(--sans);color:var(--mute)}
   .pt td[colspan]{display:block;flex:1 0 100%}
-  /* 밀어서 보는 표(.pin)는 첫 칸(코인 이름)을 붙여 둬요 */
+  /* 밀어서 보는 표(.pin)는 첫 칸(코인 이름)을 붙여 두고, 칸 사이를 좁혀서 한 칸이라도 더 보이게 */
+  .pin :is(td,th){padding-inline:var(--px,7px)}.pin th{white-space:normal;word-break:keep-all}.pin .wdl{padding-inline:6px}
   .pin :is(td,th):first-child:not([colspan]){position:sticky;left:0;z-index:2;background:var(--card);box-shadow:1px 0 0 var(--line)}
   .od-src{margin-top:10px;padding-bottom:10px}
   /* 띄어쓰기 없이 긴 말(체인 이름을 이어 적은 것 등)이 칸 밖으로 잘리지 않게 */
