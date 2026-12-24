@@ -718,7 +718,7 @@ function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dat
 const isNarrow=()=>matchMedia('(max-width:700px)').matches;
 function folds(){if(!isNarrow())return;let n=0;
   for(const box of document.querySelectorAll('[data-folds]')){const tag=box.dataset.folds,end=tag==='h3'?'h1,h2,h3,details':'h1,h2,details';
-    for(const h of box.querySelectorAll(':scope>'+tag+':not(.nofold)')){const d=document.createElement('details'),s=document.createElement('summary');d.className='od-fold';h.before(d);s.append(h);d.append(s);n++;
+    for(const h of box.querySelectorAll(':scope>'+tag+':not(.nofold)')){const d=document.createElement('details'),s=document.createElement('summary');d.className='od-fold';h.classList.remove('ph-only');h.before(d);s.append(h);d.append(s);n++;
       for(let e=d.nextSibling,x;e&&!(e.nodeType===1&&e.matches(end));e=x){x=e.nextSibling;d.append(e)}}}
   if(!n)return;const go=()=>{let t=null;try{t=document.getElementById(decodeURIComponent(location.hash.slice(1)))}catch(e){}const d=t&&t.closest('.od-fold');if(d){d.open=true;t.scrollIntoView()}};go();addEventListener('hashchange',go)}
 /* 폰: 내려 읽는 동안 위 메뉴(화면의 6분의 1)를 숨기고, 조금만 올려도 다시 보여 줘요. 모양은 theme.css */
