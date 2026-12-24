@@ -134,7 +134,7 @@ function render(){const now=Date.now(),F=new Set(OD.favs());
       <td class="l" data-l="" style="white-space:normal">${Object.entries(e.who).map(([k,v])=>`${esc(k)} ${num(v)}`).join(', ')}${e.ins?' <span class="pill" style="border-color:#d23b3b;color:#d23b3b">팀·투자자</span>':''}</td></tr>`}
   $('#rows').innerHTML=html||'<tr><td colspan="5" class="empty">조건에 맞는 언락이 없어요.</td></tr>'}
 /* 막대는 10%에서 꽉 차요. 가장 큰 값에 맞추면 유통량이 거의 없는 코인 하나(242% 같은) 때문에 나머지가 다 점으로 보여요 */
-const pctCell=z=>{if(!z)return'–';const far=OD.uFar(z);return`${far?OD.uShare(z):z.p.toFixed(2)+'%'}<span class="bar" style="width:${Math.max(2,Math.min(60,z.p*6))}px"></span>${far?`<small class="two">DefiLlama ${OD.uPct(z.a)}%<br>CoinGecko ${OD.uPct(z.b)}%</small>`:''}`};
+const pctCell=z=>{if(!z)return'–';const far=OD.uFar(z);return`${far?`<span title="DefiLlama 유통량으로 ${OD.uPct(z.a)}%, CoinGecko 유통량으로 ${OD.uPct(z.b)}%">${OD.uShare(z)}</span>`:z.p.toFixed(2)+'%'}<span class="bar" style="width:${Math.max(2,Math.min(60,z.p*6))}px"></span>${far?`<small class="two">DefiLlama ${OD.uPct(z.a)}%<br>CoinGecko ${OD.uPct(z.b)}%</small>`:''}`};
 window.addEventListener('od-fav',render);
 load();
 }
