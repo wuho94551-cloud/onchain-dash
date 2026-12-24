@@ -241,7 +241,7 @@ nav.top .od-dm a.od-ref{color:var(--mute)}
   .pt :is(th,td){display:none;position:static;padding:0;border:0;min-width:0!important}.pt tbody tr td{background:none!important}
   .pt :is(.nm,.k){display:block;order:0}.pt .nm{flex:1 1 0;font-size:15px;white-space:normal;overflow-wrap:anywhere}
   .pt .k{flex:0 0 var(--k,58px);text-align:right;white-space:nowrap}.pt th{word-break:keep-all}.pt th.k{font-size:12px;white-space:normal;line-height:1.3}.pt th.nm{font-size:13px}
-  .pt td.ct,.pt .tgs{display:contents}.pt .tgs>*{order:3}
+  .pt td.ct,.pt .tgs{display:contents}.pt .tgs>*{order:3}.pt .tg.od-ul{margin-left:0}
   .pt td:is([data-l],.fw){display:block;order:4;font-size:13px;line-height:1.5;text-align:left;white-space:normal}.pt td.fw{flex:1 0 100%}.pt td.na{display:none}
   .pt td[data-l]::before{content:attr(data-l) " ";font-family:var(--sans);color:var(--mute)}
   .pt td[colspan]{display:block;flex:1 0 100%}
