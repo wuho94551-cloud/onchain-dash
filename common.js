@@ -1054,7 +1054,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=10;
+var WORKER_V=11;
 /* ---- 차트 시간: Lightweight Charts는 받은 시각을 늘 UTC로 적어서, 그대로 넣으면 한국에서는 9시간 늦게 보여요. 봉 시각(초)에 이 기기의 시차를 더해 시간 축과 십자선을
    사이트의 다른 시각과 맞춰요. 하루 봉(day)은 날짜가 밀리지 않게 그대로 ---- */
 const CHART_TZ=-new Date().getTimezoneOffset()*60,CHART_LOC={locale:'ko-KR',dateFormat:'yyyy-MM-dd'},chartT=(sec,day)=>sec+(day?0:CHART_TZ);
@@ -1081,7 +1081,7 @@ async function workerPut(path,body){const w=workerCfg();if(!w)return{skipped:tru
 function getLines(){try{return JSON.parse(localStorage.getItem('od-lines')||'[]')}catch(e){return[]}}
 async function setLines(L){localStorage.setItem('od-lines',JSON.stringify(L));window.dispatchEvent(new Event('od-lines'));try{return await workerPut('/lines',L)}catch(e){toast('폰 알림 워커에 못 올렸어요',e.message);return{error:e.message}}}
 /* 알림선은 폰 알림 워커와 같은 코드(worker/odesk-alert.js의 lines)로 봐요. 거래소마다 이름과 묶음 단위가 다른 코인을 거기서 맞춰요. 선이 있을 때만 불러와요 */
-let LNW=null;async function checkLinesHere(){const L=getLines();if(!L.length)return;try{LNW=LNW||(await import('./worker/odesk-alert.js?v=26')).default.lines;const{hit}=await LNW.check(L);if(!hit.length)return;
+let LNW=null;async function checkLinesHere(){const L=getLines();if(!L.length)return;try{LNW=LNW||(await import('./worker/odesk-alert.js?v=27')).default.lines;const{hit}=await LNW.check(L);if(!hit.length)return;
   const now=getLines(),had=new Set(now.map(l=>l.id));for(const{l,p}of hit)if(had.has(l.id))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym});
   const done=new Set(hit.map(h=>h.l.id));setLines(now.filter(l=>!done.has(l.id)))}catch(e){}}
 setInterval(()=>{if(!document.hidden)checkLinesHere()},60e3);setTimeout(checkLinesHere,5000);
