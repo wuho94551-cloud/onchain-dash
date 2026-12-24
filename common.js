@@ -322,10 +322,10 @@ const SRC_P={
   './monitor.html':[['bybit','가격·24시간 변동·펀딩비·거래대금(tickers), 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량)'],['okx','최근 60분 청산(liquidation-orders)']],
   './changes.html':[['','사이트 변경 기록(직접 작성한 changes.json)']],
   './os.html':[['binF','24시간 시세(ticker/24hr), 4시간 봉과 15분 봉(klines), 시장 투매 판단용 비트코인 15분·4시간 봉, 결과 채우기용 봉'],['llama',UNL_SRC],['','검증 수치는 2020-01~2026-11 바이낸스 USDT 무기한 900여 종목(상장폐지 포함)으로 미리 계산한 값']],
-  './listing.html':[['upbit','원화 마켓 목록(market/all), 첫 1분 봉(candles/minutes/1)으로 거래 시작 시각, 원화 시세(ticker)'],['binF','선물 가격과 펀딩비(premiumIndex, fundingRate), 5분 봉과 1시간 봉(klines)'],['cf','페이지를 닫아도 잡아 둔 상장 신호 기록(내 워커, Bybit나 MEXC 선물 값)'],['','과거 160건은 업비트 공지 시각과 바이낸스 공개 데이터 저장소(data.binance.vision)의 1분 봉·펀딩비로 미리 계산한 값']],
+  './listing.html':[['upbit','원화 마켓 목록(market/all), 첫 1분 봉(candles)으로 거래 시작 시각, 원화 시세(ticker)'],['bithumb','원화 마켓 목록(market/all), 첫 1분 봉(candles)으로 거래 시작 시각, 원화 시세(ticker)'],['binS','현물 목록과 가격(ticker/price), 첫 1분 봉(klines)'],['binF','선물 가격과 펀딩비(premiumIndex, fundingRate), 종목 종류(exchangeInfo), 5분 봉과 1시간 봉(klines)'],['cf','페이지를 닫아도 잡아 둔 상장 신호 기록(내 워커, Bybit나 MEXC 선물 값)'],['','과거 410건은 세 거래소의 첫 거래 시각과 바이낸스 선물 봉·펀딩비로 미리 계산한 값']],
   './plan.html':[['binF','24시간 시세(ticker/24hr), 5분 봉과 일 봉(klines)'],['llama',UNL_SRC],['','손절 배수별 흔들림 비율은 2026년 6~12월 무작위 70종목 5분 봉으로 미리 계산한 값']],
   './journal.html':[['gh','일지 동기화(내 GitHub 토큰, 암호화한 뒤 저장)'],['','매매 기록은 내가 입력한 값']],
-  './alert.html':[['tg','텔레그램 알림 보내기'],['cf','사이트를 꺼도 도는 알림 워커(내 Cloudflare 계정)'],['bybit','워커가 보는 가격·펀딩비·지수 가격·미결제약정·계정 비율, 상장 되돌림과 급등락 기록의 봉'],['mexc','워커의 투매 반등 봉과 거래대금 순위, Bybit가 막힌 분의 가격'],['upbit','원화 마켓 목록과 원화 가격'],['bs','지갑 토큰 이동'],['binF','미리보기의 투매 반등(워커는 바이낸스가 막혀서 못 씀)']]};
+  './alert.html':[['tg','텔레그램 알림 보내기'],['cf','사이트를 꺼도 도는 알림 워커(내 Cloudflare 계정)'],['bybit','워커가 보는 가격·펀딩비·지수 가격·미결제약정·계정 비율, 상장 되돌림과 급등락 기록의 봉'],['mexc','워커의 투매 반등 봉과 거래대금 순위, Bybit가 막힌 분의 가격'],['upbit','원화 마켓 목록과 원화 가격'],['bithumb','원화 마켓 목록과 원화 가격'],['bs','지갑 토큰 이동'],['binF','미리보기의 투매 반등(워커는 바이낸스가 막혀서 못 씀)']]};
 const SRC_ALL=[['bybit','상단 분위기 줄의 BTC 가격·4시간 봉·미결제약정, 종목 분류(instruments-info)'],['upbit','상단 분위기 줄의 BTC 원화 가격(김프)'],['fx','달러/원 환율'],['cg','코인 아이콘(코인 분석에서 본 코인)'],['coincap','그 밖의 코인 아이콘'],['lwc','차트 그리기']];
 function buildSrc(here){if(document.getElementById('od-src'))return;const P=SRC_P[here];if(!P)return;
   const li=([k,t])=>{const s=SRC_L[k];return`<li>${s?`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>: `:''}${esc(t)}</li>`};
@@ -993,7 +993,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=9;
+var WORKER_V=10;
 /* ---- 차트 시간: Lightweight Charts는 받은 시각을 늘 UTC로 적어서, 그대로 넣으면 한국에서는 9시간 늦게 보여요. 봉 시각(초)에 이 기기의 시차를 더해 시간 축과 십자선을
    사이트의 다른 시각과 맞춰요. 하루 봉(day)은 날짜가 밀리지 않게 그대로 ---- */
 const CHART_TZ=-new Date().getTimezoneOffset()*60,CHART_LOC={locale:'ko-KR',dateFormat:'yyyy-MM-dd'},chartT=(sec,day)=>sec+(day?0:CHART_TZ);
@@ -1020,7 +1020,7 @@ async function workerPut(path,body){const w=workerCfg();if(!w)return{skipped:tru
 function getLines(){try{return JSON.parse(localStorage.getItem('od-lines')||'[]')}catch(e){return[]}}
 async function setLines(L){localStorage.setItem('od-lines',JSON.stringify(L));window.dispatchEvent(new Event('od-lines'));try{return await workerPut('/lines',L)}catch(e){toast('폰 알림 워커에 못 올렸어요',e.message);return{error:e.message}}}
 /* 알림선은 폰 알림 워커와 같은 코드(worker/odesk-alert.js의 lines)로 봐요. 거래소마다 이름과 묶음 단위가 다른 코인을 거기서 맞춰요. 선이 있을 때만 불러와요 */
-let LNW=null;async function checkLinesHere(){const L=getLines();if(!L.length)return;try{LNW=LNW||(await import('./worker/odesk-alert.js?v=25')).default.lines;const{hit}=await LNW.check(L);if(!hit.length)return;
+let LNW=null;async function checkLinesHere(){const L=getLines();if(!L.length)return;try{LNW=LNW||(await import('./worker/odesk-alert.js?v=26')).default.lines;const{hit}=await LNW.check(L);if(!hit.length)return;
   const now=getLines(),had=new Set(now.map(l=>l.id));for(const{l,p}of hit)if(had.has(l.id))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym});
   const done=new Set(hit.map(h=>h.l.id));setLines(now.filter(l=>!done.has(l.id)))}catch(e){}}
 setInterval(()=>{if(!document.hidden)checkLinesHere()},60e3);setTimeout(checkLinesHere,5000);
