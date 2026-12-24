@@ -124,7 +124,7 @@ button.sm{min-height:30px;padding:0 10px;font-size:13px}
   <div id="mlist"></div>
 </div>
 </section>
-<script src="./common.js?v=65"></script>
+<script src="./common.js?v=66"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -137,7 +137,7 @@ const live=a=>a.filter(x=>!x.del);
 function saveLocal(){localStorage.setItem('od-journal',JSON.stringify(DB));schedulePush();pushSummary()}
 /* 주간 리포트용 요약(끝난 매매의 코인·손익·셋업·실수만)을 폰 알림 워커로 */
 let sumT=0;function pushSummary(){if(!OD.workerCfg())return;clearTimeout(sumT);sumT=setTimeout(()=>{const T=live(DB.trades).filter(t=>t.closeAt&&t.closeAt>Date.now()-35*864e5&&pnl(t)).map(t=>{const p=pnl(t);return{y:t.sym,p:+p.pct.toFixed(3),u:p.usd!=null?+p.usd.toFixed(2):null,s:t.setup||'',m:t.mis||[],c:t.closeAt}});OD.workerPut('/journal',T).catch(()=>{})},3000)}
-const enc=new TextEncoder(),dec=new TextDecoder(),b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const enc=new TextEncoder(),dec=new TextDecoder(),b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let KEY=null,SALT=null;
 async function derive(pass,salt){const base=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function seal(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,enc.encode(JSON.stringify(obj)));return JSON.stringify({v:1,app:'OnchainDesk',salt:b64(SALT),iv:b64(iv),ct:b64(ct)})}
