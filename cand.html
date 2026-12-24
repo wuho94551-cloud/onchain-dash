@@ -47,6 +47,8 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 #live td:last-child,#xlive td:last-child{white-space:normal;min-width:104px}.nw{white-space:nowrap}
 /* 표시가 여러 개면 두세 줄로 접어서 표가 옆으로 넘치지 않게 (폰은 theme.css) */
 @media(min-width:701px){.grp .tgs{display:inline-flex;flex-wrap:wrap;gap:3px 0;max-width:200px;vertical-align:middle}.grp .tgs .tg{white-space:nowrap}
+/* 칸이 12개라 좁게. 롱숏 칸은 자리가 모자라면 접어요 */
+.grp .tbl th,.grp .tbl td{padding-left:7px;padding-right:7px}.grp .tbl td.l.sm{white-space:normal;min-width:150px}.grp .tbl td.l.sm span{white-space:nowrap}
 /* 바로 가기 네 개는 자리가 모자라면 두 줄로 */
 .grp .tbl td:last-child{white-space:normal;min-width:100px}.grp .tbl td:last-child .wdl{white-space:nowrap}}
 </style>
@@ -62,6 +64,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 <section class="band" style="padding-top:0">
   <div class="ctl"><button type="button" id="go">다시 점검</button><span class="sub" id="stat" style="margin:0">준비 중…</span></div>
   <div class="prog"><i id="bar"></i></div>
+  <p class="sub" id="xfs" style="margin:0 0 6px" role="status" hidden></p>
   <div id="out"></div>
   <h2 style="margin-top:34px;font-size:20px">기록과 결과</h2>
   <p class="sub">후보로 뜬 코인은 이 기기에 자동으로 적어 두고, 1일·3일 뒤 가격을 자동으로 채워요. 같은 코인·같은 방향은 3일에 한 번만 적어요. 사이트를 안 연 동안 뜬 것은 다음에 열 때 바이낸스 지난 봉에서 찾아 넣어요 (최근 30일까지, 표에 '채움' 표시).</p>
@@ -70,7 +73,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <p class="sub" style="margin:0 0 6px">연구(과거 1년)에서 나온 비율과, 실제로 신호가 뜬 뒤 3일이 지난 기록의 비율이에요. 실전이 30건, 서로 다른 날로 10일이 모이기 전에는 판단하지 않아요. 같은 날 시장이 통째로 움직이면 여러 건이 한꺼번에 맞거나 틀리기 때문이에요. 'BTC 대비'는 코인 수익률에서 같은 기간 BTC 수익률을 뺀 값이에요. 기록이 쌓이는 동안에는 조건을 바꾸지 않아요 (2026-12-03 고정).</p>
   <div class="tbl"><table class="logs"><thead><tr><th class="l">조합</th><th class="l">맞음의 뜻</th><th>연구</th><th>실전</th><th>실전 맞은 비율</th><th>실전 평균</th><th title="코인 수익률에서 같은 기간 BTC 수익률을 뺀 값으로 다시 본 맞은 비율">BTC 대비 맞음</th><th title="코인 3일 수익률 − 같은 기간 BTC 수익률의 평균">BTC 대비 평균</th><th title="신호가 뜬 날짜가 서로 다른 날 수. 같은 날 한꺼번에 뜬 신호는 사실상 한 번의 사건">서로 다른 날</th><th class="l">판정</th></tr></thead><tbody id="live"></tbody></table></div>
   <div class="kv" id="sum" style="display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;margin:8px 0"></div>
-  <div class="tbl"><table class="logs"><thead><tr><th class="l">뜬 시각</th><th class="l">코인</th><th class="l">조합</th><th>그때 가격</th><th>1일 뒤</th><th>3일 뒤</th><th title="3일 수익률 − 같은 기간 BTC 수익률">BTC 대비</th><th>3일 안 최고</th><th>3일 안 최저</th><th class="l">맞았나</th></tr></thead><tbody id="log"><tr><td colspan="10" class="l">아직 기록이 없어요.</td></tr></tbody></table></div>
+  <div class="tbl"><table class="logs"><thead><tr><th class="l">뜬 시각</th><th class="l">코인</th><th class="l">조합</th><th>그때 가격</th><th>1일 뒤</th><th>3일 뒤</th><th title="3일 수익률 − 같은 기간 BTC 수익률">BTC 대비</th><th>3일 안 최고</th><th>3일 안 최저</th><th title="뜨기 전 24시간 동안 거래소로 들어온 양 − 나간 양, 유통량 대비">거래소 순유입</th><th class="l">맞았나</th></tr></thead><tbody id="log"><tr><td colspan="11" class="l">아직 기록이 없어요.</td></tr></tbody></table></div>
   <p class="sub"><button type="button" class="ghost" id="clr" style="min-height:32px;font-size:13px">기록 지우기</button></p>
   <h3 style="margin:22px 0 4px;font-size:16px">새 데이터 조건 실전 기록 <span class="sm">2026-12-07부터</span></h3>
   <p class="sub" style="margin:0 0 6px">과열 코인이 롱숏 · 빗썸 조건에 맞으면 이 기기에 적어 두고, 98시간 뒤 1시간 봉으로 그 거래를 연구와 같은 규칙으로 따져 봐요 (비용 0.15% 빼고, 펀딩비는 빼지 않음). 같은 코인·같은 조건은 3일에 한 번만 적어요. 연구는 조건이 처음 선 봉 기준이고 여기는 이 화면이 처음 본 때라 조금 늦을 수 있어요. 사이트를 안 연 동안의 것은 과열이 처음 뜬 봉에서 그때 값으로 따져 넣어요. 30건, 서로 다른 날로 10일이 모이기 전에는 판단하지 않아요.</p>
@@ -80,11 +83,13 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li><b>반등 후보</b>: 24시간 −5% 넘게 빠지면서 거래량이 평소 3배 넘게 터지고, 현물에서도 던지는 중일 때. 90일 연구에서는 75%가 올랐지만 1년으로 늘리자 51%였고, BTC 하락기만 보면 절반도 못 맞혔어요 (2026-12-07 연구). 2026년 9~11월에만 잘 맞은 조합이라 참고용으로만 보세요.</li>
     <li><b>과열 주의</b>: 24시간 +5% 넘게 오르면서 거래량이 평소 5배 넘게 터졌을 때. 3일 뒤 되돌림이 우세했지만 일부가 몇 배로 튀어서 숏은 위험해요. 새로 따라 사지 말라는 경고로 쓰는 게 맞아요.</li>
     <li>거래량 배수는 최근 24시간 선물 거래대금 ÷ 그 앞 7일 하루 평균이에요. 현물 순매수는 바이낸스 현물 시장가 매수 − 매도를 현물 거래대금으로 나눈 값이에요.</li>
+    <li><b>거래소 순유입</b>: 최근 24시간 동안 거래소 지갑으로 들어온 양에서 나간 양을 빼고 유통량으로 나눈 값이에요. 플러스면 거래소에 팔 수 있는 물량이 늘었다는 뜻이지만, 들어왔다고 다 파는 것은 아니에요. 이름을 아는 지갑(거래소 66곳, 735개)만 세고, 이더리움 계열 7개 체인의 토큰만 볼 수 있어요. * 표시는 못 본 체인이나 시간이 있다는 뜻이에요. 기록에는 뜨기 전 24시간의 값을 적어 두고, 과열이 뜬 코인을 순유입과 순유출로 나눠 3일 뒤 결과를 견줘 봐요 (각각 5건이 모이면 '기록과 결과'에 나와요).</li>
     <li>성적 글귀는 이 기기에서 연구 페이지를 마지막으로 돌린 결과예요(돌린 적 없으면 2026-12-07 값). 연구를 다시 돌리면 여기 숫자도 바뀌고, 성적이 무너진 조합은 회색으로 바뀌고 ⚠ 표시가 붙어요. 색은 지금 BTC 장세(최근 30일 수익률로 상승기·횡보기·하락기)의 성적으로 정하고, 그 장세의 사례가 20건이 안 되면 1년 전체로 정해요. 기간이 하락장에 치우쳐 있을 수 있고 반등 조합은 표본이 크지 않아요. 연구는 Bybit 가격·거래대금으로 했고 이 화면은 바이낸스 기준이라 조금 다를 수 있어요.</li>
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=65"></script>
+<script src="./common.js?v=67"></script>
+<script src="./cexw.js?v=1"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -134,10 +139,12 @@ function drawLive(){const ss=OD.studyNow(),p1=v=>v==null?'–':(v>=0?'+':'−')+
   $('#live').innerHTML=rows.map(([n,what,st,ln,lok,lav,wait,rl,dy,d])=>{const verdict=ln<30||dy<10?`<span class="sm">아직 모자람 <span class="nw">(${ln}/30건, ${dy}/10일)</span></span>`:st==null?'<span class="sm">연구 기준 없음</span>':lok<st[1]-.08?'<span class="no">연구보다 나쁨</span>':lok<.5&&d*lav<0?`<span class="no">절반도 못 맞힘 (연구 ${Math.round(st[1]*100)}%)</span>`:rl&&rl[0]<.5?`<span class="sm">${lok<.5?'':'맞았지만 '}BTC를 따라간 결과일 수 있음</span>`:'<span class="ok">연구와 비슷하거나 나음</span>';
     return`<tr><td class="l">${esc(n)}</td><td class="l sm">${what}</td><td>${st?st[0].toLocaleString()+'건 · '+Math.round(st[1]*100)+'%':'–'}</td><td>${ln}건${wait?` <span class="sm">(+대기 ${wait})</span>`:''}</td><td>${lok==null?'–':Math.round(lok*100)+'%'}</td><td class="${cls(lav)}">${p1(lav)}</td><td>${rl?Math.round(rl[0]*100)+'%':'–'}</td><td class="${rl?cls(rl[1]):''}">${rl?p1(rl[1]):'–'}</td><td>${ln?dy+'일':'–'}</td><td class="l">${verdict}</td></tr>`}).join('')}
 function drawLog(){const hit=x=>x.o3==null?null:OD.SETUP[x.k].fam==='L'?x.o3>0:x.o3<0;
-  $('#log').innerHTML=LOG.length?LOG.slice(0,150).map(x=>{const h=hit(x),S=OD.SETUP[x.k];return`<tr><td class="l">${tm(x)}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(S?S.n:x.k)}${x.ld?OD.leadTag(x.ld):''}${x.ld==='fut'&&x.o1!=null?(x.o1>=0?'<span class="tg up" title="선물 주도 급등이 하루 뒤에도 신호가 위: 과거 롱 조건 (160건 +1.85%)">하루 버팀</span>':'<span class="tg" title="하루 뒤 신호가 아래로 내려옴: 롱 조건 아님">못 버팀</span>'):''}</td><td>${(+x.p).toPrecision(5)}</td><td class="${cls(x.o1)}">${pc(x.o1)}</td><td class="${cls(x.o3)}">${pc(x.o3)}</td><td class="${x.b3==null||x.o3==null?'':cls(x.o3-x.b3)}">${x.b3==null||x.o3==null?'–':pc(x.o3-x.b3)}</td><td class="up">${pc(x.mx)}</td><td class="dn">${pc(x.mn)}</td><td class="l ${h==null?'':h?'ok':'no'}">${h==null?'<span class="sm">기다리는 중</span>':h?'맞음':'틀림'}</td></tr>`}).join(''):'<tr><td colspan="10" class="l">아직 기록이 없어요.</td></tr>';
+  $('#log').innerHTML=LOG.length?LOG.slice(0,150).map(x=>{const h=hit(x),S=OD.SETUP[x.k];return`<tr><td class="l">${tm(x)}</td><td class="l"><a href="./view.html#${encodeURIComponent(x.b)}">${esc(x.b)}</a></td><td class="l">${esc(S?S.n:x.k)}${x.ld?OD.leadTag(x.ld):''}${x.ld==='fut'&&x.o1!=null?(x.o1>=0?'<span class="tg up" title="선물 주도 급등이 하루 뒤에도 신호가 위: 과거 롱 조건 (160건 +1.85%)">하루 버팀</span>':'<span class="tg" title="하루 뒤 신호가 아래로 내려옴: 롱 조건 아님">못 버팀</span>'):''}</td><td>${(+x.p).toPrecision(5)}</td><td class="${cls(x.o1)}">${pc(x.o1)}</td><td class="${cls(x.o3)}">${pc(x.o3)}</td><td class="${x.b3==null||x.o3==null?'':cls(x.o3-x.b3)}">${x.b3==null||x.o3==null?'–':pc(x.o3-x.b3)}</td><td class="up">${pc(x.mx)}</td><td class="dn">${pc(x.mn)}</td><td>${x.xn==null?'–':pc(x.xn,2)}</td><td class="l ${h==null?'':h?'ok':'no'}">${h==null?'<span class="sm">기다리는 중</span>':h?'맞음':'틀림'}</td></tr>`}).join(''):'<tr><td colspan="11" class="l">아직 기록이 없어요.</td></tr>';
   const by={};for(const x of LOG){const f=OD.SETUP[x.k]?.fam;if(!f||x.o3==null)continue;(by[f]=by[f]||[]).push(x)}
   const one=(f,nm)=>{const a=by[f]||[];if(!a.length)return`<span>${nm} 결과 나온 것 <b>0</b>건</span>`;const ok=a.filter(x=>f==='L'?x.o3>0:x.o3<0).length,av=a.reduce((s,x)=>s+x.o3,0)/a.length,B=a.filter(x=>x.b3!=null),bv=B.length?B.reduce((s,x)=>s+x.o3-x.b3,0)/B.length:null;return`<span>${nm} <b>${a.length}</b>건 (${days(a)}일) · 맞음 <b>${Math.round(ok/a.length*100)}%</b> · 3일 뒤 평균 <b>${pc(av)}</b>${bv==null?'':` · BTC 대비 <b>${pc(bv)}</b>`}</span>`};
-  $('#sum').innerHTML=one('L','반등 후보')+one('H','과열 주의')+`<span>기다리는 중 <b>${LOG.filter(x=>x.o3==null).length}</b>건</span>`+(LOG.length>150?'<span class="mu">아래 표에는 최근 150건만 보여요</span>':'')}
+  /* 과열 중 거래소로 순유입이던 것과 순유출이던 것의 결과. 각각 5건이 모이면 보여요 */
+  const xf=(by.H||[]).filter(x=>x.xn!=null),XI=xf.filter(x=>x.xn>0),XO=xf.filter(x=>x.xn<=0),sx=a=>`<b>${a.length}</b>건 중 하락 <b>${Math.round(a.filter(x=>x.o3<0).length/a.length*100)}%</b>, 평균 <b>${pc(a.reduce((s,x)=>s+x.o3,0)/a.length)}</b>`;
+  $('#sum').innerHTML=one('L','반등 후보')+one('H','과열 주의')+(XI.length>4&&XO.length>4?`<span title="신호가 뜨기 전 24시간 동안 거래소로 들어온 양에서 나간 양을 뺀 것이 플러스인지 마이너스인지로 나눴어요">과열 중 거래소 순유입 ${sx(XI)} · 순유출 ${sx(XO)}</span>`:'')+`<span>기다리는 중 <b>${LOG.filter(x=>x.o3==null).length}</b>건</span>`+(LOG.length>150?'<span class="mu">아래 표에는 최근 150건만 보여요</span>':'')}
 const ev=(S,k,z)=>`<details class="evd"><summary><span>${esc(z.txt)}</span><i>조건과 성적 자세히</i></summary><p class="ev"><b>조건</b> ${esc(S.d)} · <b>과거 성적</b> ${esc(OD.setupSt(k))}</p>${S.fam==='L'?'<p class="ev">비트코인까지 크게 무너진 날의 반등은 규칙을 따로 검증해 둬서 <a href="./os.html">과매도 반등</a>에서 봐요.</p>':''}</details>`;
 /* 새 데이터 (연구 2026-12-07): 과열 코인의 롱숏 비율·빗썸 프리미엄과, 연구에서 두 기간 같은 방향이었던 조건 */
 const xRead=r=>{const X=r.X;if(!X)return'–';const a=[];if(X.dv!=null)a.push(`<span class="${X.dv<=0?'dn':'up'}" title="상위 트레이더 롱 비중 − 전체 계정 롱 비중 (전체 롱 ${Math.round(X.ga*100)}%). 연구: 낮을수록 꺾이는 쪽, 높을수록 더 가는 쪽">큰손 ${X.dv>=0?'+':'−'}${Math.abs(X.dv*100).toFixed(0)}%p</span>`);
@@ -145,19 +152,46 @@ const xRead=r=>{const X=r.X;if(!X)return'–';const a=[];if(X.dv!=null)a.push(`<
   if(X.pr!=null)a.push(`<span class="${X.pr>=.01?'dn':''}" title="빗썸 원화 값 ÷ 빗썸 테더 값 ÷ 바이낸스 값 − 1. 연구: 1% 넘으면 추격 롱이 두 기간 모두 손실">빗썸 ${pc(X.pr)}</span>`);else if(X.bt===0)a.push('<span title="빗썸 원화 마켓에 없음. 연구: 이런 급등은 꺾인 뒤 숏이 두 기간 모두 손실">빗썸 없음</span>');
   return a.length?a.join(' · '):'–'};
 const xTags=r=>OD.xRules(r).map(k=>{const R=OD.XRULE[k],f=R.ref;return`<span class="tg ${R.avoid?'':R.tr==='Ln'?'up':'dn'}" title="${esc(R.n)}: ${esc(R.d)}. 연구(과거 1년, 권유 아님): ${esc(OD.XTR[R.tr])} ${f[0]}건, 승률 ${f[1]}%, 거래당 ${f[2]>0?'+':''}${f[2]}% (앞 ${f[3]} / 뒤 ${f[4]})">${R.avoid?esc(OD.XTR[R.tr])+' 피하기':esc(OD.XTR[R.tr])+' 근거'}</span>`}).join('');
+/* 거래소 순유입 (하루치, cexw.js): 반등·과열 코인만. 3시간마다 다시 봐요. 폰과 데이터 절약 모드에서는 눌렀을 때만.
+   BSC 토큰은 무료 노드가 천천히 줘서 1~2분 걸리니 표를 먼저 그리고 나중에 칸을 채워요 */
+const CX=OD.CEX,XOLD=3*36e5;let TM=(LS.get('od-tokmap',null)||{}).m||null,xfRun=false,xfErr='',xfAsk=false,CIRC=null;const xfTried=new Set();/* xfRun: 1 표의 코인을 보는 중, 2 기록을 채우는 중 */
+const xfOf=b=>{const q=TM&&TM[b];return q?CX.load(q[0]):null},qty=v=>{const a=Math.abs(v);return a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(a<1?3:0)};
+function xfCell(b){const q=TM&&TM[b],z=xfOf(b),circ=CIRC&&CIRC[b];if(!z)return xfRun===1&&(!TM||q&&q[1].length)?'<span class="sm">보는 중</span>':`<span class="sm" title="${q&&!q[1].length?'이더리움 계열 체인의 토큰이 아니라 볼 수 없어요':!TM||q?'아직 안 봤어요':'토큰 주소를 찾지 못했어요'}">–</span>`;
+  const n=z.i-z.o,top=Object.entries(z.ex).sort((a,b)=>Math.abs(b[1][0]-b[1][1])-Math.abs(a[1][0]-a[1][1])).slice(0,3).map(([e,v])=>`${CX.name(e)} ${v[0]>=v[1]?'+':'−'}${qty(v[0]-v[1])}`).join(', '),bad=CX.partial(z).length;
+  return`<span title="${esc(`${when(z.t)}까지 24시간 · 들어옴 ${qty(z.i)}, 나감 ${qty(z.o)}, 거래소끼리 ${qty(z.x)}${top?' · 순유입 큰 곳: '+top:''}${bad?' · 못 본 체인이나 시간이 있어요':''}`)}">${circ?pc(n/circ,2):(n>=0?'+':'−')+qty(n)}${bad?'*':''}</span>`}
+const xfCells=()=>document.querySelectorAll('[data-xf]').forEach(td=>{td.innerHTML=xfCell(td.dataset.xf)}),xfPaint=()=>{xfCells();xfNote()};
+function xfNote(t){const el=$('#xfs'),has=document.querySelector('[data-xf]');el.hidden=!has||!(t||xfErr||(PHONE&&!xfAsk));if(el.hidden)return;
+  if(t){el.textContent=t;return}
+  if(xfErr){el.textContent='거래소 순유입을 못 받았어요: '+xfErr+'. 다음 점검 때 다시 해요';return}
+  el.innerHTML='<button type="button" class="ghost" id="xfgo" style="min-height:32px;font-size:13px">거래소 순유입도 보기 (데이터 3MB쯤)</button>';$('#xfgo').onclick=()=>{xfAsk=true;xflow()}}
+async function xflow(){if(xfRun||PHONE&&!xfAsk||!LC)return;const R=LC[0].filter(r=>OD.SETUP[r.M.k]&&r.M.k!=='vol');xfRun=1;xfErr='';
+  try{if(R.length){xfPaint();if(!TM)xfNote('토큰 주소 목록을 받는 중… 처음 한 번만 3분쯤 걸려요');TM=await CX.tokMap(R.map(r=>r.base))||TM||{};CIRC=await OD.circMap(true);xfPaint();
+      const now=Math.floor(Date.now()/1e3),C=R.filter(r=>{const q=TM[r.base],z=q&&q[1].length&&CX.load(q[0]);return q&&q[1].length&&(!z||Date.now()-z.t>XOLD||CX.partial(z).length)}).map(r=>({pl:TM[r.base][1],t1:now,on:z=>{CX.save(TM[r.base][0],z);xfPaint()}}));
+      if(C.length){const P={};await CX.many(C,24,(c,s,d,n)=>{P[c]=`${CX.CH[c][1]} ${d}/${n}`;xfNote(`거래소 순유입을 계산하는 중… 코인 ${C.length}개 · ${Object.values(P).join(' · ')}`)})}}
+    xfRun=2;xfPaint();await xfLog()}
+  catch(e){xfErr=e.message}finally{xfRun=false;xfPaint()}}
+/* 기록에는 뜨기 전 24시간의 순유입(xn)과 유입(xi)을 유통량 대비로 적어 둬요. 입금이 많았던 코인이 더 빠지는지 나중에 견주려고요.
+   무료 노드가 일주일치만 줘서 그 안의 것만, 한 번 열 때 12건까지. 볼 수 없는 코인은 null */
+async function xfLog(){if(PHONE)return;const id=x=>x.s+x.k+x.t,now=Date.now(),T=[],ok=[];CIRC=CIRC||await OD.circMap(true);if(!TM||!CIRC)return;
+  for(const x of LOG){if(x.xn!==undefined||!OD.SETUP[x.k]||now-x.t>6.5*864e5||xfTried.has(id(x))||T.length>=12)continue;const q=TM[x.b],circ=CIRC[x.b];if(q&&!q[1].length){x.xn=null;ok.push(x);continue}if(!q||!circ)continue;
+    const put=z=>{if(CX.partial(z).length)return;x.xn=+((z.i-z.o)/circ).toFixed(6);x.xi=+(z.i/circ).toFixed(6);ok.push(x)},z=CX.load(q[0]);if(z&&Math.abs(z.t-x.t)<36e5&&!CX.partial(z).length){put(z);continue}
+    xfTried.add(id(x));T.push({pl:q[1],t1:Math.floor(Math.min(x.t,now)/1e3),on:put})}
+  const done=()=>{if(ok.length){LOG=OD.candPatch('od-cand-log',ok.splice(0),['xn','xi'],id);drawLog();drawLive()}};done();
+  /* 뜬 때가 12시간 안으로 가까운 것끼리 묶어서 받아요 */
+  T.sort((a,b)=>b.t1-a.t1);while(T.length){const a=T[0].t1,g=T.filter(x=>a-x.t1<12*3600);T.splice(0,g.length);xfNote(`기록에 넣을 거래소 순유입을 받는 중… ${g.length+T.length}건 남음`);await CX.many(g,24);done()}}
 let LC=null;
 function draw(R,info){LC=[R,info];const G=['bounce','bounceW','hotS','hot'].map(k=>[k,OD.setupNow(k)]);
-  const row=r=>{const M=r.M,ratio=M.sv>0?M.v24/M.sv:null,cu=OD.chartUrl(r.sym);return`<tr><td class="l"><a href="./view.html#${encodeURIComponent(r.base)}"><b>${esc(r.base)}</b></a><span class="tgs">${OD.leadTag(r.M)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${r.fr!=null&&r.fr<=-.0005?'<span class="tg" title="펀딩 음수: 숏이 붐빔">숏 붐빔</span>':r.fr>=.0005?'<span class="tg" title="펀딩 양수: 롱이 붐빔">롱 붐빔</span>':''}${xTags(r)}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}</span></td>
-    <td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td>${usd(M.v24)}</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(M.fcv)}">${pc(M.fcv)}</td><td>${ratio==null?'–':(ratio>=10?ratio.toFixed(0):ratio.toFixed(1))+'배'}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td><td>${r.oiC==null?'–':(r.oiC*100).toFixed(1)+'%'}</td><td class="l sm">${xRead(r)}</td>
+  const row=(r,x)=>{const M=r.M,ratio=M.sv>0?M.v24/M.sv:null,cu=OD.chartUrl(r.sym);return`<tr><td class="l"><a href="./view.html#${encodeURIComponent(r.base)}"><b>${esc(r.base)}</b></a><span class="tgs">${OD.leadTag(r.M)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${r.fr!=null&&r.fr<=-.0005?'<span class="tg" title="펀딩 음수: 숏이 붐빔">숏 붐빔</span>':r.fr>=.0005?'<span class="tg" title="펀딩 양수: 롱이 붐빔">롱 붐빔</span>':''}${xTags(r)}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}</span></td>
+    <td class="${cls(M.r24)}">${pc(M.r24)}</td><td>${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td>${usd(M.v24)}</td><td class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="${cls(M.fcv)}">${pc(M.fcv)}</td><td>${ratio==null?'–':(ratio>=10?ratio.toFixed(0):ratio.toFixed(1))+'배'}</td><td class="${cls(r.fr)}">${r.fr==null?'–':pc(r.fr,3)}</td><td>${r.oiC==null?'–':(r.oiC*100).toFixed(1)+'%'}</td>${x?`<td data-xf="${esc(r.base)}">${xfCell(r.base)}</td>`:''}<td class="l sm">${xRead(r)}</td>
     <td class="l">${cu?`<a class="wdl" href="${esc(cu)}" target="od-chart" title="${OD.CHARTTIP}">차트</a> `:''}<a class="wdl" href="./plan.html#${encodeURIComponent(r.base)}!${OD.SETUP[M.k]&&OD.SETUP[M.k].fam==='H'?'S':'L'}" title="진입 전 점검: 손절 폭, 물량, 필요한 승률">점검</a> <a class="wdl" href="./cvd.html#${encodeURIComponent(r.base)}">CVD</a> <a class="wdl" href="./coin.html#${encodeURIComponent(r.base)}!wd">출금</a></td></tr>`};
-  const head='<thead><tr><th class="l">코인</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th>거래대금</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="선물 시장가 순매수 ÷ 선물 거래대금">선물 순매수</th><th title="선물 거래대금 ÷ 현물 거래대금. 크면 레버리지가 끌고 가는 움직임">선물÷현물</th><th>펀딩</th><th title="미결제약정 수량 ÷ 유통량">OI÷유통량</th><th class="l" title="과열 코인만. 큰손 = 바이낸스 상위 트레이더 롱 비중 − 전체 계정 롱 비중, 바이비트 = 계정 롱 비중, 빗썸 = 원화 값이 바이낸스보다 비싼 정도">롱숏 · 빗썸</th><th class="l">더 보기</th></tr></thead>';
+  const head=x=>'<thead><tr><th class="l">코인</th><th>24시간</th><th title="최근 24시간 선물 거래대금 ÷ 앞 7일 하루 평균">거래량</th><th>거래대금</th><th title="바이낸스 현물 시장가 순매수 ÷ 현물 거래대금">현물 순매수</th><th title="선물 시장가 순매수 ÷ 선물 거래대금">선물 순매수</th><th title="선물 거래대금 ÷ 현물 거래대금. 크면 레버리지가 끌고 가는 움직임">선물÷현물</th><th>펀딩</th><th title="미결제약정 수량 ÷ 유통량">OI÷유통량</th>'+(x?'<th title="최근 24시간 거래소로 들어온 양 − 나간 양, 유통량 대비. 거래소끼리 옮긴 것은 뺐어요. 칸에 손을 올리면 들어온 양과 나간 양이 나와요">거래소 순유입</th>':'')+'<th class="l" title="과열 코인만. 큰손 = 바이낸스 상위 트레이더 롱 비중 − 전체 계정 롱 비중, 바이비트 = 계정 롱 비중, 빗썸 = 원화 값이 바이낸스보다 비싼 정도">롱숏 · 빗썸</th><th class="l">더 보기</th></tr></thead>';
   let h='';for(const [k,z] of G){const S=OD.SETUP[k],L=R.filter(r=>r.M.k===k).sort((a,b)=>b.M.vr-a.M.vr);
-    h+=`<div class="grp ${z.tone||'nu'}"><h2>${esc(S.n)} <small>${L.length}개${z.weak?' · 성적이 약해서 참고용':''}</small></h2>${ev(S,k,z)}${L.length?`<div class="tbl"><table>${head}<tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="none">지금 해당하는 코인이 없어요.</p>'}</div>`}
+    h+=`<div class="grp ${z.tone||'nu'}"><h2>${esc(S.n)} <small>${L.length}개${z.weak?' · 성적이 약해서 참고용':''}</small></h2>${ev(S,k,z)}${L.length?`<div class="tbl"><table>${head(1)}<tbody>${L.map(r=>row(r,1)).join('')}</tbody></table></div>`:'<p class="none">지금 해당하는 코인이 없어요.</p>'}</div>`}
   h+=`<div class="grp nu"><h2>과열 코인 읽는 법 <small>누가 끌었나</small></h2><p class="ev">과열 코인 이름 옆 표시를 누르거나 손을 올리면 과거 성적이 나와요. ${Object.values(OD.LEAD).map(L=>`<b class="${L.tone}">${L.n}</b>: ${esc(L.tip.split(': ').slice(1).join(': '))}`).join('<br>')}</p><p class="ev"><b>롱숏 · 빗썸 칸</b> (2026-12-07 추가): 사이트에 없던 데이터로 다시 본 <a href="./study.html#s1207x">연구</a>에서 앞·뒤 두 기간 같은 방향이었던 조건이에요. 조건에 맞으면 코인 이름 옆에 표시가 붙어요. 과거 통계일 뿐 권유가 아니고, 뒤 기간만 보면 우연과 구분이 안 돼서 아래 '새 데이터 조건 실전 기록'이 쌓일 때까지는 참고만 하세요.<br>${Object.values(OD.XRULE).map(R=>`<b class="${R.avoid?'':R.tr==='Ln'?'up':'dn'}">${esc(R.n)}</b>: ${esc(OD.XTR[R.tr])} ${R.ref[2]>0?'+':''}${R.ref[2]}% (앞 ${R.ref[3]} / 뒤 ${R.ref[4]}, ${R.ref[0]}건)${R.avoid?' · 피할 쪽':''}`).join('<br>')}</p></div>`;
   const V=R.filter(r=>r.M.k==='vol').sort((a,b)=>b.M.vr-a.M.vr).slice(0,25);
-  h+=`<div class="grp nu"><h2>거래량만 터진 코인 <small>${V.length}개</small></h2><p class="ev">24시간 ±4% 넘게 움직이고 거래량이 평소 3배 넘게 터졌지만 위 조합에는 안 들어가요. 연구에서 이 상태만으로는 방향 근거가 없었어요 (크게 움직일 가능성만 높음). 참고용이에요.</p>${V.length?`<div class="tbl"><table>${head}<tbody>${V.map(row).join('')}</tbody></table></div>`:'<p class="none">없어요.</p>'}</div>`;
+  h+=`<div class="grp nu"><h2>거래량만 터진 코인 <small>${V.length}개</small></h2><p class="ev">24시간 ±4% 넘게 움직이고 거래량이 평소 3배 넘게 터졌지만 위 조합에는 안 들어가요. 연구에서 이 상태만으로는 방향 근거가 없었어요 (크게 움직일 가능성만 높음). 참고용이에요.</p>${V.length?`<div class="tbl"><table>${head()}<tbody>${V.map(r=>row(r)).join('')}</tbody></table></div>`:'<p class="none">없어요.</p>'}</div>`;
   h+=`<p class="sm" style="margin-top:10px">${esc(OD.setupAt())} · ${info.src==='worker'?`워커가 24시간 ±4% 넘게 움직인 ${info.all}종목을 돌아가며 보는 중이에요 (마지막 신호 ${when(info.hb)}). 그중 최근 24시간에 조합에 걸린 ${info.chk}종목을 지금 값으로 다시 계산했어요.`:`전체 ${info.all}종목 중 24시간 ±4% 넘게 움직인 ${info.chk}종목을 자세히 봤어요.`}</p>`;
-  $('#out').innerHTML=h}
+  $('#out').innerHTML=h;xfNote()}
 /* 기록이 어디까지 빠짐없는지 알려 주고, 빈 시간(12시간 넘게)은 채워요. 폰과 데이터 절약 모드에서는 눌렀을 때만 */
 const PHONE=matchMedia('(hover:none)').matches||!!(navigator.connection&&navigator.connection.saveData),day=t=>new Date(t).toLocaleDateString('ko-KR',{month:'long',day:'numeric'}),OTHER='이 사이트를 연 다른 탭에서 빈 시간을 채우는 중이에요. 끝나면 여기에도 나와요.';let filling=false;
 function cover(err){const g=OD.candGap(),el=$('#cov'),f=LOG.filter(x=>x.f).length;if(filling)return;
@@ -177,8 +211,8 @@ async function run(ev){if(busy)return;const force=!!(ev&&ev.type==='click');busy
     const C=await OD.candScan((d,n,w)=>{$('#bar').style.width=(d/n*90)+'%';$('#stat').textContent=w?'바이낸스가 막혀서 기다리는 중… 풀리면 이어서 점검해요':`자세히 보는 중… ${d}/${n}`},force);
     draw(C.R,C);LOG=OD.candLog();$('#bar').style.width='100%';const CM=C.circ;
     $('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${Math.round((Date.now()-t0)/1000)}초 · 15분마다 다시 봐요`;
-    await fill();drawLog();drawLive();XL=OD.xLog();await xfill();xdraw();refill();
-    if(!CM)OD.circMap().then(m=>{if(m)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
+    await fill();drawLog();drawLive();XL=OD.xLog();await xfill();xdraw();refill();xflow();
+    OD.circMap().then(m=>{if(m&&m!==CIRC){CIRC=m;xfCells()}if(m&&!CM)$('#stat').textContent+=' · 유통량을 받아 뒀어요. 다음 점검부터 OI÷유통량이 나와요'});
   }catch(e){failed=true;const L=OD.candLast();$('#stat').textContent='새로 받지 못했어요: '+e.message+(L?` · 아래는 ${when(L.t)} 결과예요`:'')}finally{busy=false;$('#go').disabled=false}}
 const when=t=>new Date(t).toLocaleString('ko-KR',new Date(t).toDateString()===new Date().toDateString()?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 $('#go').onclick=run;$('#clr').onclick=()=>{const b=$('#clr');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='정말 지울까요? 한 번 더 누르세요';return}LOG=[];LS.set('od-cand-log',LOG);/* 지운 뒤에는 지금부터 다시 쌓아요 */LS.set('od-cand-cov',{a:Date.now(),t:Date.now()});try{localStorage.removeItem('od-cand-fill')}catch(e){}delete b.dataset.sure;b.textContent='기록 지우기';drawLog();drawLive();cover()};
