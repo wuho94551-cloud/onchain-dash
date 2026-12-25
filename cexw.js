@@ -531,9 +531,13 @@ const DEC={};async function decOf(c,a){if(c==='sol')return(await solMint(a)||[0,
 /* ---- 나누기: i 들어옴, o 나감 (거래소 밖과), x 거래소끼리. ex[거래소]=[들어옴,나감](거래소끼리 포함), h[시간 번호]=[들어옴,나감], big 큰 이동.
    같은 거래소 안에서 옮긴 것은 빼요. 다른 거래소의 입금 주소로 보낸 것은 거래소끼리로 세고, 그 주소가 나중에 거래소로 모아 보낼 때 두 번 세지 않아요 ---- */
 const zero=()=>({i:0,o:0,x:0,ex:{},h:{},big:[],ch:[]});
-function tally(Z,S,c,k,dec,t0,t1){const q=10**dec,ex=S.ex,dep=deps(S.L,ex,k),own=new Map(),B=[];
+/* 거래소가 자기 입금 주소나 이름 모를 자기 금고로 보냈다가 되돌아온 양 (이동 → 뺄 양). 나감과 들어옴에 한 번씩 잡히지 않게 양쪽에서 빼요. 순유입은 그대로예요 */
+function backs(L,ex,dep,k,t1){const Q=new Map(),m=new Map(),put=(l,v)=>m.set(l,(m.get(l)||0)+v);for(const l of L){if(l.k!==k||l.ts>t1)continue;const a=ex.get(l.f),b=ex.get(l.t);
+  if(a&&!b&&dep.get(l.t)===a)(Q.get(l.t)||Q.set(l.t,[]).get(l.t)).push([l,l.v]);
+  else if(b&&!a&&dep.get(l.f)===b){const q=Q.get(l.f)||[];let r=l.v;while(r&&q.length){const p=Math.min(r,q[0][1]);put(q[0][0],p);put(l,p);r-=p;if(!(q[0][1]-=p))q.shift()}}}return m}
+function tally(Z,S,c,k,dec,t0,t1){const q=10**dec,ex=S.ex,dep=deps(S.L,ex,k),back=backs(S.L,ex,dep,k,t1),own=new Map(),B=[];
   const E=(e,j,v)=>{(Z.ex[e]=Z.ex[e]||[0,0])[j]+=v},H=(l,j,v)=>{const h=Math.floor(l.ts/3600);(Z.h[h]=Z.h[h]||[0,0])[j]+=v},big=(l,v,w,a,b)=>B.push([v,w,a,b,Math.round(l.ts),c,l.tx]);
-  for(const l of S.L){if(l.k!==k)continue;const v=l.v/q,a=ex.get(l.f),b=ex.get(l.t),on=l.ts>=t0&&l.ts<=t1;if(!a&&!b||a===b)continue;
+  for(const l of S.L){if(l.k!==k)continue;const v=(l.v-(back.get(l)||0))/q,a=ex.get(l.f),b=ex.get(l.t),on=l.ts>=t0&&l.ts<=t1;if(!a&&!b||a===b||v<=l.v/q*1e-9)continue;
     if(a){const d=b||dep.get(l.t);
       if(d&&d!==a){if(!b)own.set(l.t,(own.get(l.t)||0)+v);if(on){Z.x+=v;E(a,1,v);if(b)E(b,0,v);big(l,v,'x',a,d)}}
       else if(on){Z.o+=v;E(a,1,v);H(l,1,v);big(l,v,'o',a,'')}}
