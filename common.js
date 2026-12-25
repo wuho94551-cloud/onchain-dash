@@ -1,6 +1,14 @@
 /* 온체인 데스크 공통: 종목 종류 구분 + 캔들/볼륨 프로파일 차트 창 */
 (function(){
-const LWC='https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';
+const LWC='https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js',LWCH='sha384-OK7vELvjHdhUFi31JYioPIcRHTROLdcDa6ZsNWgvgLaKj+9JqhU0Ad8g4wz3CXjA';/* 파일이 이 지문과 다르면 브라우저가 실행하지 않아요. 판을 올리면 지문도 바꿔야 해요 */
+/* ---- 둘째 자물쇠 ----
+   화면에 그리는 값은 언제나 esc로 감싸요. 한 곳이 빠져도 그 글자 속 코드가 저장해 둔 키를 읽지 못하게, 태그에 적힌 on…="" 코드는 이 사이트에서 아예 돌지 않게 해 둬요.
+   그래서 단추와 그림의 동작은 태그에 적지 말고 addEventListener로 붙여야 해요 */
+{const m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="script-src-attr 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'";document.head.appendChild(m)}
+/* 못 받은 그림: 코인 그림은 다음 주소로, 그것도 안 되면 글자 배지로. 지갑의 토큰 그림은 자리만 비워요 */
+document.addEventListener('error',e=>{const i=e.target;if(!i||i.tagName!=='IMG')return;
+  if(i.matches('.od-ic')){if(i.dataset.alt){i.src=i.dataset.alt;i.dataset.alt='';return}const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=i.style.cssText;b.style.fontSize=Math.round((parseFloat(i.style.width)||20)*.38)+'px';b.textContent=i.dataset.b||'';i.replaceWith(b)}
+  else if(i.matches('.ic'))i.style.visibility='hidden'},true);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* ---- 바이낸스 요청 한도와 거절 ----
@@ -257,7 +265,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   const badge=`<span class="od-ic od-icb" style="${s};font-size:${Math.round(px*.38)}px">${esc(t)}</span>`;
   const alt=`https://assets.coincap.io/assets/icons/${encodeURIComponent(sym.toLowerCase())}@2x.png`;
   const first=ICN[sym]||alt;
-  return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{const b=document.createElement('span');b.className='od-ic od-icb';b.style.cssText=this.style.cssText+';font-size:${Math.round(px*.38)}px';b.textContent=this.dataset.b;this.replaceWith(b)}">`}
+  return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}">`}
 /* ---- 설정 옮기기 · 백업 ----
    파일: 설정과 기록(후보 기록·매매 일지·실전 기록) 전부. 불러오면 설정은 파일 것으로 바뀌고, 기록·관심 코인·저장 지갑은 지우지 않고 합쳐요.
    코드: 설정만 짧게. 어느 쪽에도 API 키·토큰·워커 주소는 넣지 않고, 다시 받으면 되는 저장본(캐시)도 빼요 */
@@ -889,7 +897,7 @@ function picker(btn,onPick,opt={}){
 }
 
 /* ---- 차트 창 ---- */
-let lwcP=null;const loadLWC=()=>lwcP||(lwcP=new Promise((res,rej)=>{if(window.LightweightCharts)return res();const s=document.createElement('script');s.src=LWC;s.onload=res;s.onerror=()=>rej(new Error('차트 라이브러리를 불러오지 못했어요'));document.head.appendChild(s)}));
+let lwcP=null;const loadLWC=()=>lwcP||(lwcP=new Promise((res,rej)=>{if(window.LightweightCharts)return res();const s=document.createElement('script');s.src=LWC;s.integrity=LWCH;s.crossOrigin='anonymous';s.onload=res;s.onerror=()=>{lwcP=null;rej(new Error('차트 라이브러리를 불러오지 못했어요'))};document.head.appendChild(s)}));
 const css=`
 .odc-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
 .odc{background:var(--bg);color:var(--ink);width:min(1100px,100%);max-height:96vh;overflow:auto;border:1px solid var(--ink);padding:14px 16px}
@@ -1119,7 +1127,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=11;
+var WORKER_V=12;
 /* ---- 차트 시간: Lightweight Charts는 받은 시각을 늘 UTC로 적어서, 그대로 넣으면 한국에서는 9시간 늦게 보여요. 봉 시각(초)에 이 기기의 시차를 더해 시간 축과 십자선을
    사이트의 다른 시각과 맞춰요. 하루 봉(day)은 날짜가 밀리지 않게 그대로 ---- */
 const CHART_TZ=-new Date().getTimezoneOffset()*60,CHART_LOC={locale:'ko-KR',dateFormat:'yyyy-MM-dd'},chartT=(sec,day)=>sec+(day?0:CHART_TZ);
@@ -1133,7 +1141,7 @@ function chartNav(chart,el){if(!chart||!el||el.dataset.odNav)return;el.dataset.o
 function whGet(){try{return JSON.parse(localStorage.getItem('od-wh')||'null')}catch(e){return null}}
 async function workerHealth(force){const w=workerCfg();if(!w)return{ok:false,none:true};const c=whGet();if(!force&&c&&c.url===w.url&&Date.now()-c.t<30*60e3)return c;
   const t0=Date.now();let o;try{const r=await tfetch(w.url.replace(/\/+$/,'')+'/health?json=1',{headers:{'x-key':w.key}},10000);const h=await r.json().catch(()=>null);
-    o={t:Date.now(),url:w.url,ok:r.ok&&!!h&&h.v!=null,code:r.status,ms:Date.now()-t0,v:h&&h.v!=null?h.v:null,good:!!(h&&h.ok),keyOk:!!(h&&h.keyOk),chat:!!(h&&h.chat),cfgFrom:h&&h.cfgFrom||null,cron:h&&h.cron||null}}
+    o={t:Date.now(),url:w.url,ok:r.ok&&!!h&&h.v!=null,code:r.status,ms:Date.now()-t0,v:h&&h.v!=null?h.v:null,good:!!(h&&h.ok),keyOk:!!(h&&h.keyOk),tg:!!(h&&h.tg),kv:!!(h&&h.kv),chat:!!(h&&h.chat),cfgFrom:h&&h.cfgFrom||null,cron:h&&h.cron||null}}
   catch(e){o={t:Date.now(),url:w.url,ok:false,code:0}}
   try{localStorage.setItem('od-wh',JSON.stringify(o))}catch(e){}phPaint();try{dispatchEvent(new Event('od-wh'))}catch(e){}return o}
 function phState(){const w=workerCfg();if(!w)return['#9a9a9a','폰 알림: 이 기기는 워커와 연결 안 됨 (사이트를 꺼도 오는 알림은 워커에서 보내요)','이 기기는 연결 안 됨'];const h=whGet();
@@ -1146,7 +1154,7 @@ async function workerPut(path,body){const w=workerCfg();if(!w)return{skipped:tru
 function getLines(){try{return JSON.parse(localStorage.getItem('od-lines')||'[]')}catch(e){return[]}}
 async function setLines(L){localStorage.setItem('od-lines',JSON.stringify(L));window.dispatchEvent(new Event('od-lines'));try{return await workerPut('/lines',L)}catch(e){toast('폰 알림 워커에 못 올렸어요',e.message);return{error:e.message}}}
 /* 폰 알림 워커와 같이 쓰는 코드(worker/odesk-alert.js): 알림선, 새 상장, 폰 알림 미리 보기. 필요할 때만 불러와요. 파일이 바뀌면 여기 번호만 올려요 */
-let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=27').then(m=>m.default).catch(e=>{ODW=null;throw e});
+let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=28').then(m=>m.default).catch(e=>{ODW=null;throw e});
 /* 알림선은 워커와 같은 코드(lines)로 봐요. 거래소마다 이름과 묶음 단위가 다른 코인을 거기서 맞춰요. 안 보이는 탭에서도 1분마다 보고, 다른 탭이 방금 봤으면(od-ln-at) 넘어가요 */
 async function checkLinesHere(){const L=getLines();if(!L.length||Date.now()-LS.get('od-ln-at',0)<50e3)return;LS.set('od-ln-at',Date.now());try{const{hit}=await(await workerMod()).lines.check(L);if(!hit.length)return;
   const now=getLines(),had=new Set(now.map(l=>l.id));for(const{l,p}of hit)if(had.has(l.id))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym,ring:1});
@@ -1428,5 +1436,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;let el=e.target.closest&&e.target.closest('[title]');if(!el&&e.target.closest){const d=e.target.closest('.pt td[data-l]');el=d&&d.closest('table').tHead?.rows[0].cells[d.cellIndex]}if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,listTag,ulOpen,ulMerge,ulRisk,ulGet,ULN,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={loadLWC,FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,listTag,ulOpen,ulMerge,ulRisk,ulGet,ULN,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();

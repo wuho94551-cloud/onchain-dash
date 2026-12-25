@@ -114,7 +114,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   </div>
   <p class="sub" style="margin-top:14px"><b>출처</b>: 가격·차트·미결제약정·펀딩비·롱숏 계정 비율은 Binance USDⓈ-M 무기한 선물(fapi.binance.com). Binance에 없는 코인만 Bybit(api.bybit.com) 값을 쓰고, 그때는 칸마다 Bybit라고 적어요. '급등 준비' 점수만은 신호 검증과 같은 기준이어야 해서 예전처럼 Bybit 펀딩비·미결제약정과 Binance 체결을 함께 써요. CVD는 바이낸스 USDⓈ-M 선물 1시간 봉의 시장가 매수량(fapi.binance.com). 청산 추정은 바이낸스 1시간 봉 + Bybit 미결제약정·계정 비율로 계산해요. 바이낸스 선물에 없는 코인만 Gate.io 선물로 대신해요. 바이낸스가 요청을 잠시 막으면 5분까지는 막히기 전 값을 시각과 함께 두고, 그보다 길면 Bybit 값을 표시와 함께 보여줘요. 평단 나눠 보기는 바이낸스 선물 공개 통계(futures/data: 상위 트레이더 포지션 비율, 전체 계정 비율, 미결제약정 기록, 시장가 매수/매도 비율)와 체결 내역(fapi·api.binance.com aggTrades). 1분마다 새로 받아요. <span id="src-now"></span> <a href="./watch.html" id="lw">호가 감시 →</a> <a href="./coin.html" id="lc">코인 분석 →</a></p>
 </section>
-<script src="./common.js?v=69"></script>
+<script src="./common.js?v=70"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -180,7 +180,7 @@ async function load(){const b=BASE;if(LKB!==b){LKB=b;try{OD.coinLinks($('#clinks
   $('#kp').innerHTML=[['가격',fp(p),pc(BD?BD.c24:d.c24)+' · 24시간 · '+EX],['미결제약정',usd(BD&&BD.oiv?BD.oiv:+t.openInterestValue),'24시간 '+pc(doiD,1)+' · '+ex(BD&&BD.oiv)],['펀딩비 (하루)',OD.FUND.cell(...FN),OD.FUND.per(...FN)+(left!=null?` · 정산 ${left>=60?Math.floor(left/60)+'시간 ':''}${left%60}분 뒤`:'')+' · '+ex(BD&&BD.fr!=null)],
     ['선물 CVD 24시간',d.cvd!=null?`<span class="${d.cvd>=0?'up':'dn'}">${usd(d.cvd)}</span>`:'–',d.cvd4!=null?`4시간 <span class="${d.cvd4>=0?'up':'dn'}">${usd(d.cvd4)}</span> · ${XN}${fOld?' '+hm(fOld):''}`:fNo==='blk'?'바이낸스가 막혀서 비워 둠':fNo==='net'?'받지 못함':'데이터 없음'],
     ['롱숏 계정 비율',(BD&&BD.lsr!=null?BD.lsr:lsr)!=null?(BD&&BD.lsr!=null?BD.lsr:lsr).toFixed(2):'–',(BD&&BD.lsr!=null?ex(1):SRC==='gate'?'Gate.io':'Bybit')+' · 1보다 크면 롱 계정이 많음'],['위·아래 청산 비',d.up!=null&&d.dn?(d.up/d.dn).toFixed(2)+'x':d.up?'위쪽만':'–','숏 청산(위) ÷ 롱 청산(아래)'],
-    ['48시간 위치',d.pos!=null?(d.pos*100).toFixed(0)+'%':'–','0% = 48시간 최저'],['급등 준비',`${sg.hits}/${sg.max}`,`<a href="#calc" onclick="document.getElementById('calc').open=true">계산기로 크기 정하기 ↓</a>`]].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('');
+    ['48시간 위치',d.pos!=null?(d.pos*100).toFixed(0)+'%':'–','0% = 48시간 최저'],['급등 준비',`${sg.hits}/${sg.max}`,`<a href="#calc" data-calc>계산기로 크기 정하기 ↓</a>`]].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('');
   const NM=['① 포지션 누적','② 펀딩 음수','③ 체결 매수 우위','④ 상단 숏 클러스터','⑤ 바닥권'];
   $('#sig').innerHTML=NM.map((n,i)=>P.on[i]?`<span class="${sg.C[i]?'on':''}" title="${esc(OD.sigText(P)[i])}">${n}${sg.C[i]==null?' (데이터 없음)':''}</span>`:'').join('');
   // mini charts
@@ -199,6 +199,8 @@ async function load(){const b=BASE;if(LKB!==b){LKB=b;try{OD.coinLinks($('#clinks
 }
 /* ---- 포지션 계산기 ---- */
 const KS=JSON.parse(localStorage.getItem('vw-calc')||'{}');if(KS.bal)$('#k-bal').value=KS.bal;if(KS.risk)$('#k-risk').value=KS.risk;if(KS.lev)$('#k-lev').value=KS.lev;if(localStorage.getItem('vw-calc-open'))$('#calc').open=true;
+/* 이 페이지는 주소의 # 뒤가 코인 이름이라, #calc로 넘어가면 CALC라는 코인을 열려고 해요. 주소는 두고 펴서 보여 줘요 */
+$('#kp').addEventListener('click',e=>{if(!e.target.closest('[data-calc]'))return;e.preventDefault();$('#calc').open=true;$('#calc').scrollIntoView({behavior:'smooth',block:'center'})});
 $('#calc').addEventListener('toggle',()=>{if($('#calc').open)localStorage.setItem('vw-calc-open',1);else localStorage.removeItem('vw-calc-open')});
 let LASTP=null,LASTSC=1;/* LASTSC: 화면에 보이는 계약 하나에 든 코인 수. 알림선에 같이 적어 둠 */
 function calc(){const v=id=>{const x=$(id).value;return x===''?null:+x};const bal=v('#k-bal'),rk=v('#k-risk'),en=v('#k-en'),sl=v('#k-sl'),tp=v('#k-tp'),lev=Math.max(1,v('#k-lev')||1),side=$('#k-side').value,L=side==='L';
