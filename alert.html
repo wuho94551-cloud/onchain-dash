@@ -151,7 +151,7 @@ a.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;fon
     <li>봇 토큰은 Cloudflare 비밀값에만 있고, 이 사이트나 코드에는 들어가지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=70"></script>
+<script src="./common.js?v=71"></script>
 <script>
 {
 
@@ -255,7 +255,7 @@ function nxPaint(wait){const w=OD.workerCfg(),V=OD.WORKER_V,b=(k,t,g)=>`<button 
     :!h.kv?['지금 할 일: 저장소(KV) 연결하기','워커 → Settings → Bindings에 KV namespace를 STATE라는 이름으로 넣어요.',cf+re]
     :!up?['지금 할 일: 받을 방 정하기','텔레그램에서 봇을 열어 아무 말이나 하나 보낸 뒤 눌러 주세요. 그 방을 찾아 아래 조건과 함께 워커에 올리고, 테스트 메시지까지 보내요.',b('finish','연결 마치기')]
     :h.cron==='stale'?['지금 할 일: 1분마다 돌게 하기','워커가 멈춰 있어요. 워커 → Settings → Trigger Events에 Cron * * * * * 가 있는지 보세요.',cf+re]
-    :h.v<V?[`워커 코드가 옛 버전이에요 (v${h.v}, 새 버전은 v${V})`,'한 번만 연결해 두면 다음부터는 저절로 바뀌어요. 지금 설정과 기록은 그대로 남아요.',b('auto','저절로 바뀌게 연결하기')+b('copy','코드 복사해서 붙여 넣기',1)+b('test','테스트 메시지 보내기',1)]
+    :h.v<V?[`워커 코드가 옛 버전이에요 (v${h.v}, 새 버전은 v${V})`,'한 번만 연결해 두면 다음부터는 저절로 바뀌어요. 지금 설정과 기록은 그대로 남아요.'+(h.v<13?' v13부터는 설정, 저장 지갑, 매매 일지를 날마다 워커에 백업해 둬요.':''),b('auto','저절로 바뀌게 연결하기')+b('copy','코드 복사해서 붙여 넣기',1)+b('test','테스트 메시지 보내기',1)]
     :['폰 알림이 켜져 있어요',h.cron==='ok'?'워커가 1분마다 확인하고 있어요.':'워커가 확인을 시작하면 15분 안에 여기에 기록이 보여요.',b('test','테스트 메시지 보내기')];
   $('nx').innerHTML=`<b>${t}</b><p>${d}</p><div class="ctl">${a}</div>`}
 $('nx').addEventListener('click',e=>{const b=e.target.closest('[data-nx]');if(b)busy(b,NX[b.dataset.nx],$('nxm'))()});

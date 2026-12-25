@@ -124,7 +124,7 @@ button.sm{min-height:30px;padding:0 10px;font-size:13px}
   <div id="mlist"></div>
 </div>
 </section>
-<script src="./common.js?v=70"></script>
+<script src="./common.js?v=71"></script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -132,9 +132,13 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const MIS=['손절 안 지킴','늦은 진입(추격)','너무 일찍 익절','레버리지 과다','계획 없이 진입','물타기','뉴스·SNS 보고 진입'];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* ---- 저장: 이 기기(localStorage) + GitHub Gist(암호화) ---- */
-let DB=(()=>{try{return JSON.parse(localStorage.getItem('od-journal')||'null')||{trades:[],memos:[]}}catch(e){return{trades:[],memos:[]}}})();
+const readDB=()=>{let o=null;try{o=JSON.parse(localStorage.getItem('od-journal'))}catch(e){}return{trades:o?.trades||[],memos:o?.memos||[]}};
+let DB=readDB();
+/* 다른 탭에서 그 사이에 적은 것을 덮지 않게, 저장하기 전에 저장된 것과 합쳐요. 같은 것은 나중에 고친 쪽, 지운 것은 del로 남아서 되살아나지 않아요 */
+const fresh=()=>{const o=readDB();DB={trades:merge(DB.trades,o.trades),memos:merge(DB.memos,o.memos)}};
+addEventListener('storage',e=>{if(e.key==='od-journal'){fresh();renderAll()}});
 const live=a=>a.filter(x=>!x.del);
-function saveLocal(){localStorage.setItem('od-journal',JSON.stringify(DB));schedulePush();pushSummary()}
+function saveLocal(){fresh();localStorage.setItem('od-journal',JSON.stringify(DB));schedulePush();pushSummary()}
 /* 주간 리포트용 요약(끝난 매매의 코인·손익·셋업·실수만)을 폰 알림 워커로 */
 let sumT=0;function pushSummary(){if(!OD.workerCfg())return;clearTimeout(sumT);sumT=setTimeout(()=>{const T=live(DB.trades).filter(t=>t.closeAt&&t.closeAt>Date.now()-35*864e5&&pnl(t)).map(t=>{const p=pnl(t);return{y:t.sym,p:+p.pct.toFixed(3),u:p.usd!=null?+p.usd.toFixed(2):null,s:t.setup||'',m:t.mis||[],c:t.closeAt}});OD.workerPut('/journal',T).catch(()=>{})},3000)}
 const enc=new TextEncoder(),dec=new TextDecoder(),b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -152,7 +156,7 @@ async function sync(){if(!KEY||!TOK()||syncing)return;syncing=true;acc('동기�
   try{let id=await findGist();
     if(id){const g=await gh('/gists/'+id);const f=g.files[FN];if(f){let txt=f.content;if(f.truncated)txt=await (await fetch(f.raw_url)).text();
         let remote;try{remote=await open_(txt)}catch(e){throw new Error('암호가 달라요. 처음 잠글 때 쓴 암호를 넣어 주세요')}
-        DB={trades:merge(DB.trades,remote.trades||[]),memos:merge(DB.memos,remote.memos||[])};localStorage.setItem('od-journal',JSON.stringify(DB))}}
+        fresh();DB={trades:merge(DB.trades,remote.trades||[]),memos:merge(DB.memos,remote.memos||[])};localStorage.setItem('od-journal',JSON.stringify(DB))}}
     const body=JSON.stringify({files:{[FN]:{content:await seal(DB)}}});
     if(id)await gh('/gists/'+id,{method:'PATCH',body});else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'OnchainDesk 매매 일지 (암호화됨)',public:false,files:{[FN]:{content:await seal(DB)}}})});localStorage.setItem('od-gist-id',g.id)}
     acc(`동기화됨 · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`);renderAll()}

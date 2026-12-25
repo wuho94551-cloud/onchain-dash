@@ -99,7 +99,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=70"></script>
+<script src="./common.js?v=71"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -195,7 +195,7 @@ let failed=false;
 async function run(manual){if(busy)return;busy=true;failed=false;$('#go').disabled=true;$('#stat').textContent='시세 받는 중…';
   try{const h=await scanH4(manual&&(!H4C||Date.now()-H4C.at>36e5));const W=h.R.filter(x=>x.r4<=NEAR);
     $('#stat').textContent='비트코인으로 시장 투매 여부 확인 중…';const G=GATE=await gate();
-    const seen=LS.get('od-os-seen',{}),now=Date.now(),L=LS.get('od-os-log',[]);
+    const seen=LS.get('od-os-seen',{}),now=Date.now(),L=[];/* 새로 뜬 것 */
     if(G.on&&G.age<=4){const id='gate|'+G.start;if(!seen[id]){seen[id]=now;OD.notify('시장 투매 시작',`비트코인 24시간 ${G.r24.toFixed(1)}% · 4시간 RSI ${G.r4.toFixed(1)} · 첫 2시간의 신호는 B로만 봐요`,{side:'dn',href:'./os.html',from:'과매도 반등'})}}
     if(G.recent){$('#stat').textContent='15분봉 신호 확인 중…';
       for(const x of W)x.s=null;let q=0;
@@ -206,7 +206,9 @@ async function run(manual){if(busy)return;busy=true;failed=false;$('#go').disabl
           L.unshift({id,sym:x.sym,base,tf:TF,k:e.k,t:e.t,ct:e.ct,c:e.c,atr:e.atr,r4:e.r4,d7:e.d7,g:e.g,ga:e.ga,body:e.body,n4:e.n4,la:e.la,lo:e.lo,d4:fin(e.d4)?Math.round(e.d4*10)/10:null,big:e.big,p:e.p?1:0,tp:TP});
           if(apx(e)){const q=lv(e);OD.notify(`${base} 투매 반등 A+`,`종가 ${px(e.c)} · 손절 ${px(q.sl)} (−${q.sp.toFixed(1)}%) · 익절 ${px(q.tg)} (+${q.tp.toFixed(1)}%) · 레버리지 ${q.lev}배 이하 · ${hm(due(e))}까지 정리 · 동시 ${e.n4}개`,{side:'L',href:'./os.html',from:'과매도 반등'})}}}}
     else for(const x of W)x.s=null;
-    for(const k in seen)if(now-seen[k]>3*864e5)delete seen[k];LS.set('od-os-seen',seen);LS.set('od-os-log',L.slice(0,500));
+    for(const k in seen)if(now-seen[k]>3*864e5)delete seen[k];LS.set('od-os-seen',seen);
+    /* 훑는 동안 다른 탭이 적은 것을 덮지 않게 저장할 때 다시 읽어서 더해요 */
+    if(L.length){const O=LS.get('od-os-log',[]),had=new Set(O.map(x=>x.id));LS.set('od-os-log',[...L.filter(x=>!had.has(x.id)),...O].slice(0,OD.CAP['od-os-log']))}
     await fill();draw(h,W,G);$('#stat').textContent=`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 점검 · ${h.R.length}종목 · 시장 투매 ${G.on?'켜짐':'꺼짐'}`}
   catch(e){failed=true;$('#stat').textContent='실패: '+(e&&e.message||e)}finally{busy=false;$('#go').disabled=false}}
 addEventListener('od-bin-up',()=>{if(failed)run(false)});
@@ -225,7 +227,7 @@ async function fill(){const L=LS.get('od-os-log',[]),now=Date.now();let n=0;
         if(b){x.br=b.r-FEE;x.o=b.o;if(f)x.R=x.br/((1-sp/e)*100);
           if(b.o==='h'&&apx(x)&&now-end<2*36e5)OD.notify(`${x.base} 투매 반등 A+ 24시간 지남`,`아직 들고 있다면 정리할 시간이에요. 진입 ${px(e)}, 지금까지 ${x.br>0?'+':''}${x.br.toFixed(1)}%`,{side:x.br>0?'L':'dn',href:'./os.html',from:'과매도 반등'})}}
       await sleep(150)}catch(e){if(e&&e.binBlock)break}}
-  if(n)LS.set('od-os-log',L)}
+  if(n)OD.candPatch('od-os-log',L,['try','e','f12','br','o','R'],x=>x.id||x.sym+x.k+x.t)}
 function gateBox(h,W,G){if(!G)return'';const b25=h.R.length?h.R.filter(x=>x.r4<=25).length/h.R.length*100:NaN,Q=W.filter(qual),ok=Q.length,ap=Q.filter(fast).length,ah=G.age/4;
   const msg=!G.on?'지금은 쉬는 구간이에요. 시장 투매가 아닐 때의 과매도 반등은 검증에서 해마다 손실이었어요. 비트코인이 하루에 7% 넘게 빠지거나 4시간 RSI가 25 아래로 내려가면 켜져요.'
     :!G.big?`비트코인이 하루에 ${(-G.r24).toFixed(1)}% 빠졌지만, 최근 한 달은 하루에 ${G.vol.toFixed(1)}%쯤 움직이는 게 보통이라 평소의 ${(-G.z).toFixed(1)}배예요. 이렇게 흔한 낙폭 뒤의 반등은 검증에서 손실이라, 2배를 넘을 때까지 신호를 B로만 보여주고 알림을 보내지 않아요.`
