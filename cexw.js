@@ -277,9 +277,8 @@ const O={
   "Independent Reserve":`02c6b2a3a11e95b609d0bdb4e74b04ff48dba819`,
   Ourbit:`4d59bec2b09052c60c6149c623fb3a461fb1fe74`,
   Robinhood:`9c87e5efc511e27739abc88ad2bd8db304de3e27`};
-/* 코인마다 지갑이 따로인 거래소: 입금 주소 한 곳만 보내도 그 거래소 지갑으로 봐요. 나머지는 두 곳 이상이 보낼 때만 */
 /* 5) 솔라나 (2026-12-26). SW 여러 코인이 드나드는 지갑: Solscan이나 Jupiter에 거래소 이름이 공개된 곳. SP 코인마다 따로인 지갑(코인 주소 앞 5자리+지갑 주소).
-   업비트는 솔라나에서 코인마다 지갑을 1~5개 쓰는데 요즘 쓰는 곳에는 이름표가 없어요. 이름 있는 업비트 지갑으로만 보내는 입금 주소 29개가 다른 코인을 어디로 보내는지 따라가서 찾았고, 찾은 곳은 모두 그 코인 하나만 들고 있었어요 */
+   업비트는 솔라나에서 코인마다 지갑을 1~5개 쓰는데 요즘 쓰는 곳에는 이름표가 없어요. 이름 있는 업비트 지갑으로만 보내는 입금 주소 29개가 다른 코인을 어디로 보내는지 따라가서 찾았고, 찾은 73곳은 모두 그 코인 하나만 들고 있었어요 */
 const SW={
   Binance:`3gd3dqgtJ4jWfBfLYTX67DALFetjc5iS72sCgRhCkW2u 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM 8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU 38xCLm9kSExfGU1GdyVuX4vop7SZns9kU2mQyTmmMdUP GBrURzmtWujJRTA3Bkvo7ZgWuZYLMMwPCwre7BejJXnK
     5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9 6QJzieMYfp7yr3EdrePaQoG3Ghxs2wM98xSLRu8Xh56U 2ojv9BAiHUrvsm9gxDe7fJSzbNZSJcxZvf8dqmWGHG8S G7vNg68KfbjVLCTc8Uw9JVmaC4ZajpX97ApkToBqvviy`,
@@ -336,6 +335,7 @@ const SP={
     WETZj8eqnbCoLFKFoPbdbCEbSn1SU7cRmhP3t7KFA2bGt9TsC jtojt6pVyMqt1j4Dvq9sB781Sp6uBBFzshGTgRA8K4zDPhskp jtojtBRUKFV3AWCfQp8dMHbjRGciF2zCEtz2HfnXcRaveRATB jtojt4sPqczzuf6BeR6upk5H9QyZjzW4CShHhfTNKGH1qpPLS orcaEGBXCqDbUDiNXtiZj1tTerNVqjvQSTf4KhTwi5SPnkbzL
     orcaEybpw4LQ7udfW5fquvPE56o2brargEyh8VSU4AjDpz2i orcaE2kSo73DgEwaXvxqs6dNFNVhCftXX1kvuspjTKV2qoo7e pumpCEBWjNxKuAuimXyzYBpdhdjcpobLJKhjgNGmueoCMmj2f pumpCAciyby9aukpeYUD2ETyXFUgLZGby4EzxjizLKxUpr2f3 pumpCDLkDZH2McPeHi4G8DJryEk63WH83RePGL8uKf1yJ1vhH
     rndri51PZFsSVorGDsWLopZvsqZ4zT1cHNzhfsL9KaJtBqZk1 rndriEvE3t5R22zMwRdVdxjk4Z9BzNHWSPZ5YXT8USg89VKa6 rndriBwo3eUBVQWkLBwDYzCtC7zX3VpnDr9HbykSXWYfa5Rgn rndriGVsxprV6pgaDqBb7LHgTZDb1w5ANTdS9soKGrARAvw1n`};
+/* 코인마다 지갑이 따로인 거래소: 입금 주소 한 곳만 보내도 그 거래소 지갑으로 봐요. 나머지는 두 곳 이상이 보낼 때만 */
 const PER=new Set(['Upbit','Bithumb','Kraken']);
 const KO={Binance:'바이낸스',Upbit:'업비트',Bithumb:'빗썸',Coinbase:'코인베이스',Kraken:'크라켄',Gate:'게이트',Bitget:'비트겟',KuCoin:'쿠코인',Coinone:'코인원'},name=e=>KO[e]||e;
 /* 체인: [CoinGecko 이름, 화면 이름, 탐색기] */
@@ -409,7 +409,7 @@ function solMoves(r,mint){const D=new Map();for(const [k,B] of [[-1n,r.meta.preT
 /* stop이 참이면(다른 코인으로 넘어감) 그만둬요. 받아 둔 거래는 남아서 돌아오면 이어서 해요 */
 async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SEX),A=[];if(!M)return{L:[],ex,un:0,n:0};
   for(const [m,a,e] of SPW)if(mint.startsWith(m))ex.set(a,e);for(const o of ex.keys())A.push(await ataOf(o,mint,M[0]));
-  const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],3)))).flatMap(r=>r.value),S=new Map(),opt={limit:1000,commitment:'confirmed'};
+  const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],5)))).flatMap(r=>r.value),S=new Map(),opt={limit:1000,commitment:'confirmed'};
   const add=R=>{for(const s of R)if(!s.err&&s.blockTime>=t0&&s.blockTime<=t1)S.set(s.signature,s.blockTime)};
   await Promise.all(packs(A.filter((a,i)=>has[i]),40).map(async L=>{const G=await sol(L.map(a=>['getSignaturesForAddress',[a,opt]]));
     for(let i=0;i<L.length;i++){let R=G[i];for(add(R);R.length===1000&&R[999].blockTime>t0;add(R))R=await sol('getSignaturesForAddress',[L[i],{...opt,before:R[999].signature}])}}));
