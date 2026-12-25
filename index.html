@@ -74,7 +74,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 <header class="band" style="padding-bottom:4px">
   <h1>오늘</h1>
   <p class="sub lead pc-only">연구해 둔 조합에 지금 걸린 코인과, 관심 코인의 자동 판독을 한 화면에 모았어요. 지금 장세에서 성적이 약한 조합은 회색이에요.</p>
-  <!-- 진행 중인 새 상장: 들어가는 시간이 2시간뿐이라 있을 때만 맨 위에 크게 -->
+  <!-- 진행 중인 새 상장과 막 나온 급등 되돌림: 들어가는 시간이 한두 시간뿐이라 있을 때만 맨 위에 크게 -->
   <div class="lst" id="lst" aria-live="polite"></div>
   <!-- 지금 떠 있는 것: 이 기기에 남은 값만 읽어서 요청 없이 그려요. 거래소 갭은 홈이, 새 상장은 common.js가 10분마다 직접 봐요 -->
   <div class="now" id="now" aria-label="지금 떠 있는 것"></div>
@@ -92,6 +92,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="go">
     <a href="./os.html">과매도 반등<small>시장 투매 때 강한 반등 캔들</small></a>
     <a href="./listing.html">상장 되돌림<small>새 상장 뒤 하루 숏 (업비트·빗썸·바이낸스)</small></a>
+    <a href="./burst.html">급등 되돌림<small>거래가 터진 급등 뒤 하루 숏</small></a>
     <a href="./kimp.html">김프<small>업비트·빗썸 원화 가격 차</small></a>
     <a href="./gap.html">체인 갭<small>같은 토큰의 체인별 가격 차·브릿지</small></a>
     <a href="./gapfind.html">갭 찾기<small>체인·거래소끼리 벌어진 토큰</small></a>
@@ -101,7 +102,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="sect"><h2>화면 설정</h2></div>
   <div class="od-set"><span>상승·하락 색</span><span class="seg" id="ud"><button type="button" data-v="">상승 초록 · 하락 빨강</button><button type="button" data-v="kr">상승 빨강 · 하락 파랑</button></span><span>차트 봉 색은 차트 설정에서 따로 바꿔요.</span></div>
 </section>
-<script src="./common.js?v=71"></script>
+<script src="./common.js?v=72"></script>
 <script src="./xgap.js?v=1"></script>
 <script>
 {
@@ -141,16 +142,20 @@ function card(b){const R=RD.get(b),el=document.getElementById('rc-'+b);if(!R||!e
 document.getElementById('ud').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v){document.documentElement.dataset.ud=b.dataset.v;localStorage.setItem('od-ud',b.dataset.v)}else{delete document.documentElement.dataset.ud;localStorage.removeItem('od-ud')}paint()}}
 function todo(){try{const L=OD.candLog(),w=L.filter(x=>x.o3==null).length,d=L.length-w;const g=OD.regimeLast();
   $('#todo').innerHTML=(g?`BTC 최근 30일 <b>${OD.REGNM[g.g]}</b> (${(g.r>=0?'+':'−')+Math.abs(g.r*100).toFixed(0)}%) · `:'')+`<a href="./cand.html">실전 기록</a> 결과 나온 것 <b>${d}</b>건 · 기다리는 중 <b>${w}</b>건`}catch(e){}}
-/* 진행 중인 상장. 늦게 찾아 기록만 하는 것(late)과 이미 손절에 닿은 것(fs)은 할 일이 없어서 빼요 */
+/* 진행 중인 상장과, 아직 들어갈 수 있는(봉이 끝나고 한 시간 안) 급등 되돌림. 늦게 찾아 기록만 하는 것(late)과 이미 손절에 닿은 것(fs)은 할 일이 없어서 빼요 */
 function listRow(){const now=Date.now(),M=60e3,px=v=>v>=1000?v.toFixed(1):v>=1?v.toFixed(3):(+v).toPrecision(4),hm=t=>new Date(t).toLocaleString('ko-KR',{...(new Date(t).getDate()===new Date().getDate()?{}:{month:'numeric',day:'numeric'}),hour:'2-digit',minute:'2-digit'});
   $('#lst').innerHTML=OD.ulOpen().filter(x=>!x.late&&!x.fs).map(x=>{const v=OD.ULN[x.v]||OD.ULN.up,sig=x.ta?`${hm(x.ta)} 기준 진입 ${px(x.e)}, 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%), ${hm(x.ta+1440*M)}에 정리`:'',on=x.ta&&now<x.st+120*M,m=Math.max(1,Math.ceil((x.st+30*M-now)/M));
     const [h,s]=!x.st?[`${v}에 새로 보여요`,`${hm(x.t)}에 찾았어요. 거래 시작을 확인하는 중이에요`]:!x.ta?[`${v} ${hm(x.st)} 거래 시작`,`${m}분 뒤(${hm(x.st+30*M)})에 숏 기준을 계산해요. 지금 따라 사지는 마세요`]:on?[`되돌림 숏에 들어갈 수 있는 시간, ${hm(x.st+120*M)}까지`,sig]:[`되돌림 숏 진행 중, 들어가는 시간은 지났어요`,sig+(x.pf<0?`. 지금까지 낸 펀딩비 ${Math.abs(x.pf).toFixed(1)}%`:'')];
-    return`<a href="./listing.html${x.st&&now<x.st+120*M?'#'+encodeURIComponent(x.b):''}" class="${on?'on':''}"><b>${esc(x.b)} · ${h}</b><span>${s}</span><i>${on?'물량 계산 →':'자세히 →'}</i></a>`}).join('')}
-/* 지금 떠 있는 것: 새 상장, 과매도 반등 신호, 폰 알림 상태, 감시 중인 체인 갭, 거래소끼리 크게 벌어진 코인, 관심 코인 언락 */
+    return`<a href="./listing.html${x.st&&now<x.st+120*M?'#'+encodeURIComponent(x.b):''}" class="${on?'on':''}"><b>${esc(x.b)} · ${h}</b><span>${s}</span><i>${on?'물량 계산 →':'자세히 →'}</i></a>`}).join('')
+    +OD.ulOpen('bu').filter(x=>x.ta&&!x.late&&!x.fs&&now<x.st+60*M).map(x=>`<a href="./burst.html" class="on"><b>${esc(x.b)} · 급등 되돌림 숏에 들어갈 수 있는 시간, ${hm(x.st+60*M)}까지</b><span>한 시간에 +${(+x.r1).toFixed(1)}%, 거래대금 평소의 ${(+x.vh).toLocaleString()}배. ${hm(x.ta)} 기준 진입 ${px(x.e)}, 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%), ${hm(x.ta+1440*M)}에 정리</span><i>물량 계산 →</i></a>`).join('')}
+/* 지금 떠 있는 것: 새 상장, 급등 되돌림, 과매도 반등 신호, 폰 알림 상태, 감시 중인 체인 갭, 거래소끼리 크게 벌어진 코인, 관심 코인 언락 */
 function nowRow(){const el=$('#now');if(!el)return;listRow();const G=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},now=Date.now(),ago=t=>{const m=Math.round((now-t)/60e3);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
   const C=[];
-  {const A=G('od-ul-at')||{},N=OD.ulOpen(),r=(G('od-ul-log')||[]).filter(x=>Number.isFinite(x.R)).sort((a,b)=>b.ta-a.ta)[0];
-    C.push(`<a href="./listing.html" title="업비트·빗썸 원화와 바이낸스 현물에 새로 상장된 코인이에요. 이 사이트가 열려 있으면 10분마다(폰은 30분마다) 확인해요${A.e?'. 못 본 곳: '+esc(A.e):''}"><i>상장 되돌림</i><b>${N.length?`${N.slice(0,2).map(x=>esc(x.b)).join(', ')} ${N.every(x=>x.late||x.fs)?'기록 중':'진행 중'}`:A.ok?'새 상장 없음':A.t?'확인 못 함':'확인 전'}</b><small>${A.ok?ago(A.ok)+' 확인':A.t?'목록을 받지 못했어요. 곧 다시 봐요':'곧 확인해요'}${r?` · 지난 결과 ${esc(r.b)} ${r.R>0?'+':'−'}${Math.abs(r.R).toFixed(1)}R`:''}</small></a>`)}
+  {const A=G('od-ul-at')||{},N=OD.ulOpen(),done=bu=>(G('od-ul-log')||[]).filter(x=>Number.isFinite(x.R)&&(x.v==='bu')===bu).sort((a,b)=>b.ta-a.ta)[0],res=r=>r?` · 지난 결과 ${esc(r.b)} ${r.R>0?'+':'−'}${Math.abs(r.R).toFixed(1)}R`:'';
+    C.push(`<a href="./listing.html" title="업비트·빗썸 원화와 바이낸스 현물에 새로 상장된 코인이에요. 이 사이트가 열려 있으면 10분마다(폰은 30분마다) 확인해요${A.e?'. 못 본 곳: '+esc(A.e):''}"><i>상장 되돌림</i><b>${N.length?`${N.slice(0,2).map(x=>esc(x.b)).join(', ')} ${N.every(x=>x.late||x.fs)?'기록 중':'진행 중'}`:A.ok?'새 상장 없음':A.t?'확인 못 함':'확인 전'}</b><small>${A.ok?ago(A.ok)+' 확인':A.t?'목록을 받지 못했어요. 곧 다시 봐요':'곧 확인해요'}${res(done(false))}</small></a>`);
+    /* 급등은 한 시간에 한 번 봐요. 사이트를 막 열었으면 다음 시간부터라, 확인한 지 두 시간이 넘었으면 '없음'이라고 하지 않아요 */
+    const B=G('od-bu-at')||{},Z=OD.ulOpen('bu').filter(x=>!x.fs),ok=now-(B.ok||0)<2*36e5;
+    C.push(`<a href="./burst.html" title="한 시간에 4% 넘게 오르며 거래가 평소의 30배 넘게 터진 코인을 하루 동안 숏으로 노리는 신호예요. 이 사이트가 열려 있으면 한 시간마다 확인해요"><i>급등 되돌림</i><b>${Z.length?`${Z.slice(0,2).map(x=>esc(x.b)).join(', ')}${Z.length>2?` 등 ${Z.length}개`:''} ${Z.every(x=>x.late)?'기록 중':'진행 중'}`:ok?'새 신호 없음':'확인 전'}</b><small>${B.ok?ago(B.ok)+' 확인':'누르면 최근 24시간을 훑어요'}${res(done(true))}</small></a>`)}
   const [pc,pt,ps]=OD.phState(),PH=`<a href="./alert.html" title="${esc(pt)}"><i>폰 알림</i><b><span class="dot" style="background:${pc}"></span>${esc(ps)}</b><small>사이트를 꺼도 오는 알림</small></a>`;
   const L=(G('od-os-log')||[]).filter(x=>now-(x.ct||x.t)<864e5),ap=L.filter(x=>x.k==='fa'&&x.p).length,at=+G('od-os-h4')?.at||0,ok=now-at<12*36e5;
   /* 열어 봐야 확인되는 화면이라, 마지막 확인이 12시간을 넘었으면 '없음'이라고 하지 않아요 */

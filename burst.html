@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>급등 되돌림 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[disabled]{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.fm{max-width:420px;margin:14px 0}#now,#log{margin-top:10px}
+.fm label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.fm input{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);min-height:40px;padding:0 10px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:12px 0}
+.kp div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 13px}
+.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:20px}.kp i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.tbl{overflow:auto;border:1px solid var(--line)}.sub+.tbl{margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-family:var(--mono)}
+th{font-size:12px;color:var(--mute);font-weight:600;font-family:var(--sans);background:var(--bg)}
+th.l,td.l{text-align:left;font-family:var(--sans)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+h2.s{margin:26px 0 6px;font-size:18px}
+.note{border:1px solid var(--line);padding:10px 14px;margin:12px 0;font-size:14px}
+.note.warn{border-color:var(--dn)}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:22px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+details .tbl{margin-top:10px;max-height:460px}
+.live{border:1px solid var(--ink);padding:12px 16px;margin:12px 0}.live h3{margin:0;font-size:17px}.live .kp{margin:10px 0}.live p{margin:0;font-size:14px}
+/* 폰: 결과 칸은 수익률 아래에 끝난 까닭과 R */
+@media(max-width:700px){#log td.k{white-space:normal}#log td.k .mu{display:block}}
+</style>
+<link rel="stylesheet" href="./theme.css?v=38">
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:0">
+  <h1>급등 되돌림</h1>
+  <p class="sub" style="max-width:860px">조용하던 코인이 한 시간에 크게 오르면서 거래가 평소의 30배 넘게 터지면, 하루 뒤에는 10번 중 7번 그 자리보다 내려와 있었어요. 그 되돌림을 선물 숏으로 노리는 화면이에요. 요즘은 하루에 한두 번 나오고, 10번에 4번 넘게 져요.</p>
+</header>
+<section class="band" style="padding-top:0">
+  <div class="note" style="max-width:860px"><b>규칙</b> 막 끝난 1시간 봉이 <b>4% 넘게</b> 올랐고, 그 한 시간의 거래대금이 앞 7일 평균의 <b>30배</b>와 400만 달러를 넘고, 그 앞 24시간은 조용했던(평균의 8배를 넘은 시간이 없던) 코인이에요. 봉이 끝나고 <b>한 시간 안</b>에 숏, 손절은 최근 <b>1시간 고점</b>보다 1% 위(들어간 가격에서 8~25%), <b>24시간 뒤</b>에 정리. 그 전이라도 숏이 낸 펀딩비가 모두 6%를 넘으면 그때 정리해요.<br><b>시장이 오를까 걱정되면</b> 숏과 같은 금액만큼 이더리움(ETH) 선물을 롱으로 같이 잡고, 정리하거나 손절할 때 같이 닫으세요. 숏만 잡으면 시장이 오르는 날에는 지는 쪽이에요.</div>
+  <div class="note warn" style="max-width:860px"><b>작게 시작하세요</b> 한 건에 남는 폭이 손절 폭의 0.13배로 작아요. 들어갈 때와 나올 때 0.3%씩 불리하게 체결되면 절반이 사라지고, 2026년 9월부터 12월까지는 181번에 −8R로 남은 게 없었어요. 신호를 골라 들어가지 말고, 여기 쌓이는 실제 기록이 과거와 맞는지 먼저 확인하세요. 매매 권유가 아니에요.</div>
+  <div class="fm"><label>1회 손실 한도 (USDT, 넣으면 물량을 계산해요)<input id="risk" type="number" inputmode="decimal" min="0" step="any" placeholder="예: 10"></label></div>
+  <div class="act"><button type="button" id="scan">최근 24시간 훑기</button><span class="sub" id="stat" style="margin:0" role="status"></span></div>
+  <h2 class="s">지금 들어갈 수 있는 신호</h2>
+  <div id="live" aria-live="polite"></div>
+  <h2 class="s">지금 진행 중인 신호</h2>
+  <p class="sub">이 사이트의 어느 페이지든 열려 있으면 한 시간마다 확인하고, 새로 나오면 소리와 함께 알려 줘요.<span id="nt"></span> 사이트를 닫아도 받으려면 <a href="./alert.html">폰 알림</a>을 연결해 주세요. 봉이 끝나고 보통 10분 안에 텔레그램으로 와요. 폰 알림은 바이낸스가 막혀서 Bybit 선물 값으로 계산해요. 그래서 여기 신호와 가끔 달라요.</p>
+  <div id="now"></div>
+  <h2 class="s">신호 기록과 실제 결과</h2>
+  <p class="sub">이 사이트와 연결된 알림 워커가 잡은 신호를 합쳐서 보여줘요. 이 페이지를 열면 최근 24시간에 놓친 신호도 규칙대로 계산해서 채워 넣어요('나중에 계산'). 수수료 0.10%와 실제 펀딩비를 뺀 값이고, R은 손절 폭 대비 손익이에요. 100건은 넘어야 판단할 만해요.</p>
+  <div id="log"></div>
+  <h2 class="s">과거 <span class="n">1,836</span>건의 성적</h2>
+  <p class="sub">2020년 2월부터 2026년 12월 23일까지, 상장폐지된 코인을 포함한 바이낸스 무기한 선물 전체의 1시간 봉을 훑었어요. 급등한 봉이 끝나고 5분 뒤에 숏했다고 보고, 수수료 0.10%와 실제 펀딩비를 뺐어요. 같은 코인을 아무 시각에나 똑같이 숏하면 평균 −0.01R로 남는 게 없었어요. 급등 직후라서 나온 결과라는 뜻이에요.</p>
+  <div class="tbl"><table class="pt"><thead><tr><th class="l nm">해</th><th class="k">건수</th><th class="k">승률</th><th class="k">거래당 평균</th><th>평균 R</th><th>합계 R</th><th>ETH 롱과 같이</th><th>가장 크게 진 거래</th></tr></thead><tbody id="yr"></tbody></table></div>
+  <h2 class="s">최근 열두 달</h2>
+  <p class="sub">한 달에 40~70번쯤 나오고, 지는 달도 세 달에 한 번쯤 있어요.</p>
+  <div class="tbl"><table class="pt"><thead><tr><th class="l nm">달</th><th class="k">건수</th><th class="k">승률</th><th class="k">거래당 평균</th><th>평균 R</th><th>합계 R</th><th>ETH 롱과 같이</th><th>가장 크게 진 거래</th></tr></thead><tbody id="mo"></tbody></table></div>
+  <h2 class="s">시장이 오른 날과 내린 날</h2>
+  <p class="sub">숏만 잡으면 시장이 오르는 날에는 지는 쪽이에요. 같은 금액만큼 ETH를 롱으로 같이 잡으면 평균은 조금 줄지만 오른 날과 내린 날이 같아져요 (ETH 쪽 수수료와 펀딩비 0.13%를 뺀 값).</p>
+  <div class="tbl"><table class="pt"><thead><tr><th class="l nm">방법</th><th>전체</th><th>ETH가 오른 때</th><th>ETH가 내린 때</th></tr></thead><tbody id="mk"></tbody></table></div>
+  <details><summary>검증 결과와 주의할 점</summary>
+    <ul>
+      <li>들어간 가격과 비교해 24시간 뒤 가격이 내려가 있던 경우가 72%였고, 가운데 값은 −4.8%였어요. 손절에 37%가 닿아서 승률은 56%로 줄어요. 이길 때는 평균 +0.93R, 질 때는 평균 −0.90R이에요.</li>
+      <li>한 번에 3개까지만 들어간 가상 계좌는 6년 10개월 동안 1,695번에 +200R, 최대 낙폭 −13.8R, 가장 길게 이어진 손실은 11번이었어요. 들어갈 때와 나올 때 0.1%씩 불리하게 체결됐다면 +162R과 −14.3R이에요. 1회 손실 한도를 계좌의 1%로 두면 1R이 계좌의 1%예요.</li>
+      <li><b>미끄러짐</b>: 들어갈 때와 나올 때 0.1%씩 불리하면 +0.11R, 0.2%씩이면 +0.09R, 0.3%씩이면 +0.06R, 0.5%씩이면 +0.02R로 줄어요. 급등 직후에는 호가 간격이 벌어지니 되도록 지정가로 들어가고, 호가가 얇은 코인은 물량을 줄이세요.</li>
+      <li><b>들어가는 때</b>: 봉이 끝난 직후부터 한 시간 뒤까지는 언제 들어가도 +0.12~0.14R로 비슷하고, 두 시간 뒤면 +0.10R로 줄어요. 반은 바로, 반은 한 시간 뒤에 나눠 들어가면 평균은 같고 결과의 출렁임이 10%쯤 줄었어요.</li>
+      <li><b>더 좋은 타점이 있는지</b>: 1~12% 위에 걸어 두고 기다리기, 최근 15분~1시간 저점이 깨질 때 들어가기, 고점에서 3~12% 내려온 뒤 들어가기를 시험했는데, 신호 하나에 버는 돈이 모두 그냥 들어가는 것과 같거나 적었어요. 기다리는 동안 크게 내려간 코인을 놓치기 때문이에요.</li>
+      <li><b>정리하는 때</b>: 1시간 +0.02R, 3시간 +0.04R, 6시간 +0.05R, 12시간 +0.09R, 24시간 +0.13R이고 48시간까지 들고 가도 +0.13R이에요. 익절을 정해 두면 5%에서 +0.04R, 8%에서 +0.09R로 줄고 20%면 차이가 없어요.</li>
+      <li><b>규칙의 숫자를 바꿔도</b> 20~75배, 100만~1,000만 달러, 4~20% 상승 어디서든 +0.10~0.14R이었어요. 앞 24시간이 조용했다는 조건을 빼면 +0.07R로 줄어요. 이미 며칠째 뛰는 코인은 되돌림이 약하다는 뜻이에요.</li>
+      <li><b>규칙을 정할 때 쓰지 않은 자료</b>: 2020년 2월~2021년 10월 선물 69건은 +0.17R, 2026년 12월 43건은 5분 뒤에 들어가면 +0.01R, 30분 뒤면 +0.18R이었어요. 그때 바이낸스 선물이 없던 현물 코인 459개에서도 봉이 끝난 직후에는 같은 쪽이었지만, 한 시간이 지나면 거의 남지 않았어요.</li>
+      <li><b>최근 넉 달</b>: 2026년 9~12월 181건은 −8R로, 넉 달씩 끊어 본 72번 가운데 가장 나빴어요. 같은 신호에 30분 뒤 들어가면 +4R, 한 시간 뒤면 +24R이라 운이 나빴던 것일 수도, 힘이 빠지는 것일 수도 있어요. 그래서 실제 기록을 먼저 보자는 거예요.</li>
+      <li><b>폰 알림 (Bybit 값)</b>: 거래대금이 바이낸스의 5분의 1쯤이라 기준을 80만 달러로 낮췄어요. 최근 2년을 Bybit 값만으로 보면 1,026건 평균 +0.13R, 승률 56%로 같고, 최근 넉 달은 157건 평균 +0.07R이에요.</li>
+      <li><b>거르기는 넣지 않았어요</b>: 미결제약정, 펀딩비, 롱숏 비율, 시장가 매수 비중, 위꼬리로 골라 봤는데 처음 보는 자료에서는 나아지지 않았어요.</li>
+      <li><b>급등한 까닭이 상장 소식이면</b>: 급등하고 6시간 안에 업비트, 빗썸, 바이낸스 현물에 상장된 76건은 승률 47%, 평균 +0.07R로 조금 약했어요. 거래가 시작되면 다시 뛸 수 있으니 손절을 꼭 걸어 두세요. 상장된 지 48시간 안의 급등은 <a href="./listing.html">상장 되돌림</a>이 맡아서 여기서는 뺐어요.</li>
+      <li>주의: 가장 좋은 10%를 빼면 평균이 −0.10R이에요. 크게 내려온 몇 번이 번 돈의 전부라서, 신호를 골라 들어가면 그 몇 번을 놓치기 쉬워요. 규칙과 숫자는 이 기록을 보고 정한 거라 실제로는 조금 덜 좋을 수 있어요.</li>
+    </ul>
+  </details>
+  <details id="dt"><summary>과거 <span class="n">1,836</span>건 하나씩 보기</summary>
+    <div class="act" id="fy" role="group" aria-label="해 고르기"></div>
+    <div class="tbl"><table><thead><tr><th class="l">급등한 봉이 끝난 때</th><th class="l">코인</th><th>한 시간 상승</th><th>거래대금</th><th>손절 폭</th><th>펀딩비</th><th>결과</th><th>R</th><th>ETH 롱과 같이</th></tr></thead><tbody id="all"></tbody></table></div></details>
+</section>
+<script src="./burst-data.js?v=1"></script>
+<script src="./common.js?v=72"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const M=6e4,H=36e5,fin=v=>typeof v==='number'&&isFinite(v),num=v=>Math.round(v).toLocaleString('en-US');
+const px=v=>{if(v==null||!isFinite(v))return'–';const a=Math.abs(v);return a>=1000?v.toFixed(1):a>=1?v.toFixed(3):v.toPrecision(4)};
+const sg=(v,d=1)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d),pc=(v,d=1)=>fin(v)?`<span class="${v>0?'up':v<0?'dn':''}">${sg(v,d)}%</span>`:'–';
+const T24={hour:'2-digit',minute:'2-digit',hourCycle:'h23'},hm=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',...T24}),clk=t=>new Date(t).toLocaleTimeString('ko-KR',T24),avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+/* 과거 기록(burst-data.js): R 손절 폭 대비, Rh 같은 금액만큼 ETH 롱을 같이 잡았을 때, h 그동안 ETH가 움직인 % */
+const HF=.13,EX=(window.BURST||'').split(';').filter(Boolean).map(r=>{const[b,T,r1,vh,sp,pct,f,h,o]=r.split(',');return{b,t:T*H,r1:+r1,vh:+vh,sp:+sp,pct:+pct,f:+f,h:+h,o:o||'h',R:pct/sp,Rh:(+pct+ +h-HF)/sp}});
+const win=(L,k)=>Math.round(L.filter(x=>x[k]>0).length/L.length*100),mR=(L,k='R')=>sg(avg(L.map(x=>x[k])),2)+'R',OUT={s:'손절',f:'펀딩비',h:'24시간'};
+{document.querySelectorAll('.n').forEach(e=>e.textContent=num(EX.length));
+  const by=f=>{const m={};for(const x of EX){const d=new Date(x.t+9*H),k=f(d);(m[k]=m[k]||[]).push(x)}return m},row=(n,L)=>{const w=L.reduce((a,x)=>x.R<a.R?x:a);return`<tr><td class="l nm">${n}</td><td class="k">${num(L.length)}건</td><td class="k">${win(L,'R')}%</td><td class="k">${pc(avg(L.map(x=>x.pct)))}</td><td data-l="평균">${mR(L)}</td><td data-l="합계">${sg(L.reduce((s,x)=>s+x.R,0))}R</td><td data-l="ETH 롱과 같이">${mR(L,'Rh')}</td><td data-l="가장 크게 진 거래">${esc(w.b)} ${sg(w.R,2)}R</td></tr>`};
+  const Y=by(d=>d.getUTCFullYear()),Q=by(d=>d.getUTCFullYear()*100+d.getUTCMonth()+1),last=Object.keys(Q).slice(-12);
+  if(EX.length){$('#yr').innerHTML=Object.keys(Y).map(y=>row(y+'년',Y[y])).join('')+row('<b>전체</b>',EX);$('#mo').innerHTML=last.map(k=>row(`${k.slice(0,4)}년 ${+k.slice(4)}월${k==='202612'?' (23일까지)':''}`,Q[k])).join('')+row('<b>합계</b>',last.flatMap(k=>Q[k]));
+    const U=EX.filter(x=>x.h>0),D=EX.filter(x=>x.h<=0),c=(L,k,t)=>`<td class="fw" data-l="${t}">${mR(L,k)} <span class="mu">승률 ${win(L,k)}% · ${num(L.length)}건</span></td>`;
+    $('#mk').innerHTML=[['숏만','R'],['숏 + 같은 금액 ETH 롱','Rh']].map(([n,k])=>`<tr><td class="l nm">${n}</td>${c(EX,k,'전체')}${c(U,k,'ETH가 오른 때')}${c(D,k,'ETH가 내린 때')}</tr>`).join('')}
+  const ys=Object.keys(Y).reverse(),all=y=>{$('#fy').innerHTML=ys.map(k=>`<button type="button" class="${k===y?'':'ghost'}" data-y="${k}" aria-pressed="${k===y}">${k}년</button>`).join('');
+    $('#all').innerHTML=[...Y[y]].reverse().map(x=>`<tr><td class="l">${new Date(x.t).toLocaleString('ko-KR',{year:'2-digit',month:'numeric',day:'numeric',...T24})}</td><td class="l">${esc(x.b)}</td><td>${sg(x.r1)}%</td><td>${num(x.vh)}배</td><td>${x.sp.toFixed(1)}%</td><td>${x.f?sg(x.f)+'%':'0%'}</td><td>${pc(x.pct)}${x.o!=='h'?` <span class="mu">${OUT[x.o]}</span>`:''}</td><td>${sg(x.R,2)}</td><td>${sg(x.Rh,2)}</td></tr>`).join('')};
+  $('#dt').addEventListener('toggle',()=>{if($('#dt').open&&!$('#fy').firstChild&&ys.length)all(ys[0])});$('#fy').onclick=e=>{const b=e.target.closest('button');if(b)all(b.dataset.y)}}
+/* 규칙과 계산은 알림 워커와 같은 코드(worker/odesk-alert.js의 listing), 찾는 일은 common.js의 buScan()이 해요. 진행 상황과 기록은 상장 되돌림과 같은 곳(od-ul-upl, od-ul-log)에 v: 'bu'로 */
+const risk=OD.ulRisk,usd=v=>'$'+(v>=100?num(v):v.toFixed(1));$('#risk').value=risk()||'';let L0=null,PX=null,WL=null;
+if(OD.noteState()==='default')$('#nt').textContent=' 오른쪽 위 종을 눌러 브라우저 알림을 켜 두면 다른 창을 보고 있어도 알려 줘요.';
+const logs=()=>{const G=LS.get('od-ul-log',[]).filter(x=>x.v==='bu').map(x=>({...x}));for(const e of [...(WL||[])].reverse())OD.ulMerge(G,e);return G.sort((a,b)=>(b.ta||b.st)-(a.ta||a.st))};
+/* 들어갈 수 있는 신호: 손절은 지금 가격으로 들어간다고 보고 다시 계산해요 (고점은 알릴 때의 1시간 고점) */
+function card(x,g,now){const{UL,BU}=L0,p=PX&&PX.get(x.s)||x.e,hi=Math.max(g&&g.hi||0,p),sp=hi>p||g&&g.hi?Math.min(UL.MAX,Math.max(UL.MIN,(hi*(1+UL.BUF/100)/p-1)*100)):x.sp,sl=p*(1+sp/100),r=risk(),size=r?r/((sp+UL.FEE)/100):0,fr=g&&g.fr,till=x.st+BU.LATE*M;
+  const jr=new URLSearchParams({new:x.b,p:px(p),side:'S',stop:px(sl),setup:'급등 되돌림 숏',note:`${hm(x.st)}에 끝난 한 시간에 ${sg(x.r1)}% / ${hm(now+UL.HOLD*H)}까지 정리`});if(size)jr.set('size',Math.round(size));
+  return`<div class="live"><h3>${esc(x.b)} <span class="mu" style="font-weight:400;font-size:14px">${clk(x.st-H)}~${clk(x.st)}에 ${sg(x.r1)}%, 거래대금이 평소의 ${num(x.vh)}배</span></h3><div class="kp"><div><small>${esc(x.s)} 지금 가격</small><b>${px(p)}</b><i>신호 때 ${px(x.e)}에서 ${sg((p/x.e-1)*100)}%</i></div><div><small>손절 (숏)</small><b>${px(sl)}</b><i>+${sp.toFixed(1)}%${sp>=UL.MAX?' · 고점이 멀어서 25%로 자름':sp<=UL.MIN?' · 최소 8%':' · 1시간 고점 1% 위'}</i></div><div><small>물량</small><b>${size?usd(size):'–'}</b><i>${size?`손실 한도 ${usd(r)} · `:'손실 한도를 넣으면 계산해요 · '}레버리지 ${Math.max(1,Math.floor(100/(sp*1.25+2)))}배 이하</i></div><div><small>ETH 롱 (시장 대비, 선택)</small><b>${size?usd(size):'–'}</b><i>숏과 같은 금액, 정리도 같이</i></div><div><small>정리할 시각</small><b>${hm(now+UL.HOLD*H)}</b><i>24시간 뒤. 낸 펀딩비가 ${UL.PAY}%를 넘으면 그때</i></div><div><small>신호 때 펀딩비</small><b class="${fr<0?'dn':''}">${fin(fr)?sg(fr,3)+'%':'–'}</b><i>${fin(fr)?fr<0?'숏이 내요':'숏이 받아요':''}</i></div></div><p>${clk(till)}까지 들어가면 과거 성적이 비슷했어요. <a href="./journal.html#${esc(jr.toString())}">일지에 적기</a></p></div>`}
+function draw(){const now=Date.now(),L=OD.ulOpen('bu'),G=logs(),of=x=>G.find(g=>g.b===x.b&&g.st===x.st),A=LS.get('od-bu-at',{});
+  const F=L0?L.filter(x=>x.ta&&!x.late&&!x.fs&&now<x.st+L0.BU.LATE*M):[],P=L.filter(x=>!F.includes(x));
+  $('#live').innerHTML=F.length?F.map(x=>card(x,of(x),now)).join(''):`<p class="mu" style="font-size:14px">지금은 없어요.${A.ok?` ${clk(A.ok)}에 확인했고, ${clk(Math.floor(now/H)*H+H)}에 다음 봉이 끝나면 다시 봐요.`:''}</p>`;
+  $('#now').innerHTML=P.length?`<div class="tbl"><table class="pt" style="--k:92px"><thead><tr><th class="l nm">코인</th><th class="l">급등</th><th>숏 기준가</th><th>손절</th><th class="k">지금 손익</th><th>정리할 시각</th></tr></thead><tbody>${P.map(x=>{const p=PX&&PX.get(x.s),r=p?(1-p/x.e)*100:NaN;return`<tr><td class="l nm">${esc(x.b)}</td><td class="l" data-l="급등">${hm(x.st)} ${sg(x.r1)}%, ${num(x.vh)}배</td>${x.ta?`<td data-l="숏 기준가">${px(x.e)}${x.late?' <span class="mu">나중에 계산</span>':''}</td><td data-l="손절">${px(x.sl)} (+${(+x.sp).toFixed(1)}%)</td><td class="k">${x.fs?'<span class="mu">손절에 닿음</span>':pc(r)}</td><td data-l="정리">${hm(x.ta+24*H)}${fin(x.pf)&&x.pf?` <span class="mu">${x.pf<0?'낸':'받은'} 펀딩비 ${Math.abs(x.pf).toFixed(1)}%</span>`:''}</td>`:'<td class="l mu" colspan="4">계산하는 중</td>'}</tr>`}).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">지금은 없어요.</p>';
+  const D=G.filter(x=>fin(x.R)),D2=D.filter(x=>fin(x.Rh));
+  $('#log').innerHTML=(D.length?`<div class="kp"><div><small>결과가 나온 신호</small><b>${D.length}건</b><i>${D.length<100?'100건 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>평균 (손절 폭 대비)</small><b>${mR(D)}</b><i>승률 ${win(D,'R')}%, 합계 ${sg(D.reduce((s,x)=>s+x.R,0))}R</i></div><div><small>ETH 롱과 같이</small><b>${D2.length?mR(D2,'Rh'):'–'}</b><i>${D2.length?`승률 ${win(D2,'Rh')}% · ${D2.length}건`:'아직 없음'}</i></div>${EX.length?`<div><small>과거 ${num(EX.length)}건</small><b>${mR(EX)}</b><i>승률 ${win(EX,'R')}%</i></div>`:''}</div>`:'')
+    +(G.length?`<div class="tbl"><table class="pt" style="--k:120px"><thead><tr><th class="l nm">코인</th><th class="l">급등</th><th class="l">신호</th><th>진입가</th><th>손절 폭</th><th>펀딩비</th><th class="k">결과</th><th>ETH 롱과 같이</th></tr></thead><tbody>${G.slice(0,100).map(x=>`<tr><td class="l nm">${esc(x.b)}</td><td class="l" data-l="급등">${x.st?hm(x.st):'–'}${fin(x.r1)?` ${sg(x.r1)}%, ${num(x.vh)}배`:''}</td>`+(x.k==='list-no'?`<td class="l mu" colspan="6">건너뜀: ${esc(x.why||'')}</td></tr>`:`<td class="l" data-l="신호">${x.ta?hm(x.ta):''}${x.late?' <span class="mu">나중에 계산</span>':''}</td><td data-l="진입가">${px(x.p)}</td><td data-l="손절 폭">${fin(x.sp)?'+'+x.sp.toFixed(1)+'%':'–'}</td><td data-l="펀딩비">${fin(x.f)?sg(x.f)+'%':'–'}</td><td class="k">${fin(x.R)?`${pc(x.pct)} <span class="mu">${OUT[x.o]||''} (${sg(x.R,2)}R)</span>`:`<span class="mu">${x.ta?hm(x.ta+24*H)+'까지':'대기'}</span>`}</td><td data-l="ETH 롱과 같이">${fin(x.Rh)?sg(x.Rh,2)+'R':'–'}</td></tr>`)).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">아직 기록된 신호가 없어요.</p>')}
+/* 지금 가격: 진행 중인 신호가 있고 화면을 보고 있을 때만 1분마다 */
+async function price(){if(document.hidden||!OD.ulOpen('bu').length)return;try{PX=new Map((await OD.fjson('https://fapi.binance.com/fapi/v1/ticker/price')).map(x=>[x.symbol,+x.price]))}catch(e){}}
+const tick=async()=>{await price();draw()};
+async function fromWorker(){const w=OD.workerCfg();if(!w)return;try{const r=await OD.tfetch(w.url.replace(/\/+$/,'')+'/siglog',{headers:{'x-key':w.key}},15000);if(!r.ok)return;const a=await r.json();if(Array.isArray(a)){WL=a.filter(x=>/^list/.test(x.k)&&x.v==='bu');draw()}}catch(e){}}
+/* 열 때 최근 24시간을 훑고(폰은 버튼을 누르면), 그 뒤로는 common.js가 한 시간마다 거래가 터진 코인만 봐요 */
+const scan=async()=>{const b=$('#scan'),st=$('#stat');b.disabled=true;st.textContent='바이낸스 전체 시세를 받는 중…';
+  try{const r=await OD.buScan(true,(d,n,w)=>{st.textContent=w?'바이낸스가 막혀서 기다리는 중… 풀리면 이어서 봐요':`많이 움직인 코인 ${n}개의 1시간 봉 확인 중… ${d}`});await tick();st.textContent=r?`${clk(Date.now())} 확인 · 코인 ${r.all}개 가운데 많이 움직인 ${r.n}개의 봉을 봤어요 · 최근 24시간 신호 ${r.found}개`:''}
+  catch(e){st.textContent='확인하지 못했어요: '+(e&&e.message||e)}finally{b.disabled=false}};
+$('#risk').onchange=()=>{LS.set('od-ul',{risk:$('#risk').value});draw()};$('#scan').onclick=scan;addEventListener('od-ul',tick);
+draw();fromWorker();OD.workerMod().then(m=>{L0=m.listing;tick()}).catch(()=>{});setInterval(tick,M);
+if(!OD.isPhone()&&Date.now()-(LS.get('od-bu-at',{}).f||0)>10*M)scan();else if(OD.isPhone())$('#stat').textContent='누르면 최근 24시간을 훑어요 (데이터 5MB쯤)';
+}
+</script>
+</body>
+</html>
