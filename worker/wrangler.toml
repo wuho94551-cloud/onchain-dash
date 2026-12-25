@@ -1,11 +1,14 @@
 # 폰 알림 워커를 GitHub에서 자동으로 올리기 위한 설정 (Cloudflare Workers Builds)
-# 한 번만: Cloudflare → 워커 → Settings → Builds → Connect 에서 이 저장소를 고르고 Root directory를 /worker 로 정해요. 그 뒤로는 main에 합칠 때마다 저절로 올라가요.
+# 한 번만: Cloudflare → 워커 → Settings → Builds → GitHub 에서 이 저장소를 고르고, Enable Preview builds를 끄고, Advanced settings의 Path를 /worker 로 정해요. 연결만으로는 올라가지 않고, 그 뒤로 main에 합칠 때마다 저절로 올라가요.
 # 이름(name)은 Cloudflare의 워커 이름과 같아야 해요. 다르면 Cloudflare가 이름을 고치는 풀 리퀘스트를 올려 주니 그것을 합치면 돼요.
 name = "odesk-alert"
 main = "odesk-alert.js"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-12-02"
 # 대시보드에서 넣은 변수(CONFIG 등)를 올릴 때 지우지 않아요. Secret(TG_TOKEN, SITE_KEY)은 원래 그대로 남아요.
 keep_vars = true
+# 사이트가 쓰는 workers.dev 주소는 켜 두고, 옛 버전을 따로 여는 미리보기 주소는 꺼 둬요.
+workers_dev = true
+preview_urls = false
 
 [triggers]
 crons = ["* * * * *"]

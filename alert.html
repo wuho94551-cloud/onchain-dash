@@ -130,9 +130,9 @@ a.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;fon
   </ol>
   <details id="auto"><summary>이미 만든 워커의 코드를 저절로 바뀌게 하기 (한 번만)</summary><ol class="steps">
     <li><a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages ↗</a>를 열고 워커 <code id="wname">odesk-alert</code>를 눌러요.</li>
-    <li><b>Settings → Builds → Connect</b>를 누르고, 처음이면 GitHub 계정을 연결한 뒤 저장소 <code>onchain-dash</code>를 골라요.</li>
-    <li>브랜치는 <code>main</code>, <b>Root directory는 <code>/worker</code></b>로 정하고 나머지는 그대로 둔 채 저장해요.</li>
-    <li>끝이에요. 그 뒤로 main에 합쳐질 때마다 워커도 저절로 올라가요. 지금 쓰는 저장소(KV), 봇 토큰, SITE_KEY, 알림 설정은 그대로 남아요. 헤더 '📱 폰 알림' 옆 점이 주황이면 아직 옛 버전이라는 뜻이에요.</li>
+    <li><b>Settings → Builds</b>의 Git repository에서 <b>GitHub</b>을 눌러요. 처음이면 GitHub 화면에서 <b>Authorize</b>를 누르고, 저장소는 <code>onchain-dash</code>만 골라 Install을 눌러요.</li>
+    <li>돌아온 창에서 저장소 <code>onchain-dash</code>, 브랜치 <code>main</code>인지 보고, <b>Enable Preview builds</b>는 꺼요. <b>Advanced settings</b>를 펴서 <b>Path에 <code>/worker</code></b>를 넣고 Connect를 눌러요.</li>
+    <li>끝이에요. 연결만으로는 바뀌지 않고, 그 뒤로 main에 합쳐질 때마다 워커도 저절로 올라가요. 지금 쓰는 저장소(KV), 봇 토큰, SITE_KEY, 알림 설정은 그대로 남아요. 헤더 '📱 폰 알림' 옆 점이 주황이면 아직 옛 버전이라는 뜻이에요.</li>
   </ol><p>워커 이름이 <code>odesk-alert</code>가 아니면 처음 올릴 때 Cloudflare가 이름을 고치는 풀 리퀘스트를 GitHub에 올려 줘요. 그것을 합치면 돼요. 연결한 뒤에는 GitHub 계정으로 워커까지 바꿀 수 있으니, GitHub과 Cloudflare 모두 2단계 로그인을 켜 두세요.</p></details>
   <details><summary>GitHub을 연결하지 않고 손으로 만들기</summary><ol class="steps">
     <li><a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages ↗</a> → Create application에서 "Hello World" 워커를 만든 뒤 Edit code를 눌러 내용을 전부 지우고, 위 2번의 '워커 코드 복사'로 복사한 코드를 붙여 넣고 Deploy를 눌러요. 새 버전이 나오면 이 순서만 다시 해요.</li>
