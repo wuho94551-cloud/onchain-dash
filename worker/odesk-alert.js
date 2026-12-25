@@ -22,7 +22,7 @@ async function loadCfg(env) {
   if (env.STATE && !env.DRY) { try { const v = await env.STATE.get('cfg'); if (v) { const o = JSON.parse(v); if (o && typeof o === 'object') return { ...o, _src: 'site' }; } } catch (e) {} }
   const c = cfgOf(env); return { ...c, _src: env.CONFIG == null || env.CONFIG === '' ? '' : 'cloudflare' };
 }
-const WORKER_V = 14; /* 14: 급등 되돌림(조용하던 코인이 한 시간에 크게 오르며 거래가 터진 뒤의 숏 후보) 알림. 13: 사이트의 자동 백업(/backup)을 보관. 12: /test·/run·/weekly도 SITE_KEY가 있어야 열림. 11: 상장 되돌림 숏이 낸 펀딩비가 6%를 넘으면 24시간이 안 됐어도 정리하라고 알림. 10: 빗썸 원화 상장도 봄, 상장 되돌림 손절을 6시간 고점에서 1시간 고점으로, 바이낸스 선물이 없는 코인의 상장은 뺌. 9: Bybit에서 이름이 다른 코인 7개 추가, 알림선을 화면에 보이던 계약 단위로 비교. 8: 바이낸스가 Cloudflare를 막아서 시세를 MEXC·Bybit·쿠코인에서 받음, 알림을 먼저 보내고 기록은 나중에. 7: 업비트 원화 상장 되돌림 알림, 투매 반등에 '평소 변동의 2배' 기준. 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
+const WORKER_V = 15; /* 15: 사이트가 폰 알림과 같은 신호를 같은 값으로 보여 주게 진행 중인 신호와 결과를 내줌(/open), 알림선을 기기끼리 합침. 14: 급등 되돌림(조용하던 코인이 한 시간에 크게 오르며 거래가 터진 뒤의 숏 후보) 알림. 13: 사이트의 자동 백업(/backup)을 보관. 12: /test·/run·/weekly도 SITE_KEY가 있어야 열림. 11: 상장 되돌림 숏이 낸 펀딩비가 6%를 넘으면 24시간이 안 됐어도 정리하라고 알림. 10: 빗썸 원화 상장도 봄, 상장 되돌림 손절을 6시간 고점에서 1시간 고점으로, 바이낸스 선물이 없는 코인의 상장은 뺌. 9: Bybit에서 이름이 다른 코인 7개 추가, 알림선을 화면에 보이던 계약 단위로 비교. 8: 바이낸스가 Cloudflare를 막아서 시세를 MEXC·Bybit·쿠코인에서 받음, 알림을 먼저 보내고 기록은 나중에. 7: 업비트 원화 상장 되돌림 알림, 투매 반등에 '평소 변동의 2배' 기준. 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
 async function tg(env, cfg, text) {
   if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
   if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
@@ -293,18 +293,30 @@ async function checkSurge(env, cfg, room) {
   return { n: pick.length, ask: ask1.length, got }; }
 /* ---- 가격 알림선: 사이트에서 /lines 로 올린 가격에 닿으면 한 번 알리고 지움 ----
    · 선은 '한눈에'에 보이던 계약 값(1000PEPE처럼 묶음이면 그 묶음 값)으로 그은 것. sc = 그 계약 하나에 든 코인 수. sc가 없는 예전 선(v8까지)은 바이낸스 계약, 거기 없으면 Bybit 계약 단위로 봄
-   · 사이트도 창이 열려 있으면 같은 함수로 봄 (lines.check) ---- */
+   · 사이트도 창이 열려 있으면 같은 함수로 봄 (lines.check)
+   · v15: 끝난 선은 지우지 않고 x(끝난 시각)를 적어 30일 남겨 둠. 닿은 것은 h(그때 가격)도. 기기마다 올린 목록은 lineMerge로 합침. 그래야 한 기기가 옛 목록을 올려도 다른 기기에서 그은 선이 사라지거나 지운 선이 되살아나지 않음.
+     사이트가 먼저 본 선은 /lines로 올라올 때 바로 텔레그램으로 보냄. 같은 선은 한 번만 (KV c:ln:<id>) ---- */
+const lineMerge = (...Ls) => { const M = new Map(), old = Date.now() - 30 * 864e5; /* 사이트의 lnMerge(common.js)와 같은 규칙 */
+  for (const l of Ls.flat()) if (l && l.id != null) { const o = M.get(l.id); if (!o || (l.x && !o.x) || (l.h != null && o.h == null)) M.set(l.id, l) }
+  return [...M.values()].filter(l => !l.x || l.x > old); };
+const lineTxt = l => `🎯 ${l.sym} ${l.dir === 'above' ? '상향 돌파' : '하향 이탈'} ${fmt(l.price)} · 지금 ${fmt(l.h)}${l.note ? ' · ' + l.note : ''}`, lineGet = async env => { const L = JSON.parse(await env.STATE.get('lines') || '[]'); return Array.isArray(L) ? L : []; };
 async function lineCheck(L) { const Q = await quotes(), hit = [], keep = [];
   for (const l of L) { const q = Q.of(l.sym), p = q && +(q.p * (l.sc || q.k)).toPrecision(12);
     if (q && (l.dir === 'above' ? p >= l.price : p <= l.price)) hit.push({ l, p }); else keep.push(l); }
   return { hit, keep }; }
 const lines = { check(L) { BULK = {}; PXS = {}; return lineCheck(L); } };
 async function checkLines(env, cfg, out) {
-  if (!env.STATE) return; const L = JSON.parse(await env.STATE.get('lines') || '[]'); if (!L.length) return;
-  const { hit, keep } = await lineCheck(L);
-  for (const { l, p } of hit) out.push(`🎯 ${l.sym} ${l.dir === 'above' ? '상향 돌파' : '하향 이탈'} ${fmt(l.price)} · 지금 ${fmt(p)}${l.note ? ' · ' + l.note : ''}`);
-  if (hit.length && !env.DRY) await env.STATE.put('lines', JSON.stringify(keep));
+  if (!env.STATE) return; const L = (await lineGet(env)).filter(l => !l.x); if (!L.length) return;
+  const { hit } = await lineCheck(L), H = hit.map(({ l, p }) => ({ ...l, x: Date.now(), h: p })); if (!H.length) return;
+  for (const l of H) if (env.DRY || await once(env, 'ln:' + l.id, 1440)) out.push(lineTxt(l));
+  if (!env.DRY) await env.STATE.put('lines', JSON.stringify(lineMerge(await lineGet(env), H)));
 }
+/* 사이트에서 올린 목록을 합치고, 합친 것을 돌려줌. 사이트가 먼저 본 선이면 여기서 폰으로 보냄 (한 시간 안의 것만). 500개가 넘으면 끝난 선부터 버림 */
+async function linesPost(env, cfg, b) { const old = await lineGet(env), M = lineMerge(old, b), L = M.length > 500 ? [...M.filter(l => !l.x), ...M.filter(l => l.x)].slice(0, 500) : M, done = new Set(old.filter(l => l.x).map(l => l.id)), say = [];
+  for (const l of L) if (l.h != null && !done.has(l.id) && Date.now() - l.x < 36e5 && await once(env, 'ln:' + l.id, 1440)) say.push(lineTxt(l));
+  if (JSON.stringify(L) !== JSON.stringify(old)) await env.STATE.put('lines', JSON.stringify(L));
+  let err; if (say.length) try { await tg(env, cfg, say.join('\n')); } catch (e) { err = e.message; }
+  return { ok: true, n: L.filter(l => !l.x).length, lines: L, tg: err }; }
 /* ---- 주간 리포트: 매주 월요일 오전 9시(한국)에 지난 7일 매매 요약 ---- */
 async function checkWeekly(env, cfg, out) {
   if (!env.STATE || cfg.weekly === false) return; const now = new Date(Date.now() + 9 * 36e5);
@@ -701,8 +713,10 @@ async function flushScan(env, cfg, out, errs, { st, now, m15, b4, all, bud, dirt
    · 진행 상황은 KV upl에 두고 바뀔 때만 씀. KV는 1분쯤 옛 값을 줄 수 있어서 짝수 분에만 돎 (같은 알림을 두 번 보내지 않게)
    · 요청을 쓴 분에는 급등 준비를 한 번 쉼 (무료 플랜은 실행당 요청 50개). CONFIG에 list:false면 끔. 물량 계산은 flushRisk(1회 손실 한도)를 같이 씀
    · 사이트 '상장 되돌림' 페이지도 이 함수를 그대로 씀: env.LOCAL(1이면 분을 가리지 않음), env.LIST(목록을 새로 볼지), env.GET(요청 함수).
-     사이트는 늦게 본 상장도 그때 봉으로 규칙대로 계산해 기록만 남김 (late: 1, 알림 없음) ---- */
-const UX = ['bybit', 'mexc'], UL = { ENT: 30, LATE: 120, WAIT: 6, HI: 1, BUF: 1, MIN: 8, MAX: 25, HOLD: 24, PAY: 6, FEE: .1, HFEE: .13, BACK: 40 }, UPB = 'https://api.upbit.com/v1', BNS = 'https://data-api.binance.vision/api/v3', BNF = 'https://data.binance.vision/data/futures/um/daily/klines';
+     사이트는 늦게 본 상장도 그때 봉으로 규칙대로 계산해 기록만 남김 (late: 1, 알림 없음)
+   · 폰과 사이트는 보는 거래소가 달라서 같은 신호도 값이 다름. v15부터 사이트는 /open으로 워커의 진행 상황과 결과를 읽어 폰에 보낸 값을 그대로 씀 (ph: 1 = 폰에 보낸 신호, 2 = 결과까지 폰의 것).
+     env.PH {list, burst}이면 사이트는 때가 되고 UL.PH분까지 폰을 기다렸다가 계산하고, ph가 붙은 신호는 펀딩비와 결과를 워커에 맡김 ---- */
+const UX = ['bybit', 'mexc'], UL = { ENT: 30, LATE: 120, WAIT: 6, HI: 1, BUF: 1, MIN: 8, MAX: 25, HOLD: 24, PAY: 6, FEE: .1, HFEE: .13, BACK: 40, PH: 8 }, UPB = 'https://api.upbit.com/v1', BNS = 'https://data-api.binance.vision/api/v3', BNF = 'https://data.binance.vision/data/futures/um/daily/klines';
 /* 상장을 보는 곳: n 이름, w 알림에 쓰는 말, k 목록을 두는 KV 이름, u 주소, p 과거 [건수, 승률 %, 평균 R] */
 const LV = { up: { n: '업비트', w: '업비트 원화', k: 'upk', u: UPB, p: [137, 65, .38] }, bt: { n: '빗썸', w: '빗썸 원화', k: 'btk', u: 'https://api.bithumb.com/v1', p: [201, 62, .26] }, bn: { n: '바이낸스', w: '바이낸스 현물', k: 'bnk', p: [72, 60, .46] } };
 const lvOf = x => LV[x.v] || LV.up, ulWhere = () => SITE() ? ['up', 'bt', 'bn'] : ['up', 'bt'], ulDull = b => STABLE_RE.test(b) || /^(PAXG|XAUT)$/.test(b); /* 달러·금에 묶인 코인 */
@@ -813,6 +827,7 @@ const ulWarn = (x, v) => isBu(x) ? `⚠️ ${x.b}: 급등 되돌림 숏으로 �
 const ulPay = (x, r, now) => `💸 ${ulN(x)} 숏 ${x.b}: 들어간 뒤로 낸 펀딩비가 ${(-x.pf).toFixed(1)}%예요 (${XN[r.x] || '바이낸스'} 기준)\n${now - r.t < 6e5 ? '지금' : kst(r.t) + '에'} ${symUsd(r.p)}, 들어간 가격에서 ${pct1((r.p / x.e - 1) * 100)}. 수수료와 펀딩비까지 빼면 ${pct1(r.pct)} (손절 폭의 ${r.R > 0 ? '+' : r.R < 0 ? '−' : ''}${Math.abs(r.R).toFixed(1)}배)`;
 const ulMsg = (x, c, cfg, now, two) => { const lim = +cfg.flushRisk > 0 ? +cfg.flushRisk : 0, q = lim / ((c.sp + UL.FEE) / 100), [pn, pw, pr] = lvOf(x).p;
   return `${ulFlag(x)} ${ulN(x)} 숏 후보 ${x.b} · 지금 ${symUsd(c.e)}${x.m > 1 ? ` (${x.s})` : ''}\n손절 ${symUsd(c.sl)} (+${c.sp.toFixed(1)}%) · 내일 ${kst(now)}에 정리(낸 펀딩비가 ${UL.PAY}%를 넘으면 그때) · 레버리지 ${c.lev}배 이하${lim ? ` · 물량 약 $${q >= 100 ? comma(q) : q.toFixed(1)} (손실 한도 $${lim})` : ''}\n${isBu(x) ? `${kst(x.st - 36e5)}~${kst(x.st)} 한 시간에 ${pct1(x.r1)}, 거래대금이 평소의 ${comma(x.vh)}배 · ${kst(x.st + BU.LATE * 6e4)}까지 들어가면 과거 성적이 비슷했어요\n` : `${lvOf(x).w} 거래 시작 ${Math.round((now - x.st) / 6e4)}분 뒤 · `}1시간 고점 대비 ${pct1((c.e / c.hi - 1) * 100)}${isFinite(c.fr) ? ` · 펀딩비 ${c.fr >= 0 ? '+' : '−'}${Math.abs(c.fr).toFixed(3)}% (다음 ${kst(c.nf)}${c.fr < 0 ? ', 숏이 내요' : ''})` : ''}\n과거 ${isBu(x) ? '급등' : lvOf(x).n + ' 상장'} ${comma(pn)}번: 승률 ${pw}%, 평균 ${sgR(pr)}${two ? '\n급등 되돌림 숏으로도 알린 코인이에요. 아직 들고 있다면 물량이 두 배가 되니 하나만 잡으세요.' : ''}${x.nb ? '\n바이낸스에 이 코인의 선물이 있는지 확인하지 못했어요. 없으면 건너뛰세요. 그런 상장은 과거에 남는 게 거의 없었어요.' : ''}` };
+const ulDone = (x, r) => `⏰ 어제 ${kst(x.ta)} ${ulN(x)} 숏 ${x.b}의 결과: ${pct1(r.pct)} (수수료${isFinite(r.f) ? `와 펀딩비 ${pct1(r.f)}` : ''} 반영, 손절 폭의 ${r.R > 0 ? '+' : r.R < 0 ? '−' : ''}${Math.abs(r.R).toFixed(1)}배)\n${r.o === 's' ? `${r.t ? kst(r.t) + '에 ' : ''}손절에 닿았어요.` : r.o === 'f' ? `낸 펀딩비가 ${UL.PAY}%를 넘은 ${r.t ? kst(r.t) : '때'}에 정리한 값이에요. 아직 들고 있다면 정리할 시간이에요.` : '손절에 닿지 않고 24시간이 지났어요. 아직 들고 있다면 정리할 시간이에요.'}${isFinite(r.h) ? ` 그동안 ETH는 ${pct1(r.h)}라서, 같은 금액만큼 ETH 롱을 같이 잡았다면 ${pct1(r.Rh * x.sp)}였어요.` : ''}`;
 async function checkListing(env, cfg, out, errs) {
   const on = cfg.list !== false, bu = cfg.burst !== false; if (!(on || bu) || !env.STATE || env.DRY) return 0;
   const now = Date.now(), min = Math.floor(now / 6e4), mh = min % 60; if (!env.LOCAL && min % 2) return 0;
@@ -830,8 +845,8 @@ async function listRun(env, cfg, out, errs, L, list, now, B = []) { const keep =
   /* 24시간 안에 먼저 알린 같은 코인 */
   const twin = (x, at, s = x.s) => L.find(y => y !== x && isBu(y) === isBu(x) && (y.b === x.b || (s && y.s === s)) && y.ta && Math.abs(at - y.ta) < DAY), dup = y => `${lvOf(y).n} 상장 때 이미 ${y.late ? '기록한' : '알린'} 코인`;
   const back = async x => { const c = await ulBack(x, get); Object.assign(x, { late: 1, ta: c.at, e: c.e, sl: +c.sl.toPrecision(6), sp: r2(c.sp) }); dirty = true; logEv({ k: 'list', v: x.v, b: x.b, s: x.s, p: c.e, sl: x.sl, sp: x.sp, hi: c.hi, st: x.st, ta: c.at, late: 1, r1: x.r1, vh: x.vh }) };
-  const open = (x, c) => { x.f = c.f; say[isBu(x) ? 'bsig' : 'sig'].push(ulMsg(x, c, cfg, now, !isBu(x) && L.some(y => isBu(y) && y.ta && !y.late && !y.o && y.s === x.s))); x.ta = now; x.e = c.e; x.sl = +c.sl.toPrecision(6); x.sp = r2(c.sp); dirty = true;
-    logEv({ k: 'list', v: x.v, b: x.b, s: x.s, p: c.e, sl: x.sl, sp: x.sp, hi: c.hi, fr: Math.round(c.fr * 1e4) / 1e4, st: x.st, ta: now, x: c.f, r1: x.r1, vh: x.vh }) };
+  const open = (x, c) => { x.f = c.f; say[isBu(x) ? 'bsig' : 'sig'].push(ulMsg(x, c, cfg, now, !isBu(x) && L.some(y => isBu(y) && y.ta && !y.late && !y.o && y.s === x.s))); x.ta = now; x.e = c.e; x.sl = +c.sl.toPrecision(6); x.sp = r2(c.sp); x.hi = +c.hi.toPrecision(6); x.fr = Math.round(c.fr * 1e4) / 1e4; x.nf = c.nf; dirty = true;
+    logEv({ k: 'list', v: x.v, b: x.b, s: x.s, p: c.e, sl: x.sl, sp: x.sp, hi: c.hi, fr: x.fr, st: x.st, ta: now, x: c.f, r1: x.r1, vh: x.vh }) };
   /* 새로 터진 코인. 같은 코인을 상장이나 앞의 급등으로 이미 보고 있으면 넘어감. 워커는 찾을 때 가격까지 알아서 바로 알림 */
   for (const { x, c } of B) if (!L.some(y => y.b === x.b || y.s === x.s)) { L.push(x); dirty = true; if (c) open(x, c) }
   for (const x of L) { if (cfg[isBu(x) ? 'burst' : 'list'] === false) { if (now - x.t < 2 * DAY) keep.push(x); else dirty = true; continue } /* 꺼 둔 알림 */ if (x.done) { if (left(x)) keep.push(x); else dirty = true; continue } if (n >= (SITE() ? 12 : 4)) { keep.push(x); continue } try {
@@ -841,29 +856,34 @@ async function listRun(env, cfg, out, errs, L, list, now, B = []) { const keep =
         if (z.old) z = await ulFirst(x.b, get, x.v); if (!z.st || now - z.st > UL.BACK * 864e5) { x.st = z.st; drop(x, '새 상장이 아니라 이름이 바뀌었거나 오래된 코인'); continue } at = ulAt(z.st) }
       const y = twin(x, at || z.st + UL.ENT * 6e4); if (y) { x.st = z.st; drop(x, dup(y)); continue }
       const f = await ulPerp(x.b, get, x.v, at); x.st = z.st; if (f.no) { drop(x, f.no); continue } const y2 = twin(x, at || z.st + UL.ENT * 6e4, f.s); if (y2) { drop(x, dup(y2)); continue } x.s = f.s; x.m = f.k; x.u = f.u; x.nb = f.nb; dirty = true; if (at) await back(x); else if (now < x.st + (UL.ENT - 3) * 6e4) say.soon.push(ulSoon(x)) }
-    if (!x.ta) { if (!isBu(x) && now < x.st + UL.ENT * 6e4) { keep.push(x); continue } const y = twin(x, now); if (y) { drop(x, dup(y)); continue }
+    if (!x.ta) { if (!isBu(x) && now < x.st + UL.ENT * 6e4 || env.PH && env.PH[isBu(x) ? 'burst' : 'list'] && x.v !== 'bn' && now < x.st + (ulT(x).ENT + UL.PH) * 6e4) { keep.push(x); continue } const y = twin(x, now); if (y) { drop(x, dup(y)); continue }
       if (now > x.st + ulT(x).LATE * 6e4) { if (!SITE()) { drop(x, '2시간 안에 가격을 받지 못함'); continue } n++; await back(x) }
       else { n++; open(x, await ulCalc(x, get, now)); keep.push(x); continue } }
-    const live = now < x.ta + DAY, hr = Math.floor((now - 3 * 6e4) / 36e5);
+    const ph = SITE() && x.ph, live = now < x.ta + DAY, hr = Math.floor((now - 3 * 6e4) / 36e5);
     /* 펀딩비 때문에 먼저 정리한 것(o)은 같은 코인을 24시간에 한 번만 보려고 그때까지 남겨 둠 */
     if (x.o) { if (live) keep.push(x); else { dirty = true; if (!isBu(x) && left(x)) keep.push({ ...x, done: 1 }) } continue }
     /* 사이트: 화면에 보여 주려고 손절에 닿았는지 5분마다 봐 둠 (fs = 닿은 시각, hk = 본 시각). 워커는 요청을 아끼려고 결과를 낼 때만 봄 */
-    if (live && SITE() && !x.fs && now - (x.hk || 0) >= 3e5) { const K = await candles(encodeURIComponent(x.s), '5m', 300, x.hk ? x.hk - 6e5 : x.ta, null, get), k = K.find(k => +k[0] >= x.ta && +k[2] >= x.sl); x.hk = now; dirty = true; if (k) x.fs = Math.min(now, +k[6]) }
+    if (live && SITE() && !x.fs && !x.nb && now - (x.hk || 0) >= 3e5) { const K = await candles(encodeURIComponent(x.s), '5m', 300, x.hk ? x.hk - 6e5 : x.ta, null, get), k = K.find(k => +k[0] >= x.ta && +k[2] >= x.sl); x.hk = now; dirty = true; if (k) x.fs = Math.min(now, +k[6]) }
     /* 정산은 정각이고 내역은 조금 뒤에 나와서, 매시 3분이 지나면 한 번 들어간 뒤로 낸 펀딩비를 더해 봄 (pf, 확인한 시각 fh). 막히면 12분까지 다음 차례에 다시 */
-    if (live) { if (x.fs || hr * 36e5 <= x.ta || hr <= (x.fh || 0)) { keep.push(x); continue } n++;
+    if (live) { if (x.fs || ph || hr * 36e5 <= x.ta || hr <= (x.fh || 0)) { keep.push(x); continue } n++;
       const F = SITE() ? await ulFund(x, now, get) : (await ulTry([x.f || UX[0], ...UX], hr * 36e5 + 12 * 6e4, async f => xname(f, x.s) && [await ulFund(x, now, get, f)]))[0];
-      x.fh = hr; x.pf = r2(ulSum(F)); dirty = true; if (!ulPaid(F)) { keep.push(x); continue } } else n++;
+      x.fh = hr; x.pf = r2(ulSum(F)); dirty = true; if (!ulPaid(F)) { keep.push(x); continue } } else if (ph && now < x.ta + DAY + 2 * UL.PH * 6e4) { keep.push(x); continue } else n++;
     const r = await ulEnd(x, get, live ? now : 0); dirty = true; if (live && (!r || r.o !== 'f')) { if (r) x.fs = r.t; keep.push(x); continue } /* fs = 이미 손절에 닿음. 결과는 24시간 뒤에 알림 */
-    if (!r) continue; const nf = isFinite(r.f);
-    if (live) { if (!x.late) say[isBu(x) ? 'bpay' : 'pay'].push(ulPay(x, r, now)) } else if (!x.late) say.end.push(`⏰ 어제 ${kst(x.ta)} ${ulN(x)} 숏 ${x.b}의 결과: ${pct1(r.pct)} (수수료${nf ? `와 펀딩비 ${pct1(r.f)}` : ''} 반영, 손절 폭의 ${r.R > 0 ? '+' : r.R < 0 ? '−' : ''}${Math.abs(r.R).toFixed(1)}배)\n${r.o === 's' ? `${kst(r.t)}에 손절에 닿았어요.` : r.o === 'f' ? `낸 펀딩비가 ${UL.PAY}%를 넘은 ${kst(r.t)}에 정리한 값이에요. 아직 들고 있다면 정리할 시간이에요.` : '손절에 닿지 않고 24시간이 지났어요. 아직 들고 있다면 정리할 시간이에요.'}${isFinite(r.h) ? ` 그동안 ETH는 ${pct1(r.h)}라서, 같은 금액만큼 ETH 롱을 같이 잡았다면 ${pct1(r.Rh * x.sp)}였어요.` : ''}`);
-    logEv({ k: 'list-end', v: x.v, b: x.b, s: x.s, st: x.st, ta: x.ta, p: x.e, o: r.o, pct: r2(r.pct), R: r2(r.R), f: r2(r.f), h: r2(r.h), Rh: r2(r.Rh), x: r.x, late: x.late });
+    if (!r) continue;
+    if (live) { if (!x.late) say[isBu(x) ? 'bpay' : 'pay'].push(ulPay(x, r, now)) } else if (!x.late) say.end.push(ulDone(x, r));
+    logEv({ k: 'list-end', v: x.v, b: x.b, s: x.s, st: x.st, ta: x.ta, p: x.e, o: r.o, pct: r2(r.pct), R: r2(r.R), f: r2(r.f), h: r2(r.h), Rh: r2(r.Rh), te: r.t, x: r.x, late: x.late });
     if (live) { x.o = 'f'; keep.push(x); continue }
     if (!isBu(x) && left(x)) keep.push({ ...x, done: 1 }); /* 다른 곳의 같은 코인을 아직 안 봤으면 겹치는지 볼 때까지 남겨 둠 */
   } catch (e) { if (e.wait) { keep.push(x); continue } errs.push(`${isBu(x) ? '급등' : '상장'} ${x.b} ${e.message}`); if (!x.st && !x.w) { x.w = String(e.message).slice(0, 60); dirty = true } if (!x.ta || now < x.ta + (UL.HOLD + 24) * 36e5) keep.push(x); else dirty = true } }
   for (const k of ['soon', 'sig', 'bsig', 'warn', 'pay', 'bpay', 'end']) if (say[k].length) out.push(say[k].join('\n') + (ulHint[k] ? '\n' + ulHint[k] + (/sig/.test(k) ? srcNote(L.map(x => x.ta === now && x.f)) : '') : ''));
   if (dirty) await env.STATE.put('upl', JSON.stringify(keep)); return req; }
 /* 사이트용: 같은 확인을 브라우저에서 돌리고 보낼 글과 기록을 돌려줌. calc(b) = 코인 하나를 지금 가격으로 계산 (세 곳 가운데 가장 최근에 시작한 상장으로) */
-const listing = { UL, LV, BU, buHit, async run(env, cfg = {}) { const out = [], errs = []; EVQ = []; SRCS = {}; const req = await checkListing({ ...env, LOCAL: 1 }, cfg, out, errs), ev = EVQ; EVQ = []; return { out, errs, ev, req } },
+const listing = { UL, LV, BU, buHit,
+  /* 폰에 보낸 신호 x와 그 결과 r(기록의 list-end)을 폰과 같은 글로 */
+  sig: (x, cfg = {}) => ulMsg(x, { ...x, fr: x.fr ?? NaN, lev: flLev(x.sp) }, cfg, x.ta) + '\n' + ulHint[isBu(x) ? 'bsig' : 'sig'],
+  end: (x, r) => ulDone(x, { ...r, t: r.te, f: r.f ?? NaN, h: r.h ?? NaN }),
+  pay: (x, r, now) => ulPay(x, { ...r, t: r.te || now, p: x.e * (1 - (r.pct + UL.FEE - (r.f || 0)) / 100) }, now) + '\n' + ulHint[isBu(x) ? 'bpay' : 'pay'],
+  async run(env, cfg = {}) { const out = [], errs = []; EVQ = []; SRCS = {}; const req = await checkListing({ ...env, LOCAL: 1 }, cfg, out, errs), ev = EVQ; EVQ = []; return { out, errs, ev, req } },
   async calc(b, get) { const now = Date.now(), Z = await Promise.all(ulWhere().map(v => ulStart(b, get, v).then(z => ({ ...z, v }), err => ({ v, err })))), S = Z.filter(z => z.st).sort((a, c) => c.st - a.st), bad = Z.find(z => z.err);
     const z = S.find(z => now - z.st < 3 * 36e5) || Z.find(z => z.old) || (S[0] && { ...S[0], old: 1 }); if (!z && bad) throw bad.err; const o = z || { wait: 1, v: 'up' };
     const f = await ulPerp(b, get, o.v); return f.no ? { ...o, no: f.no } : { ...o, ...f, ...await ulCalc(f, get, now) } } };
@@ -948,7 +968,7 @@ export default {
       if (u.pathname === '/lines' || u.pathname === '/journal' || u.pathname === '/gap' || u.pathname === '/cxw') {
         if (!env.STATE) return jsn({ error: 'KV(STATE)가 연결되지 않았어요' }, 500);
         const k = u.pathname.slice(1);
-        if (req.method === 'POST') { const b = await req.json(); if (!Array.isArray(b)) return jsn({ error: '배열이어야 해요' }, 400); await env.STATE.put(k, JSON.stringify(b.slice(0, 500))); return jsn({ ok: true, n: b.length }); }
+        if (req.method === 'POST') { const b = await req.json(); if (!Array.isArray(b)) return jsn({ error: '배열이어야 해요' }, 400); if (k === 'lines') return jsn(await linesPost(env, cfg, b)); await env.STATE.put(k, JSON.stringify(b.slice(0, 500))); return jsn({ ok: true, n: b.length }); }
         return jsn(JSON.parse(await env.STATE.get(k) || '[]'));
       }
       /* v13: 사이트의 자동 백업. 기기마다 하루 하나(bk:기기:20261225, 45일)와 달마다 하나(bk:기기:202612, 계속). 내용은 사이트가 압축한 글자(OD2:…) 그대로 두고 읽지 않음 */
@@ -976,6 +996,11 @@ export default {
       if (u.pathname === '/siglog') { /* 읽기 전용: 워커가 남긴 신호 기록. ?since=밀리초 를 붙이면 그 뒤 것만. 새 것부터 3,000건쯤 */
         const since = +u.searchParams.get('since') || 0, L = (env.STATE && await env.STATE.get('siglog')) || '[]';
         return since ? jsn(JSON.parse(L).filter(e => e.t > since)) : new Response(L, { headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
+      }
+      if (u.pathname === '/open') { /* v15: 진행 중인 상장·급등 신호와 최근 신호 기록. 사이트가 2분마다 읽어서 폰에 보낸 값을 그대로 보여 줌. ?since=밀리초 뒤의 기록만. CPU를 아끼려고 기록은 풀지 않고 글자에서 골라냄 */
+        const since = +u.searchParams.get('since') || 0, [L, E] = env.STATE ? await Promise.all([env.STATE.get('upl'), env.STATE.get('siglog')]) : [];
+        const ev = ((E || '').slice(0, 2e5).match(/\{"k":"list[^{}]*\}/g) || []).filter(e => +e.slice(-14, -1) > since).slice(0, 60);
+        return new Response(`{"list":${cfg.list !== false},"burst":${cfg.burst !== false},"open":${L || '[]'},"ev":[${ev.join(',')}]}`, { headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
       }
       if (u.pathname === '/cx') { /* 거래소 중계: ?ex=kucoin&sym=EVAA (체인별 입출금·호가), &all=1 (전체 코인 체인 목록), &tk=1 (USDT 마켓 시세), &book=1&sym=EVAA (호가창 100단계). ex=bitget은 all·tk·book */
         const ex = u.searchParams.get('ex'), sym = (u.searchParams.get('sym') || '').toUpperCase(), symOk = /^[A-Z0-9]{1,20}$/.test(sym);

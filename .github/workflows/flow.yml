@@ -1,0 +1,35 @@
+# 거래소 입출금을 하루에 한 번 계산해서(tools/flow.py) data 가지에 올려요. 사이트는 거기 있는 파일을 읽어요.
+# main은 건드리지 않아서 사이트와 알림 워커가 다시 올라가지 않아요. data 가지는 늘 커밋 하나로 새로 만들어요
+name: 거래소 입출금 계산
+on:
+  schedule:
+    - cron: '17 4 * * *'   # 한국 시간 오후 1시 17분. 전날 이동 기록이 낮 12시 52분쯤 올라와요
+    - cron: '17 12 * * *'  # 밤 9시 17분. 낮에 못 받은 것을 다시 받고, 저녁에 올라오는 가격으로 결과를 채워요
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [cexw.js, 'tools/flow*', .github/workflows/flow.yml]
+permissions:
+  contents: write
+concurrency: flow
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: 지난번 결과 받기 (없으면 1년 치를 처음부터)
+        run: |
+          mkdir out
+          if git ls-remote -q --exit-code origin refs/heads/data; then git fetch -q --depth 1 origin data && git archive FETCH_HEAD | tar -x -C out
+          else test $? = 2; fi   # 2는 가지가 없다는 뜻. 연결이 안 된 것이면 여기서 멈추고 다음에 다시 해요
+      - name: 계산
+        run: |
+          pip3 install -q --target "$RUNNER_TEMP/py" --only-binary :all: --require-hashes -r tools/flow-need.txt
+          PYTHONPATH="$RUNNER_TEMP/py" python3 tools/flow.py out
+      - name: data 가지에 올리기
+        run: |
+          echo '거래소 입출금 계산 결과예요. GitHub Actions가 하루에 두 번 새로 만들어요. 설명은 main 가지의 tools/flow.py에 있어요.' > out/README.md
+          cd out && git init -q -b data && git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "거래소 입출금 $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data

@@ -93,6 +93,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <a href="./os.html">과매도 반등<small>시장 투매 때 강한 반등 캔들</small></a>
     <a href="./listing.html">상장 되돌림<small>새 상장 뒤 하루 숏 (업비트·빗썸·바이낸스)</small></a>
     <a href="./burst.html">급등 되돌림<small>거래가 터진 급등 뒤 하루 숏</small></a>
+    <a href="./flow.html">입금 폭증<small>거래소로 평소의 10배 넘게 들어온 코인</small></a>
     <a href="./kimp.html">김프<small>업비트·빗썸 원화 가격 차</small></a>
     <a href="./gap.html">체인 갭<small>같은 토큰의 체인별 가격 차·브릿지</small></a>
     <a href="./gapfind.html">갭 찾기<small>체인·거래소끼리 벌어진 토큰</small></a>
@@ -102,7 +103,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="sect"><h2>화면 설정</h2></div>
   <div class="od-set"><span>상승·하락 색</span><span class="seg" id="ud"><button type="button" data-v="">상승 초록 · 하락 빨강</button><button type="button" data-v="kr">상승 빨강 · 하락 파랑</button></span><span>차트 봉 색은 차트 설정에서 따로 바꿔요.</span></div>
 </section>
-<script src="./common.js?v=72"></script>
+<script src="./common.js?v=73"></script>
 <script src="./xgap.js?v=1"></script>
 <script>
 {
@@ -119,7 +120,7 @@ function drawCand(C,stale){LC=[C,stale];const R=C.R,n=k=>R.filter(r=>r.M.k===k).
   $('#tiles').innerHTML=tile(Z.bounce.tone,'반등 후보',n('bounce')+'개','급락 + 거래량 + 현물 매도',Z.bounce.txt)+tile(Z.bounceW.tone,'반등 후보 (약함)',n('bounceW')+'개','현물 조건 없이 급락 + 거래량',Z.bounceW.txt)+tile(a.tone||b.tone,'과열 주의',(n('hot')+n('hotS'))+'개','오르며 거래량 폭발. 따라 사기 주의',hot)+tile('ac','거래량만 터짐',n('vol')+'개','방향 근거 없음, 크게 흔들릴 수 있음');
   /* 성적이 받쳐 주는 조합을 위로 */
   const ord={};['bounce','bounceW','hotS','hot'].forEach((k,i)=>ord[k]=i+(Z[k].weak?4:0));const L=R.filter(r=>S[r.M.k]).sort((a,b)=>ord[a.M.k]-ord[b.M.k]||b.M.vr-a.M.vr).slice(0,10);
-  $('#top').innerHTML=L.length?L.map(r=>{const M=r.M,s=S[M.k];return`<tr data-c="${esc(r.base)}" style="cursor:pointer"><td class="l ct"><b class="nm">${esc(r.base)}</b>${toChart(r.sym)}<span class="tgs">${OD.leadTag(M)}${OD.FUND.tag(r.fr,r.fh)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}${OD.listTag(r.base)}</span></td><td class="l ${Z[M.k].tone||'mu'}" data-l="">${esc(s.n)}</td><td class="k ${cls(M.r24)}">${pc(M.r24)}</td><td class="k">${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td data-l="현물 순매수" class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="k">${OD.FUND.cell(r.fr,r.fh)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">지금 조합에 걸린 코인이 없어요.</td></tr>';
+  $('#top').innerHTML=L.length?L.map(r=>{const M=r.M,s=S[M.k];return`<tr data-c="${esc(r.base)}" style="cursor:pointer"><td class="l ct"><b class="nm">${esc(r.base)}</b>${toChart(r.sym)}<span class="tgs">${OD.leadTag(M)}${OD.FUND.tag(r.fr,r.fh)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}${OD.flowTag(r.base)}${OD.listTag(r.base)}</span></td><td class="l ${Z[M.k].tone||'mu'}" data-l="">${esc(s.n)}</td><td class="k ${cls(M.r24)}">${pc(M.r24)}</td><td class="k">${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td data-l="현물 순매수" class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="k">${OD.FUND.cell(r.fr,r.fh)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">지금 조합에 걸린 코인이 없어요.</td></tr>';
   $('#cst').textContent=`${new Date(C.t).toLocaleString('ko-KR',new Date(C.t).toDateString()===new Date().toDateString()?{hour:'2-digit',minute:'2-digit'}:{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 점검${stale?' · 새로 점검하는 중…':''} · ${OD.setupAt()}`}
 /* 1분마다 불러서 15분 지난 결과만 새로 점검. 못 받았으면 막힌 동안은 쉬고, 풀리면(up) 바로, 그 밖의 실패는 3분 뒤 다시 */
 let CB=false,CF=0;
@@ -144,10 +145,10 @@ function todo(){try{const L=OD.candLog(),w=L.filter(x=>x.o3==null).length,d=L.le
   $('#todo').innerHTML=(g?`BTC 최근 30일 <b>${OD.REGNM[g.g]}</b> (${(g.r>=0?'+':'−')+Math.abs(g.r*100).toFixed(0)}%) · `:'')+`<a href="./cand.html">실전 기록</a> 결과 나온 것 <b>${d}</b>건 · 기다리는 중 <b>${w}</b>건`}catch(e){}}
 /* 진행 중인 상장과, 아직 들어갈 수 있는(봉이 끝나고 한 시간 안) 급등 되돌림. 늦게 찾아 기록만 하는 것(late)과 이미 손절에 닿은 것(fs)은 할 일이 없어서 빼요 */
 function listRow(){const now=Date.now(),M=60e3,px=v=>v>=1000?v.toFixed(1):v>=1?v.toFixed(3):(+v).toPrecision(4),hm=t=>new Date(t).toLocaleString('ko-KR',{...(new Date(t).getDate()===new Date().getDate()?{}:{month:'numeric',day:'numeric'}),hour:'2-digit',minute:'2-digit'});
-  $('#lst').innerHTML=OD.ulOpen().filter(x=>!x.late&&!x.fs).map(x=>{const v=OD.ULN[x.v]||OD.ULN.up,sig=x.ta?`${hm(x.ta)} 기준 진입 ${px(x.e)}, 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%), ${hm(x.ta+1440*M)}에 정리`:'',on=x.ta&&now<x.st+120*M,m=Math.max(1,Math.ceil((x.st+30*M-now)/M));
+  $('#lst').innerHTML=OD.ulOpen().filter(x=>!x.late&&!x.fs).map(x=>{const v=OD.ULN[x.v]||OD.ULN.up,sig=x.ta?`${hm(x.ta)}${x.ph?' 폰 알림':''} 기준 진입 ${px(x.e)}, 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%), ${hm(x.ta+1440*M)}에 정리`:'',on=x.ta&&now<x.st+120*M,m=Math.max(1,Math.ceil((x.st+30*M-now)/M));
     const [h,s]=!x.st?[`${v}에 새로 보여요`,`${hm(x.t)}에 찾았어요. 거래 시작을 확인하는 중이에요`]:!x.ta?[`${v} ${hm(x.st)} 거래 시작`,`${m}분 뒤(${hm(x.st+30*M)})에 숏 기준을 계산해요. 지금 따라 사지는 마세요`]:on?[`되돌림 숏에 들어갈 수 있는 시간, ${hm(x.st+120*M)}까지`,sig]:[`되돌림 숏 진행 중, 들어가는 시간은 지났어요`,sig+(x.pf<0?`. 지금까지 낸 펀딩비 ${Math.abs(x.pf).toFixed(1)}%`:'')];
     return`<a href="./listing.html${x.st&&now<x.st+120*M?'#'+encodeURIComponent(x.b):''}" class="${on?'on':''}"><b>${esc(x.b)} · ${h}</b><span>${s}</span><i>${on?'물량 계산 →':'자세히 →'}</i></a>`}).join('')
-    +OD.ulOpen('bu').filter(x=>x.ta&&!x.late&&!x.fs&&now<x.st+60*M).map(x=>`<a href="./burst.html" class="on"><b>${esc(x.b)} · 급등 되돌림 숏에 들어갈 수 있는 시간, ${hm(x.st+60*M)}까지</b><span>한 시간에 +${(+x.r1).toFixed(1)}%, 거래대금 평소의 ${(+x.vh).toLocaleString()}배. ${hm(x.ta)} 기준 진입 ${px(x.e)}, 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%), ${hm(x.ta+1440*M)}에 정리</span><i>물량 계산 →</i></a>`).join('')}
+    +OD.ulOpen('bu').filter(x=>x.ta&&!x.late&&!x.fs&&now<x.st+60*M).map(x=>`<a href="./burst.html" class="on"><b>${esc(x.b)} · 급등 되돌림 숏에 들어갈 수 있는 시간, ${hm(x.st+60*M)}까지</b><span>한 시간에 +${(+x.r1).toFixed(1)}%, 거래대금 평소의 ${(+x.vh).toLocaleString()}배. ${hm(x.ta)}${x.ph?' 폰 알림':''} 기준 진입 ${px(x.e)}, 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%), ${hm(x.ta+1440*M)}에 정리</span><i>물량 계산 →</i></a>`).join('')}
 /* 지금 떠 있는 것: 새 상장, 급등 되돌림, 과매도 반등 신호, 폰 알림 상태, 감시 중인 체인 갭, 거래소끼리 크게 벌어진 코인, 관심 코인 언락 */
 function nowRow(){const el=$('#now');if(!el)return;listRow();const G=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},now=Date.now(),ago=t=>{const m=Math.round((now-t)/60e3);return m<1?'방금':m<60?m+'분 전':m<1440?Math.round(m/60)+'시간 전':Math.round(m/1440)+'일 전'};
   const C=[];
@@ -161,6 +162,9 @@ function nowRow(){const el=$('#now');if(!el)return;listRow();const G=k=>{try{ret
   /* 열어 봐야 확인되는 화면이라, 마지막 확인이 12시간을 넘었으면 '없음'이라고 하지 않아요 */
   C.push(`<a href="./os.html"><i>과매도 반등 · 24시간</i><b>${ap?`매매 후보 A+ ${ap}개`:L.length?`참고 신호 ${L.length}개`:ok?'신호 없음':'확인 안 함'}</b><small>${ok?ago(at)+' 확인 · 시장 투매일 때만 떠요':at?ago(at)+'이 마지막 확인이에요. 누르면 새로 봐요':'누르면 시장 투매인지부터 봐요'}</small></a>`);
   C.push(PH);
+  /* 입금 폭증: 걸린 뒤 사흘 동안. 관심 코인을 앞에, 그다음은 평소의 몇 배인지 큰 것부터 */
+  {const F=OD.flowLast(),my=new Set(OD.favs()||[]),S=new Map();if(F){for(const e of F.ev)if(OD.flowOn(e)&&!S.has(e.b))S.set(e.b,e);const A=[...S.values()].sort((a,b)=>my.has(b.b)-my.has(a.b)||b.x-a.x),z=A[0];
+    C.push(`<a href="./flow.html" title="거래소로 하루에 들어온 양이 평소의 10배를 넘은 코인이에요. 이런 코인은 그 뒤 사흘 안에 15% 넘게 빠진 적이 27%로, 비슷한 코인(16%)보다 많았어요. 이더리움 코인만 봐요"><i>입금 폭증 · 최근 사흘</i><b>${z?`${A.slice(0,2).map(e=>(my.has(e.b)?'★':'')+esc(e.b)).join(', ')}${A.length>2?` 등 ${A.length}개`:''}`:'없음'}</b><small>${z?`${esc(z.b)}: ${OD.flowDay(z)}에 거래소로 평소의 ${OD.flowX(z.x)}`:`${OD.flowDay(F)}까지 봤어요`}</small></a>`)}}
   /* 체인 갭은 감시 목록을 한 번도 안 바꿨으면 저장된 목록이 없고 EVAA를 봐요 (gap.html의 기본값) */
   const GL=G('od-gap'),I=(Array.isArray(GL)&&GL.length?GL:[{id:'EVAA:56:85918',sym:'EVAA'}]).slice(0,3);const gs=I.map(it=>{const H=G('od-gap-h:'+it.id)||[],x=H[H.length-1];if(!x)return null;const R=x.R!=null?(+x.R).toFixed(3)+'×':'–',nt=x.net!=null?` · 브릿지 뒤 ${(x.net>0?'+':'')+(+x.net).toFixed(1)}%`:'';return `${esc(it.sym||it.id)} ${R}${nt}${now-x.t>2*36e5?` (${ago(x.t)})`:''}`}).filter(Boolean);
   C.push(`<a href="./gap.html"><i>체인 갭</i><b>${gs.length?gs[0]:'아직 기록 없음'}</b><small>${gs.length>1?gs.slice(1).join(' · '):gs.length?'열어 둔 동안 기록돼요':'체인 갭을 열면 이 기기에 기록돼요'}</small></a>`);
@@ -182,7 +186,7 @@ const gaps=()=>{if(!document.hidden)OD.XGAP.scan((PHONE?30:10)*6e4,PHONE).then(r
 setTimeout(()=>{gaps();setInterval(gaps,60e3)},4000);addEventListener('od-xgap',nowRow);
 /* 사이트를 안 연 동안 뜬 후보를 기록에 채워요. PC에서만, 다른 요청이 끝난 뒤 조용히 (오늘의 후보 화면에서도 같은 일을 해요) */
 if(!PHONE)setTimeout(()=>{if(!document.hidden)OD.candFill().then(r=>{if(r)todo()}).catch(()=>{})},45e3);
-nowRow();addEventListener('od-wh',nowRow);addEventListener('od-ul',()=>{nowRow();if(LC)drawCand(...LC)});setInterval(()=>{if(!document.hidden)nowRow()},60e3);addEventListener('storage',e=>{if(/^od-(wh|worker|os-log|os-h4|gap|xgap$|unlock-sum)/.test(e.key||''))nowRow()});
+nowRow();addEventListener('od-wh',nowRow);addEventListener('od-ul',()=>{nowRow();if(LC)drawCand(...LC)});setInterval(()=>{if(!document.hidden)nowRow()},60e3);addEventListener('storage',e=>{if(/^od-(wh|worker|os-log|os-h4|gap|xgap$|unlock-sum|flow$)/.test(e.key||''))nowRow()});
 /* 언락 목록이 뒤늦게 오면 표시만 다시 붙여요 */
 addEventListener('od-unlock',()=>{nowRow();if(LC)drawCand(...LC);for(const b of RD.keys())card(b)});OD.unlockRefresh();
 const fresh=up=>{if(document.hidden)return;cand(up).then(todo);reads(up)};
