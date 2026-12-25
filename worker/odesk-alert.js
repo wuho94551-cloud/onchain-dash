@@ -847,11 +847,13 @@ async function listRun(env, cfg, out, errs, L, list, now, B = []) { const keep =
     const live = now < x.ta + DAY, hr = Math.floor((now - 3 * 6e4) / 36e5);
     /* 펀딩비 때문에 먼저 정리한 것(o)은 같은 코인을 24시간에 한 번만 보려고 그때까지 남겨 둠 */
     if (x.o) { if (live) keep.push(x); else { dirty = true; if (!isBu(x) && left(x)) keep.push({ ...x, done: 1 }) } continue }
+    /* 사이트: 화면에 보여 주려고 손절에 닿았는지 5분마다 봐 둠 (fs = 닿은 시각, hk = 본 시각). 워커는 요청을 아끼려고 결과를 낼 때만 봄 */
+    if (live && SITE() && !x.fs && now - (x.hk || 0) >= 3e5) { const K = await candles(encodeURIComponent(x.s), '5m', 300, x.hk ? x.hk - 6e5 : x.ta, null, get), k = K.find(k => +k[0] >= x.ta && +k[2] >= x.sl); x.hk = now; dirty = true; if (k) x.fs = Math.min(now, +k[6]) }
     /* 정산은 정각이고 내역은 조금 뒤에 나와서, 매시 3분이 지나면 한 번 들어간 뒤로 낸 펀딩비를 더해 봄 (pf, 확인한 시각 fh). 막히면 12분까지 다음 차례에 다시 */
     if (live) { if (x.fs || hr * 36e5 <= x.ta || hr <= (x.fh || 0)) { keep.push(x); continue } n++;
       const F = SITE() ? await ulFund(x, now, get) : (await ulTry([x.f || UX[0], ...UX], hr * 36e5 + 12 * 6e4, async f => xname(f, x.s) && [await ulFund(x, now, get, f)]))[0];
       x.fh = hr; x.pf = r2(ulSum(F)); dirty = true; if (!ulPaid(F)) { keep.push(x); continue } } else n++;
-    const r = await ulEnd(x, get, live ? now : 0); dirty = true; if (live && (!r || r.o !== 'f')) { if (r) x.fs = 1; keep.push(x); continue } /* fs = 이미 손절에 닿음. 결과는 24시간 뒤에 알림 */
+    const r = await ulEnd(x, get, live ? now : 0); dirty = true; if (live && (!r || r.o !== 'f')) { if (r) x.fs = r.t; keep.push(x); continue } /* fs = 이미 손절에 닿음. 결과는 24시간 뒤에 알림 */
     if (!r) continue; const nf = isFinite(r.f);
     if (live) { if (!x.late) say[isBu(x) ? 'bpay' : 'pay'].push(ulPay(x, r, now)) } else if (!x.late) say.end.push(`⏰ 어제 ${kst(x.ta)} ${ulN(x)} 숏 ${x.b}의 결과: ${pct1(r.pct)} (수수료${nf ? `와 펀딩비 ${pct1(r.f)}` : ''} 반영, 손절 폭의 ${r.R > 0 ? '+' : r.R < 0 ? '−' : ''}${Math.abs(r.R).toFixed(1)}배)\n${r.o === 's' ? `${kst(r.t)}에 손절에 닿았어요.` : r.o === 'f' ? `낸 펀딩비가 ${UL.PAY}%를 넘은 ${kst(r.t)}에 정리한 값이에요. 아직 들고 있다면 정리할 시간이에요.` : '손절에 닿지 않고 24시간이 지났어요. 아직 들고 있다면 정리할 시간이에요.'}${isFinite(r.h) ? ` 그동안 ETH는 ${pct1(r.h)}라서, 같은 금액만큼 ETH 롱을 같이 잡았다면 ${pct1(r.Rh * x.sp)}였어요.` : ''}`);
     logEv({ k: 'list-end', v: x.v, b: x.b, s: x.s, st: x.st, ta: x.ta, p: x.e, o: r.o, pct: r2(r.pct), R: r2(r.R), f: r2(r.f), h: r2(r.h), Rh: r2(r.Rh), x: r.x, late: x.late });
