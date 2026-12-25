@@ -504,7 +504,7 @@ function setupSt(k){const S=SETUP[k],x=studySet(k),ok=Math.round(x.ok*100);
   const weak=x.n<30||x.ok<.55?' · ⚠ 최근 연구에서는 성적이 약해요':'';
   /* 지금 BTC 장세에서의 성적을 뒤에 붙임 */
   let rg='';const R=regimeLast(),y=R&&x.reg&&x.reg[R.g];if(y){const nm=REGNM[R.g],r30=(R.r>=0?'+':'−')+Math.abs(R.r*100).toFixed(0)+'%';
-    rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${sPct(y.a15)}${y.ok<.55&&!weak?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}
+    rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${sPct(y.a15)}${S.fam==='L'?'':' (손절 15%, 펀딩비를 빼기 전)'}${y.ok<.55&&!weak?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}
   return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${sPct(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${sPct(x.med)} · 숏은 손절 15%면 ${sPct(x.a15)}, 30%면 ${sPct(x.a30)} (펀딩비를 빼기 전. 일부가 몇 배로 튀는 꼬리 위험) · ${(h=>`펀딩비까지 뺀 ${h.src}은 손절 15%면 ${sPct(h.a15)}, 30%면 ${sPct(h.a30)}`)(hotShort(k))}`)+weak+rg+(k==='hotS'?' · 진입 시험(2026-12-03, 1년 747건, 펀딩비 포함): 신호 뒤 고점에서 10% 꺾인 종가에 숏, 손절 15%, 2일 보유면 거래당 +0.9% · 승률 58%. BTC 상승기에는 우위 없음':'')}
 /* 지금 BTC 장세: 직전에 닫힌 일봉 기준 30일 수익률 (연구 페이지와 같은 기준) */
 async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
