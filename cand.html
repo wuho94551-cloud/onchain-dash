@@ -102,7 +102,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=73"></script>
+<script src="./common.js?v=74"></script>
 <script src="./cexw.js?v=1"></script>
 <script>
 {
@@ -165,7 +165,7 @@ function drawLive(){const ss=OD.studyNow(),p1=v=>v==null?'–':(v>=0?'+':'−')+
   const b=rows[['bounce','bounceW','hotS','hot'].indexOf(topK())];$('#fs-live').textContent=b?`${b[0]}: ${b[3]}건 중 ${Math.round(b[4]*100)}%가 ${b[1]}${b[2]?` (연구 ${Math.round(b[2][1]*100)}%)`:''}`:'아직 3일이 지난 기록이 없어요';drawTrade()}
 /* ---- 거래로 치면 ---- 신호 때 바로 들어가 3일 보유, 그 전에 손절 폭(15%, 30%)에 닿으면 끝: 연구(study.html setStat)와 같은 규칙에 실제 펀딩비를 더해요.
    기록의 c15·c30 = [손절에 닿은 봉(0이면 3일을 채움), 그때까지의 펀딩비(+ 받음, − 냄, 진입 금액 대비)]. 펀딩비를 받을 수 없는 코인은 null */
-const STOP=[15,30],dirOf=x=>OD.SETUP[x.k].fam==='L'?1:-1,trade=(x,S)=>{const c=x['c'+S];if(!c||x.o3==null)return null;const g=(c[0]?-S/100:dirOf(x)*x.o3)-CFEE;return{t:x.t,g,f:c[1],v:g+c[1],stop:c[0]}};
+const STOP=[15,30],dirOf=x=>OD.SETUP[x.k].fam==='L'?1:-1,trade=OD.candTrade;
 function drawTrade(){const tk=topK(),top=[];const sets=OD.studyNow().sets,av=(L,k)=>L.reduce((a,x)=>a+x[k],0)/L.length;
   $('#trd').innerHTML=['bounce','bounceW','hotS','hot'].map(k=>{const S=OD.SETUP[k],A=LOG.filter(x=>x.k===k);
     return STOP.map((s,i)=>{const L=A.map(x=>trade(x,s)).filter(Boolean).sort((a,b)=>a.t-b.t),n=L.length,wait=A.filter(x=>x.o3==null||x.c30===undefined).length,dy=days(L),ref=sets[k]&&sets[k].n?sets[k]['a'+s]:null,h=n>>1,g=n&&av(L,'g'),v=n&&av(L,'v'),a=h&&av(L.slice(0,h),'v'),b=n&&av(L.slice(h),'v');
@@ -201,7 +201,7 @@ function drawLog(){const hit=x=>x.o3==null||!OD.SETUP[x.k]?null:OD.SETUP[x.k].fa
   const xf=(by.H||[]).filter(x=>x.xn!=null),XI=xf.filter(x=>x.xn>0),XO=xf.filter(x=>x.xn<=0),sx=a=>`<b>${a.length}</b>건 중 하락 <b>${Math.round(a.filter(x=>x.o3<0).length/a.length*100)}%</b>, 평균 <b>${pc(a.reduce((s,x)=>s+x.o3,0)/a.length)}</b>`;
   $('#sum').innerHTML=one('L','반등 후보')+one('H','과열 주의')+(XI.length>4&&XO.length>4?`<span title="신호가 뜨기 전 24시간 동안 거래소로 들어온 양에서 나간 양을 뺀 것이 플러스인지 마이너스인지로 나눴어요">과열 중 거래소 순유입 ${sx(XI)} · 순유출 ${sx(XO)}</span>`:'')+`<span>기다리는 중 <b>${LOG.filter(x=>x.o3==null).length}</b>건</span>`+(LOG.length>SHOW.c?`<span class="mu">아래 표에는 최근 ${SHOW.c}건만 보여요</span>`:'');
   $('#more').hidden=SHOW.c>=Math.min(150,LOG.length);$('#fs-log').textContent=LOG.length?`${LOG.length.toLocaleString()}건 · 결과 나온 것 ${LOG.filter(x=>x.o3!=null).length}건, 기다리는 중 ${LOG.filter(x=>x.o3==null).length}건`:'아직 기록이 없어요'}
-const ev=(S,k,z)=>`<details class="evd"><summary><span>${esc(z.txt)}</span><i>조건과 성적 자세히</i></summary><p class="ev"><b>조건</b> ${esc(S.d)} · <b>과거 성적</b> ${esc(OD.setupSt(k))}</p>${S.fam==='L'?'<p class="ev">비트코인까지 크게 무너진 날의 반등은 규칙을 따로 검증해 둬서 <a href="./os.html">과매도 반등</a>에서 봐요.</p>':''}</details>`;
+const ev=(S,k,z)=>`<details class="evd"><summary><span>${esc(z.txt)}${S.fam==='H'?(h=>`. <b title="${esc(h.tip)}">${esc(h.txt)}</b>`)(OD.hotShort(k)):''}</span><i>조건과 성적 자세히</i></summary><p class="ev"><b>조건</b> ${esc(S.d)} · <b>과거 성적</b> ${esc(OD.setupSt(k))}</p>${S.fam==='L'?'<p class="ev">비트코인까지 크게 무너진 날의 반등은 규칙을 따로 검증해 둬서 <a href="./os.html">과매도 반등</a>에서 봐요.</p>':''}</details>`;
 /* 새 데이터 (연구 2026-12-07): 과열 코인의 롱숏 비율·빗썸 프리미엄과, 연구에서 두 기간 같은 방향이었던 조건 */
 const xRead=r=>{const X=r.X;if(!X)return'–';const a=[];if(X.dv!=null)a.push(`<span class="${X.dv<=0?'dn':'up'}" title="상위 트레이더 롱 비중 − 전체 계정 롱 비중 (전체 롱 ${Math.round(X.ga*100)}%). 연구: 낮을수록 꺾이는 쪽, 높을수록 더 가는 쪽">큰손 ${X.dv>=0?'+':'−'}${Math.abs(X.dv*100).toFixed(0)}%p</span>`);
   if(X.gb!=null)a.push(`<span class="${X.gb>=.6&&X.gb<.7?'dn':X.gb<.5?'up':''}" title="바이비트 계정 롱 비중. 연구: 60~70%면 꺾이는 쪽, 50% 밑이면 더 가는 쪽">바이비트 롱 ${Math.round(X.gb*100)}%</span>`);

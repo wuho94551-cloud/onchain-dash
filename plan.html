@@ -82,7 +82,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <p>적정 제한 시간은 검증한 값이 없어요. 일지에 보유 시간이 쌓이면 내 매매에서 찾아야 해요. 과거 통계라 앞으로도 같다는 보장은 없어요.</p>
   </details>
 </section>
-<script src="./common.js?v=73"></script>
+<script src="./common.js?v=74"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -122,7 +122,7 @@ function setupNote(d,c){const R=d.R;if(!R)return d.rd?'<div class="note mu">연�
   if(z.weak)return`<div class="note"><b>지금 '${esc(S.n)}' 조합에 들어 있지만, 성적이 약해서 방향 근거로 쓰기 어려워요.</b> ${esc(z.txt)}. ${esc(S.d)}. ${more}</div>`;
   /* 연구 성적에는 펀딩비가 빠져 있어서, 고른 방향이 내는 쪽이면 사흘치를 그 조합의 보통 움직임과 견줌 */
   const f3=on&&c.day>0?c.day*3:0,mv=Math.abs(z.med*100),big=f3>0&&f3>=mv,fd=f3>=Math.min(1,mv/3)?` ${big?'<b>':''}다만 이 성적에는 펀딩비가 빠져 있어요. 지금 값이 사흘 이어지면 ${pct(f3,1)}를 내서, 이 조합의 3일 뒤 중앙값(${z.med<0?'−':'+'}${mv.toFixed(1)}%)${big?'보다 비용이 더 커요':'에서 그만큼 줄어요'}.${big?'</b>':''}`:'';
-  return`<div class="note${on&&!big?'':' warn'}"><b>지금 '${esc(S.n)}' 조합이고, 고른 방향(${my})은 연구 결과와 ${on?'같은 쪽':'반대쪽'}이에요.</b> ${esc(z.txt)}. ${esc(S.d)}.${fd} 3일 뒤 결과라서 몇 분에서 몇 시간짜리 매매에는 그대로 들어맞지 않아요.${S.fam==='H'&&c.side==='S'?' 일부는 몇 배로 튀어서 손절 없는 숏은 크게 잃을 수 있어요.':''} ${more}</div>`}
+  return`<div class="note${on&&!big?'':' warn'}"><b>지금 '${esc(S.n)}' 조합이고, 고른 방향(${my})은 연구 결과와 ${on?'같은 쪽':'반대쪽'}이에요.</b> ${esc(z.txt)}. ${esc(S.d)}.${fd} 3일 뒤 결과라서 몇 분에서 몇 시간짜리 매매에는 그대로 들어맞지 않아요.${S.fam==='H'&&c.side==='S'?` <b>${(h=>`${h.a15>0?'':'다만 '}이 조합을 모두 숏으로 들어갔다면 거래당 ${h.a15>=0?'+':'−'}${Math.abs(h.a15*100).toFixed(1)}%${h.a15>0?'였어요':'로 남는 것이 없었어요'} (${h.src}, 손절 15%, 수수료와 펀딩비를 뺌)`)(OD.hotShort(k))}.</b> 일부는 몇 배로 튀어서 손절 없는 숏은 크게 잃을 수 있어요.`:''} ${more}</div>`}
 function draw(){if(!D)return;const d=D,c=calc(d),sn=d.r24<0?'급락':'급등',ul=OD.unlockBig(d.base,d.price/OD.symScale(d.sym)),usd=v=>v==null?'–':'$'+v.toLocaleString('en-US',{maximumFractionDigits:v>=100?0:1});
   const kp=[['현재가',px(d.price),d.sym],['24시간 변동',`<span class="${d.r24>0?'up':d.r24<0?'dn':''}">${d.r24>0?'+':''}${d.r24.toFixed(2)}%</span>`,''],
     ['거래대금 배수',d.vr==null?'–':d.vr.toFixed(1)+'배','24시간 ÷ 그 전 7일 하루 평균'],['5분봉 평균 폭',pct(d.rng),'직전 1시간, 고가−저가'],

@@ -39,7 +39,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
 .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
 .tile{display:block;border:1px solid var(--line);padding:12px 14px;text-decoration:none;color:var(--ink);border-left-width:4px}
 .tile small{display:block;font-size:13px;color:var(--mute)}.tile b{font-family:var(--mono);font-weight:500;font-size:26px;letter-spacing:-.03em}.tile i{display:block;font-style:normal;font-size:13px;color:var(--mute);white-space:normal}
-.tile i.st{margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}.tile.up{border-left-color:var(--up)}.tile.dn{border-left-color:var(--dn)}.tile.ac{border-left-color:var(--acc)}
+.tile i.st{margin-top:5px;padding-top:5px;border-top:1px solid var(--line)}.tile i.s2{margin-top:2px;color:var(--ink)}.tile.up{border-left-color:var(--up)}.tile.dn{border-left-color:var(--dn)}.tile.ac{border-left-color:var(--acc)}
 .sect{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:28px 0 8px}.sect h2{font-size:24px}.sect a,.sect span{font-size:13px;color:var(--mute)}
 .reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px}
 .rc{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 14px;font-size:14px}
@@ -103,7 +103,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
   <div class="sect"><h2>화면 설정</h2></div>
   <div class="od-set"><span>상승·하락 색</span><span class="seg" id="ud"><button type="button" data-v="">상승 초록 · 하락 빨강</button><button type="button" data-v="kr">상승 빨강 · 하락 파랑</button></span><span>차트 봉 색은 차트 설정에서 따로 바꿔요.</span></div>
 </section>
-<script src="./common.js?v=73"></script>
+<script src="./common.js?v=74"></script>
 <script src="./xgap.js?v=1"></script>
 <script>
 {
@@ -114,10 +114,10 @@ let LC=null;/* 줄 전체를 누르면 한눈에로 가요. 이름 옆 '차트 �
 $('#top').addEventListener('click',e=>{const t=e.target.closest('tr[data-c]');if(t&&!e.target.closest('a'))location.href='./view.html#'+encodeURIComponent(t.dataset.c)});
 const toChart=s=>{const u=OD.chartUrl(s);return u?`<a class="cs" href="${esc(u)}" target="od-chart" title="${OD.CHARTTIP}">차트 ↗</a>`:''};
 function drawCand(C,stale){LC=[C,stale];const R=C.R,n=k=>R.filter(r=>r.M.k===k).length,S=OD.SETUP,Z={};for(const k in S)Z[k]=OD.setupNow(k);
-  const tile=(c,h,v,x,st)=>`<a class="tile ${c}" href="./cand.html"><small>${h}</small><b>${v}</b><i>${x}</i>${st?`<i class="st">${esc(st)}</i>`:''}</a>`;
+  const tile=(c,h,v,x,st,s2)=>`<a class="tile ${c}" href="./cand.html"><small>${h}</small><b>${v}</b><i>${x}</i>${st?`<i class="st">${esc(st)}</i>`:''}${s2?`<i class="s2" title="${esc(s2.tip)}">${esc(s2.txt)}</i>`:''}</a>`;
   /* 과열 두 조합은 한 칸에 보여 줘서 성적도 건수대로 합쳐요 */
   const a=Z.hot,b=Z.hotS,hot=a.base===b.base?OD.setupTxt('H',a.base,a.n+b.n,(a.ok*a.n+b.ok*b.n)/(a.n+b.n)):a.txt;
-  $('#tiles').innerHTML=tile(Z.bounce.tone,'반등 후보',n('bounce')+'개','급락 + 거래량 + 현물 매도',Z.bounce.txt)+tile(Z.bounceW.tone,'반등 후보 (약함)',n('bounceW')+'개','현물 조건 없이 급락 + 거래량',Z.bounceW.txt)+tile(a.tone||b.tone,'과열 주의',(n('hot')+n('hotS'))+'개','오르며 거래량 폭발. 따라 사기 주의',hot)+tile('ac','거래량만 터짐',n('vol')+'개','방향 근거 없음, 크게 흔들릴 수 있음');
+  $('#tiles').innerHTML=tile(Z.bounce.tone,'반등 후보',n('bounce')+'개','급락 + 거래량 + 현물 매도',Z.bounce.txt)+tile(Z.bounceW.tone,'반등 후보 (약함)',n('bounceW')+'개','현물 조건 없이 급락 + 거래량',Z.bounceW.txt)+tile(a.tone||b.tone,'과열 주의',(n('hot')+n('hotS'))+'개','오르며 거래량 폭발. 따라 사기 주의',hot,OD.hotShort())+tile('ac','거래량만 터짐',n('vol')+'개','방향 근거 없음, 크게 흔들릴 수 있음');
   /* 성적이 받쳐 주는 조합을 위로 */
   const ord={};['bounce','bounceW','hotS','hot'].forEach((k,i)=>ord[k]=i+(Z[k].weak?4:0));const L=R.filter(r=>S[r.M.k]).sort((a,b)=>ord[a.M.k]-ord[b.M.k]||b.M.vr-a.M.vr).slice(0,10);
   $('#top').innerHTML=L.length?L.map(r=>{const M=r.M,s=S[M.k];return`<tr data-c="${esc(r.base)}" style="cursor:pointer"><td class="l ct"><b class="nm">${esc(r.base)}</b>${toChart(r.sym)}<span class="tgs">${OD.leadTag(M)}${OD.FUND.tag(r.fr,r.fh)}${r.oiHi?'<span class="tg" title="미결제약정이 유통량의 4.7% 이상: 위아래 모두 크게 흔들리기 쉬움">OI 큼</span>':''}${OD.unlockTag(r.base,M.p/OD.symScale(r.sym))}${OD.flowTag(r.base)}${OD.listTag(r.base)}</span></td><td class="l ${Z[M.k].tone||'mu'}" data-l="">${esc(s.n)}</td><td class="k ${cls(M.r24)}">${pc(M.r24)}</td><td class="k">${M.vr>=10?M.vr.toFixed(0):M.vr.toFixed(1)}배</td><td data-l="현물 순매수" class="${cls(M.scv)}">${M.scv==null?'<span class="sm">현물 없음</span>':pc(M.scv)}</td><td class="k">${OD.FUND.cell(r.fr,r.fh)}</td></tr>`}).join(''):'<tr><td colspan="6" class="l">지금 조합에 걸린 코인이 없어요.</td></tr>';
