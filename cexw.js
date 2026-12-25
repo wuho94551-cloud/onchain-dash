@@ -283,32 +283,34 @@ const SW={
   Binance:`3gd3dqgtJ4jWfBfLYTX67DALFetjc5iS72sCgRhCkW2u 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM 8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU 38xCLm9kSExfGU1GdyVuX4vop7SZns9kU2mQyTmmMdUP GBrURzmtWujJRTA3Bkvo7ZgWuZYLMMwPCwre7BejJXnK
     5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9 6QJzieMYfp7yr3EdrePaQoG3Ghxs2wM98xSLRu8Xh56U 2ojv9BAiHUrvsm9gxDe7fJSzbNZSJcxZvf8dqmWGHG8S G7vNg68KfbjVLCTc8Uw9JVmaC4ZajpX97ApkToBqvviy`,
   Bybit:`42brAgAVNzMBP7aaktPvAmBSPEkehnFQejiZc53EpJFd 4raqd4tCEnm2yGeUocVqPgN2MPB1W6A3EZfC8LoMChvf AC5RDfQFmDS1deWZos921JfqscXdByf8BKHs5ACWjtW2 5LZkATrLwHYCQj2YuVbjjgsDZzBk6YfL4pFQRJmtboT2 iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu
-    7cAui6ADtxLnpRr2wYvwJWTkzwgmVF2LYKnjKTLx4xR8`,
+    7cAui6ADtxLnpRr2wYvwJWTkzwgmVF2LYKnjKTLx4xR8 CMivUnnbDHxLq9ChV1bSuiQE5ycZf6JVvFFDePMHhHYK FCgSWpNqaTvYydABHVCBxs7MRpgPBemhVDEYUcudj3Zv 6coXmZ8FRDRcuGQnoa1wH9GTrzJ7d1cD7NhiVDdMKt7F FQEmsV5A6jZdmb3KuP3YBLmHfFNoKuoWddBGMQuW1M9f
+    CSSJFgoeqidqVtHKSNP7i7s6WX8APHfH2kYGdLV195Jb AwJCKU4CvPFmxnVpkErZAyNraN883PwA6RE6oqVrDbMM GQp8DoVEHPcNduVstZyXDGdJziKh8Dg6pdAHtsg6ARv9 2znaJkmehDBGB5M42Tcv3hZpHLWYPsBqP9cHGa2R8qna Bcs5xTH3Fi3VkB32nJd2WdjkC41kDzuzStsBUN9D7UBd`,
   OKX:`CBEADkb8TZAXHjVE3zwad4L995GZE7rJcacJ7asebkVG C68a6RCGLiPskbPYtAcsCjhG8tfTWYcoB4JjCrXFdqyo 8wM44Ryv9DFCSfkgUnPEPgnsc53arT4cnmXL6LnnC4UW 4UP7t9p3HEd9gfF9gFKkGa1ZvLXFS2naHgnxB4fwpLfS 2YxQCXt9spMwoQZiwFLwdjHtscVvXi4nmxCkQCD6Rvgg
     3n7E2gZmCaDGpmvmHVHhHg13x7y1zG37tnEXvizxnKY1 3LzmBquLMap6ak2ofyeDbH99VhJ84k336RJzkLBwq3b1 CQ4kCD3xgJpR9jkuAuZjLCeee91cQcJzMPZfXH8SHtoE 5VCwKtCXgCJ6kit5FybXjvriW3xELsFDhYrPSqtJNmcD AEZoku1fLfUz5JYJ3kJ5YVdf3QT1T4RwdggGbuR8Eakd
     67gLX2qjrWAedGGy9D8EwMKvTGZEeMrynJjeneQaDe3c EkeyuVghbRfGWPyEtm3vnjKZPbUXXrPqxdar8fsEMuXd`,
   Coinbase:`8JUEoHNMbWM4eegcMvx6ZQJt3V3fbo8JNjpWiCtJgxfF H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS GCRJD52pGwcCSs4oswYxTBCPatxY1P6WpxCC9R9zty6r FpwQQhQQoEaVu3WU2qZMfF1hx48YyfwsLoRgXG83E99Q 2AQdpHJ2JpcEgPiATUXjQxA8QmafFegfQwSLWSprPicm
     4NyK1AdJBNbgaJ9EsKz3J4rfeHsuYdjkTPg3JaNdLeFw 9obNtb5GyUegcs3a1CbBkLuc5hEWynWfJC6gjz5uWQkE DPqsobysNf5iA9w7zrQM8HLzCKZEDMkZsWbiidsAt1xo GJRs4FwHtemZ5ZE9x3FNvJ8TMwitKTh21yxdRPqn7npE 5g7yNHyGLJ7fiQ9SN9mf47opDnMjc585kqXWt6d7aBWs
     D89hHJT5Aqyx1trP6EnGY9jJUB3whgnq3aUvvCqedvzf EuPYwHdtee4eVRHoXcw4ZkekNt4Y2nnuxMX7WHtVxF58 HcTix2bYjPFCtY6bxwXPMwjnz8nNYE7zruxz2WeaAHwS AafGzY9eiC5Ud3YFZQwkaKApp48cVBAT2kksGvEjhUvH 3vxheE5C46XzK4XftziRhwAf8QAfipD7HXXWj25mgkom`,
-  Kraken:`E2RvJg2myWpKcbkhBuF81gfhYr6KvmNcDbSmr5qnatYy EFE3j1pcSP1paUzA86zW7989ZjsFP2J7ginyUqo4ewqR 6LY1JzAFVZsP2a2xKrtU6znQMQ5h4i7tocWdgrkZzkzF FWznbcNXWQuHTawe9RxvQ2LdCENssh12dsznf4RiouN5 F7RkX6Y1qTfBqoX5oHoZEgrG1Dpy55UZ3GfWwPbM58nQ`,
+  Kraken:`E2RvJg2myWpKcbkhBuF81gfhYr6KvmNcDbSmr5qnatYy EFE3j1pcSP1paUzA86zW7989ZjsFP2J7ginyUqo4ewqR 6LY1JzAFVZsP2a2xKrtU6znQMQ5h4i7tocWdgrkZzkzF FWznbcNXWQuHTawe9RxvQ2LdCENssh12dsznf4RiouN5 F7RkX6Y1qTfBqoX5oHoZEgrG1Dpy55UZ3GfWwPbM58nQ
+    AsHikgtKzo6wAmXxsQpp5KmkAy8hUChUH6xZQAYNrvEJ 9A9dUreQvTNoqNrqQC2DN1onfZWBtCBsTiuA6oGXZwc6 6JGvsM8dMXXLheM6td1vGtQwarCZoPCwBqVNX1W6cEGE`,
   Bithumb:`8Mm46CsqxiyAputDUp2cXHg41HE3BfynTeMBDwzrMZQH 6MbYVZR2X2WopmEqR2cVfpPjjN86YXP4XTxCm5KY9Evd`,
   Coinone:`8TWNcXvh9BXKdgNdRKGAfKzGUYsoVDMKUuAdbMYxCJEA`,
   Bitget:`EPxGiguU5j5tKFnMQpzMrzczEQ5NRtLWrpG9fADvtadX A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR 8ZPaybdHeNwpoxmU1ALcbLoE3eK443Jq4emk82VCscag 7TWnq4WeYcwQWBCwKeEX2Q9xqVtthPGkB7adNvueuVuh`,
   KuCoin:`6BhBoBB47wSGjK5uzcGWNcTf2oNRPQNuv6GVdkNyj9PB FZ1t8TZtx7VSCQdBsxvFJiezj9paUBF6Ub7RKA2eTGyE AGVhmrhDi3RKLu9nxnRqp3CUpaG3SVeYXWkWcygHAk8N BmFdpraQhkiDQE6SnfG5omcA1VwzqfXrwtNYBwWTymy6 GL8T72PKygWaYrLKtSteN9UUvYYnuC8azNDunk4eaqqQ`,
-  Gate:`CLNEVwuSAiGsvPtE74yLhda4beNfd8qfZXVKkUcAJZDL u6PJ8DtQuPFnfmwHbGFULQ4u4EgjDiyYKjVEsynXq2w BmDYcavQw3hKZAvXQt5QMkj5dBtpmhCCGJkH26SRkPxA 7yNsV3MhcvmqTfDsZ914JDPdepJCJYNm3JdEY92xEzQm`,
+  Gate:`CLNEVwuSAiGsvPtE74yLhda4beNfd8qfZXVKkUcAJZDL u6PJ8DtQuPFnfmwHbGFULQ4u4EgjDiyYKjVEsynXq2w BmDYcavQw3hKZAvXQt5QMkj5dBtpmhCCGJkH26SRkPxA 7yNsV3MhcvmqTfDsZ914JDPdepJCJYNm3JdEY92xEzQm AKCH7kXjw8K7MVRZN8iZdNkP8b4pTVHQypbivVhMTPsn`,
   MEXC:`5PAhQiYdLBd6SVdjzBQDxUAEFyDdF5ExNPQfcscnPRj5 ASTyfSima4LLAdDgoFGkgqoKowG1LZFDr9fAQrg7iaJZ`,
-  HTX:`8NBEbxLknGv5aRYefFrW2qFXoDZyi9fSHJNiJRvEcMBE Cw32Ny2xcYdpfJmvFd7h2pRhcbcjoJFq8KrrA8YLwZeh 88xTWZMeKfiTgbfEmPLdsUCQcZinwUfk25EBQZ21XMAZ BY4StcU9Y2BpgH8quZzorg31EGE4L1rjomN8FNsCBEcx`,
+  HTX:`8NBEbxLknGv5aRYefFrW2qFXoDZyi9fSHJNiJRvEcMBE Cw32Ny2xcYdpfJmvFd7h2pRhcbcjoJFq8KrrA8YLwZeh 88xTWZMeKfiTgbfEmPLdsUCQcZinwUfk25EBQZ21XMAZ BY4StcU9Y2BpgH8quZzorg31EGE4L1rjomN8FNsCBEcx AgnaNYcNXDL5Kzjptxb4tLF4NRs1GunRh2SdVCdLST3T`,
   "Crypto.com":`6FEVkH17P9y8Q9aCkDdPcMDjvj7SVxrTETaYEm8f51Jy 22Wnk8PwyWZV7BfkZGJEKT9jGGdtvu7xY6EXeRh7zkBa ADqZYsW9SVZ6bCSGDqfBiPkfaZuQKGg79MA357otX8Ud AobVSwdW9BbpMdJvTqeCN4hPAmh4rHm7vwLnQ5ATSyrS`,
   Bitvavo:`FixDET3jRBMjT9M69Wim8iRpMQiJHkSSfD7wivStuuph 2UL8hbNaoErAYNePqgQYPP9yDCDRZGWbzKW4krLqkhNL 9goN9WevrARGxw7vLuZn6o9ZdrZnGrMXvjL8J1De9TKZ 5BCgqYg51CANe8qUMPYWJsqRA4Y8HnyfmvkoJxcEmQfY 2h8JJq1kAsJvKYVrsEqwhQTcy99p465esHUFcJA94QY2
     EvUMWEsN5b2zPJABjfwkMENUYJzbXvyuDGENk72Rs5zy`,
-  Robinhood:`4xLpwxgYuPwPvtQjE94RLS4WZ4aD8NJYYKr2AJk99Qdg DwdrYTtTWHfnfJBiN2RH6EgPbquDQLjZTfTwpykPEq1g`,
+  Robinhood:`4xLpwxgYuPwPvtQjE94RLS4WZ4aD8NJYYKr2AJk99Qdg DwdrYTtTWHfnfJBiN2RH6EgPbquDQLjZTfTwpykPEq1g 51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j`,
   Bitstamp:`9D8xSHWqF9NJWqCtn3rNxYEox63aCbWxYzTMfMur7Cc9 DLY8RdtrGELZh7Dnmf1tm99sfcXh6KdMtgjgRD1m1uQ7`,
   Gemini:`HFWv1riXSRJ3nVnnLZ9xi1K4r3zppRvcfVuiAGqAA8Y6 bazxfWH6Vu2FncaSKc3kkgvyCuPwyFpx4ryZPcNiG7x`,
   CoinSpot:`4GC3a1RkRXx5shwGP8pTY6cxXgSWkbfc66vM53a6qSKj CSEncqtqbmNRjve42sNnbs5cCSmrjUNsAEwc17XY2RCs`,
-  BtcTurk:`3B7XAQrLoEMDEGvX8569F9GRb9PcXXocJmj5wvhhei9z`,
-  CoinDCX:`DSFWxvJjgvLbVqoQ1Zwoe1iVHhwFgrfSiF3ZK1h7nd1K`,
-  Revolut:`5z7gxL5u4jCW9D6acu28LEw4RKTiBSG1EmXbtCX7efg2`,
-  BingX:`6xfPFKnwv48XvxpFf4athewqGFvSTKQcMmfzYapgZ2sG`,
+  BtcTurk:`3B7XAQrLoEMDEGvX8569F9GRb9PcXXocJmj5wvhhei9z 9E4fv9BsJ2BwkNBXDeUgpJYtrYPheMQWYFcxGYxDFshX`,
+  CoinDCX:`DSFWxvJjgvLbVqoQ1Zwoe1iVHhwFgrfSiF3ZK1h7nd1K 7n84gquK7kMcvAJdSmo4M3PqTFu8nJnvrP7AwFwAeu86`,
+  Revolut:`5z7gxL5u4jCW9D6acu28LEw4RKTiBSG1EmXbtCX7efg2 AVPKzX2QZ8E23SWR728yhMTnnqr9UjAZdgemfaE3qHg5`,
+  BingX:`6xfPFKnwv48XvxpFf4athewqGFvSTKQcMmfzYapgZ2sG 4X7YTyajyAorfBz4o4piSHuXxduWB4E9WNtdcUsqZaR4`,
   Indodax:`28RWPC6XPxSxUVjd27KiNRtcHVxKtd6cjms7eBcxiqdV 4QuB7hY3H512CLG1orbVrA7HTeXbBYCPxBpNfQ6gs5ru 4QXXp184iMKjL1ZTLrGtjMFvR2n2YhpUS1WypmzGaYB3`,
   Bitkub:`FEpW539FYXJLpuKxPEuFZhtBHqv3o3V5qKtQa8wxN6qQ GVWeq5RBprqBDt9Enfjjv6tZWemeyyzch4GmXAuQqLwa`,
   Uphold:`8QCVZ7KL65pBhUxbvfwbyyg4ronxNAEXbDrGLYLrRNn5`,
@@ -317,6 +319,57 @@ const SW={
   Bitrue:`7RmkMNQerKaVioRnmqZsHM5Gm8F3gngQG8umLNoK97q4`,
   Bullish:`Bc5bth4Mn2n8DX1etZwvnq3uDEGg479s2D24TCEsnXHf`,
   Backpack:`BbHG9GvPActFGogv3iNrpDAj4qpXr8t3jF16uGxXcKci 43DbAvKxhXh1oSxkJSqGosNw3HpBnmsWiak6tB5wpecN`};
+const SC={
+  Kraken:`3xCgDJQ3PSQpoMFnijF9sQNV3J6onmQk7U3ZkxjigeAk 41Mjig92SfveWPKkqis78hF3a75cpe96n1uuVuMAdkJF 9cNE6KBg2Xmf34FPMMvzDF8yUHMrgLRzBV3vD7b1JnUS CDhUgGEiUxx1aTbnoiSAKcmBhnGUFRQ6AMzuLQRD5VFZ`,
+  "Binance US":`53unSgGWqEWANcPYRF35B2Bgf8BkszUtcccKiXwGGLyr`,
+  Binance:`EtwjSV65xPjZxDmmoNTw78gdYxLa1ayqVo4kXGsjhMiA c5f9zfpkKMD9N8uLqJcFeJAAz7v12vDMnup9Y6EeQkk H8BgJgae6qhMtf7BM2JtddywSQt11WdxHHxkGLNX5hss G9RCBaYb8aBRxoe8QBC2ucGrVqjuZFysRhY8d56cnNT1 GK35nWN6ZHSGZrRTf8kTQd8RkFCighChPEb41XwSFVAC
+    3yFwqXBfZY4jBVUafQ1YEXw189y2dN3V5KQq9uzBDy1E`,
+  Bybit:`4SQQkqaouajAj9HaALAE1GUYhrkis96AhGr4gfnSDiUA giPVBame6yenRbuYdsjXwku6TS3FaEkw7Nwy2VHiq8X F6iEboP31qwgewVfonux3bdgWonJQHLgsky5uztmHDng FeNayVKekV9FJzhD7ycTd6sbKEyzt9CRCiqxw5nr41yR 9Z7S8vCj6nDbK9t4m4AU3vZpKm4UufHAwpmRYyKgZf7r
+    CqQ6AX1fiFfHKKY3saGzT5pgbkLwfLVrrAKpFhUG38oe 32cT9eAwkEvAk631rUcUAbXVFPg21DaAXzGiz9AqHTVE Gem2VAypSg7Ai7vjDKPTtqFahpoQWkfgVkyzx3rPoTka 9ZifroknFoYu4r6DUk6nYoJiUQnEyyoUyeAwjXbPoL2x 7ReR6syi6gr7qUrKCL1FB9VFzGhVgHwLJ8wtfNtH9Mv4
+    2qo8jvuc49pFmTjmUHLiARSV6ppPTaE7gw27ZJ6DnNZy CK8i4zFXkDE2KWfyg7g9S748r6mwxajbcKcyGhQMR3qQ i9XvhQqBCTQapqaFKPDuCbtPYMCwELmX8VTCsDhRG7d BunaYnktTigcU1ovzVt9dG7NMv2gW5VX7MBfSS8J38s2 AaFm2LPX8NUKXe64JaxcRNUc8QPGYCxrPG1HjHcTTGAK`,
+  OKX:`5njZuDSS2WTFkvWWsgv8Q4TfQBuCASKJAztc5yF2qLWZ EhDyxGpEz9hryw6MwiBB7898WEzcoGTCAjVQMHbo6Q1M C1Fr2dLHvNMWKFuiM5nK5StfgWjbM6QcZcC5nkcYghkJ 8KBargHcP6pZFyWGXnn9YpL5mit4AgLkuXeMAYitjU9f CyKe1nTzB56CLtwgLiJ4WWTDvAjndwTfg4qs8j89k1NU
+    EU3X4ihDECNrLEwrgkfgppwbGKgTdjQ1RFiEtFdVXExS FxmrpAFvRUYQwY67AstmZ4oDQWLZcTDzRst4mg3xi3BQ 8wn2fZPKmUSMqNKLNsBfb3KkrVhChYYrL5Kzyfc2Dqox 92QMPBK852QdkGxyyuQZ8BmKczeQihEiGLHbFbx4tVdC 22Naagq7LteEfBp1UhobKZbVn9PN6PXRfYuqoxPfFxdQ
+    Bou5nPZCcqQCNhSaKyJMLhqgoZVKBx6yoDkGEW5WY6W5 BmJ6fXE7rhitzn55W7axssBpCQ3swThEsF9YXPiPMLVW FrRqBZ3cxkfE4m7yG4BNVu8wwMhBqxt5hXDZY7Cbcf4P HSxS16RkBuLEj6dAX41dXL1tmxDYobvLhrusK1pYk67g 9un5wqE3q4oCjyrDkwsdD48KteCJitQX5978Vh7KKxHo
+    64CuV85HHCydAwxQMoXwZ9HXoyw5qE65NkiJxCtuFErF 3bwCjRXv4LASkv7DbLRJi7fDXgRRfEZhEstDVoZsjEHR 9isrZBGb9CWU79466DCUxN25iH7krrLRei5niqvH5WxU 8PFD2CYF275p8YdRmhk4C1wcNoKeRVrouYdMbZV6HwHH 3fsEw3NcHfU1oDnZKnWcztMZWta3mnTkjZRGmHmxugQt
+    B5kYHL7ZSDUXdNmJZdkZrcnuydDb9xxqztEon5HuqGgu 9bAV2yg9oTWMc3sTdXhSeyDhuxs3iYfqvBzq1boYTLJT 3WjxkXbu9JBosUWUnJpjzec7Wa4rSkWo9khUbbLDCssk Da8RuzF4whvWoQP8DD1rZMTi2i1u2VHFcU8zFrwfdBzA is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV`,
+  Coinbase:`ASxNk7dTm1iptokoxV6xXh5N2C8kngCGFNfvBEP8J6LE 3v9if9DKWtddViPZzVY5JoNcjyWt5Kh1avP3HdBg1XT6 G6zmnfSdG6QJaDWYwbGQ4dpCSUC4gvjfZxYQ4ZharV7C 85cPov8nuRCkJ88VNMcHaHZ26Ux85PbSrHW4jg7izW4h VTvk7sG6QQ28iK3NEKRRD9fvPzk5pKpJL2iwgVqMFcL
+    D6gCBB3CZEMNbX1PDr3GtZAMhnebEumcgJ2yv8Etv5hF 146yGthSmnTPuCo6Zfbmr56YbAyWZ3rzAhRcT7tTF5ha GXTrXayxMJUujsRTxYjAbkdbNvs6u2KN89UpG8f6eMAg AzAvbCQsXurd2PbGLYcB61tyvE8kLDaZShE1S5Bp3WeS 3qP77PzrHxSrW1S8dH4Ss1dmpJDHpC6ATVgwy5FmXDEf
+    2PoMLnppbphUWkNReF15BJ4a6c4B348GnStSEv9tFsY1 FUKB7YPxP3vVQ4nry7LAzFcyUqPvswH6ciyRoReUYm7f 8mQnMuApYmNouGvj9wVL2Sh21DFsrzb3sbbFL3rUHXr5 BmGyWBMEcjJD7JQD1jRJ5vEt7XX2LyVvtxwtTGV4N1bp py5jDEUAynTufQHM7P6Tu9M8NUd8JYux7aMcLXcC51q
+    4pHKEisSmAr5CSump4dJnTJgG6eugmtieXcUxDBcQcG5 CKy3KzEMSL1PQV6Wppggoqi2nGA7teE4L7JipEK89yqj F4C34HorTSr8C7Zmwj8Kdrbmq5XjV9d8iJywp74L8sZf 6LzKPJ1Y6wdYTLfGDxe9WwoKpwAVMLHwXxmQpRgdD6ng GzHZpVPqDLK7sV6cFskSC4qaDzYWYryhf51VoFPtUvfz`,
+  Upbit:`GBmvrqu7awarRom3zYN6q2oEueqv7vFreJABEVyoEa4A 9CquxxpHZakMyttrqwKPTNwRqRoJ4xNPm2ZsVwAAKYPk EX2UMEmzcd8nEE2bXpcJL6G1bZez4tKyFw3cTauibrPn HCNAqGtG5zLioRSWPhH9ntuA7TzHBQvpBBsC4FgmkSF2 GPYfKEYzwRcwbuj1GRY9Za5nMe5XGDGxz7MRTqAKJANx
+    8aSfERDM5J6Qz6qYLuUQPg6hpjYzM2UwPqQ9vNTCG9YX 2nE99H3e9gfbxKaGodnTwixMgZwgTtKg45aoCFwdEfJS 7mhcgF1DVsj5iv4CxZDgp51H6MBBwqamsH1KnqXhSRc5 FQz71kJA22skWHLkuWcdDKjRZH3sKGLtSprRMwbMfMW5 A91CNAHMvkCVUZXJSnGiaqCgoR3DeJUCMdXQjkvhK7xH
+    G73P83eRTVKd5wBN3MLisUXbcaWDvXRSJf7zdgWNiGhY 92S3dUdzYGtwV2JarrDjoidcZipaVAQivHTWsgRdGpuS 35sUUePGRqecR1u7zkCaMFoNx8SUhb4dtsXxN22K1kNm EGeF3RmFHjezgs53dD2xXFyd8ZitT7vFEqXmGYrhBn2e A5QtrjyeJLZ62HqSZAmiqAboiBJZX3eQbCe4QSLBGXXN
+    BJGyq6BDtn4KXrGr1yfBuCXyxToP6CWfA4sYRyDPSEq4 836euAuAeEWdjHFZ87vKhR6n4Vu1V22yMvj1MyzCdVU3 ExB8m6GpZ7hg8NjSDDoEsg6U4XSvWUVD3wLfTLd51xXY 2kmT6TAgwy2aPt4wtiSmmosyTZ8kVRSXwXxtbgJ8QfLM WR87TKyUfMDzGojFvRxq2f1xf7Jcgkvoc7Z2tDVLHdY
+    8jjpnSUhm5UYghznhcdkwwEUFyke6z5TchHEtUUgW8hX 3jn81xbBK95zf5A1K4jRMzTicWxKM6X8BzYWzhPtFjuF Ahgd7ZczsP6XcWuhsF1Hn7i9W31uHMMPkmffrALL7ers FfNbZZSMzNvJTwC33NT2fi61vQJ5YUvREfukvVyYTQab`,
+  Bithumb:`8fP3kEoSS2VpWHK6YKAkZx4qKMDthFGqcBJFNtgy3ARc CRoTEKu9bvTGFQH28nLvGsLNooKSzsBx8SuHxQmTCaxK Dj3ZPRpfTK9mpa5pCw2SpDzJfgQfADDbJvBHGyTjkidc 334hn47E98rWi2dav9csaPbmiZwJLTcF8irrpzLqVjQ9 D5LmzoS7PXmT8oMVpSY1iSk1bZD2XLsc9nE5rSmwvyuQ
+    EqfdXQTL9r8yzjgeTx3nceJBxH3gAMBjiQrUzsf6oRhx 7XeWAPVUadWkswmmyumnQ5FntBFMTfDK8452ASGUeM7b 7B2dggoiypcZJAt9xTxUmQey2k7pJggi734FSgACWLkF FJxqxWAm6ebfaQ7ewns1SWVaM3Xm5FTkQz1T9aBRGuTn GkCyx6dfBqopSqEdQ6mMQH7xJtpdE1yAZEdoGpDPwN7s
+    7EUv2zT1gufS4R6Xz9MsSdM9zzyuPMcpoe9UwQxZgjUh N6Rktaxp2dgizmRfWS3mXbS9uTuKARe6WEA85oSkKYv H13inzihSqSgfhHrGXNcrhMPzZmp73Mjs1tu8PrnFN7K GCtXCKbCKWudrAsbrHtd2ngMgrSmGZGjoaYRtzPEF3Lv ANUBao2a6xATKoNdFrnDADkjVYpcmLVcPp978RwhkJxf
+    BKenVF6yfi2SLpz78JXWm5tv45GFt2VkvnGtQsQoGwwR 6yhYE7xUjy9hPeYDFqyVBYjnKHPXZZsg9LG48t3vMSSU 3RgFXirEPVEqpuoCpz4wbwc2hv2efTvQHLVddthG5n79 D8nrjrTYdU9HjkyvZdheA9sJ5qTK6mf726AGjfKc4bSb`,
+  Korbit:`Cmcot2ren9ZrZuMQCUUhZAzmWXyZLVuwm8JeZQuxfmrF 5yQRg9YLvQ62mC7FvERizsKjkt7ZJdWgbwzreZsqpmpE 65DTeia6UQfkE46ZQaCXuELWHwBiky76ZnRcDSkS8VXu 8arGNba9SnxqCdprH2viFkFcK7pFMGeE4WNh9dnjaUEj 8pZJfgti6sj8tjPGagfJYwkZCz52WzTU5hQbLJM8MPen
+    D6h9BgLQ4odChqrxjuRiifEy5mNNABzfP5BepbLYLFNr`,
+  Bitget:`4S8C1yrRZmJYPzCqzEVjZYf6qCYWFoF7hWLRzssTCotX 48Zo7g9SReCWmNtCvr2es4H9CLCRQHrSND2Wzi61sCsQ`,
+  KuCoin:`57vSaRTqN9iXaemgh4AoDsZ63mcaoshfMK8NP3Z5QNbs HVh6wHNBAsG3pq1Bj5oCzRjoWKVogEDHwUHkRz3ekFgt DBmae92YTQKLsNzXcPscxiwPqMcz9stQr2prB5ZCAHPd CAxKWUpSbsNsWu2gEFjed64jrNxiNYfRMVEMahshHotb 7gQ1CfjdysJkSEVSDXNjJHnzrqvP2zQYQDJHJP67o1bb
+    FPRFLszBJFHCThF2yWvkGkfvtwyFPRGX9MFHnDGP6UYp`,
+  Gate:`HiRpdAZifEsZGdzQ5Xo5wcnaH3D2Jj9SoNsUzcYNK78J Egf5D8NKBivJavLKmCssE93J7X6fKvEPQwFTWLZUnaSN E5cXP9LM8phv6LKcw9zWqnZLWBsDepwWP4ATEN1wC6Mu`,
+  HTX:`HugT8TBjgf5mxrzyEjiUNUot1EP2gh4wCJDWmyKkXM6y`,
+  "Crypto.com":`9VWD3xbXWtC2aGN1mQcVFwZMRPSjJfknNYq4DqGQ7B8B`,
+  Bitvavo:`CZfdFsbycbUhf4Hf1DidAQV4v53gSp4KXNzvuvLFWmKt 8vfXiUAfrpR8N2pceMc1ttruMS6AUurcjPXJkXuuNr9c`,
+  Robinhood:`EMXJqHznGSnSzeMyigBGQNEFw4EeaNDbj1UwaFTpp3sg 8Tp9fFkZ2KcRBLYDTUNXo98Ez6ojGb6MZEPXfGDdeBzG 6brjeZNfSpqjWoo16z1YbywKguAruXZhNz9bJMVZE8pD 9FtGm6hJULCpA8An4sFg5ysHUExDZBtMeDCxsYnTnWh5 AeBwztwXScyNNuQCEdhS54wttRQrw3Nj1UtqddzB4C7b`,
+  Bitstamp:`HBxZShcE86UMmF93KUM8eWJKqeEXi5cqWCLYLMMhqMYm DTNnXBh7JcKTzfWbqcuNYaYBQXS2fWWoXEdJ5iyNwvFX`,
+  Gemini:`HpNqua8QWHfUmr19QbNB86zeQGoCXtioWZc4kGCXqij1`,
+  BtcTurk:`BA7UdvSVywRisn8YLMpg6emrNNk3N3TFqSrKJXmTBKdt`,
+  Revolut:`Biw4eeaiYYYq6xSqEd7GzdwsrrndxA8mqdxfAtG3PTUU`,
+  BingX:`GsCY6n5RY7v3qcDAzGYcDShNzthngVs4So4b5nmVuqSN AbbnxVgv4pJmBtBXKHH33ZLghJF4h8Bp7SyLPoxJSLXk J1BDJEdvTmmcjeTMVTHLPaaNvuQ3mdxeuWEM1YyMksLy 3Ln6KEgLoMR2xFHfqtYazP7CxFQPDtUVVtwCVsLKVfmV J1BGeK3ojLF5dqaNFLg7WkQToyYisY79pWvHHscTJcpD
+    8MzxktaLy84FF5JptN26SRnzCx4AAouUKVXjLtrHFsFT EsihucMzUvGerCuAeV5vtpEPKtn5dew9kfqDqcn9WMwL 98heymfQya7PVVfykJy7BJDL7q3SLVEo9Hcajtxqxr99`,
+  Indodax:`EjtCjDWj3HyL1a4dRritZLTtZrwvD3E1AAzp6evMUmVB 62D255w5Bg6Puq2fcJVdb9KLXAhqDQqQdMAbBRdxobLF`,
+  Bitkub:`9nwRoFXAMQynz88xKQtn2Vb2ugyjbJA3NeUcYYzs2kd4 9A5eQZo6qaboCaSreGFQWyWffCGUHMLs3xQGzmG5m5dw Ba48psimqrGrD96czwctcVdcEu5UcAxYsrdtA4KEV5vr CqLu65KkFvGi3DUrR9o9aUC4LP2yUywFHZn8WoNLNVgy H13wk1NsagnoFDs3G6PiaCZCnd5k2UwsFosWXE5HUuVv
+    EwA9sKvmKwTpKr9BqYmsYi2UjKEMm3aPsihmFfT7Q9DM Hzhz8mkdrFEH8ugXGZ14ATYe7jNTyFzgD4rrMyPdzk2j 4kWjLKqR4aamruPbTAXyARHvAUAta6H9ViCfEr6TYi4q 5DtEbqCRp62HjuvAAUNR1M6znvkLgqzjUCoDme6Ne71g HiqgZRizYMASRPgbEZVscJBvZBg7uxaRi15PXpisHjbC
+    B8TpC7AaarMtrxsMMy3tE1vrvBYfHcb5e3MdaV5YHMd1 AKvLSpcGwtHjaX6pqFzNWZ8LhyXKTuMKDuG98W8i57oz AdpmsVaAjuGSrfsFpNycwb6SYHnj8FdSf1jTd7Qy1EB2 35BLqzFeEnfi3ek4DQxgKS4B8zv4bHjSAjsVimznZkqt FaRHGid5YJMEriGX4Y8tgrzwgdErr5wvV2ttMm7MquS4
+    99GQKbo1m2dU2ETGtEB1of9F6QHne5o9HHjAc7MyiVSn`,
+  Uphold:`5rhms6jZQaXnQc6wbicnrxDTkKqKi4iwfWW3612r5rHb E1tkWncjvQy617vieo9EBWi6bFAFKLkeBRcJvXxTLzNx H2PVM96jQomH864kZAAxRMFBZaHbdKQG2iG21v52jRxF AwiguNn4m6Z3qeeXoiF2cMcAEqs4nu7zBU611E3iTsmH`,
+  SwissBorg:`2XxP4kS2vfkiMvpLpGNxry3fPUYimsuAmSbqL1KnuwZ8 2E1UKoiiZPwsp4vn6tUh5k61kG2UqYpT7oBrFaJUJXXd`,
+  Bitrue:`AxQyoXiqZAW2ca64CE2828pYXX7U3jXKJTNVa1hvhQzn`,
+  Bullish:`81w96XvKAZZFmmuzaohSQUyxtGnAPJmkjwoBFBmtytUj 8Vkgsarud8mSc1gkzayGA7XhNQfq4wDJRxTWDgq8RaJD 9hSUWNwzhxHAF4fRi9wCSYJJst2tw9QET8z8W1yF3Z6K`};
 const SP={
   Upbit:`2zMMh5PLU3MB93miiNvd1dcY6VkWSzjeGBQpssqbbBJDALrkm 2zMMhFteoL51f9VfuE1qNrbebLx97eFK4kRaKVZKqRTWv465o 2zMMhAffiKHV2UfaGNSx8hZscFA4NNqnwetJeegEJKC2QqTJg 2zMMhJ8FZWrZ9vZwkNdchpNXhbBSjGtRwWie59JvDkw1uUe44 4eDf55Hvsvk3XZdEomx14iEfSEc4pkBNXw8cb8LvutjoLn2gk
     4k3Dy7yEJAtVPDop5P5Xgn8qkjMb3RqitpfmJwQHTbT1TBdwJ 4k3Dy2LfFdjLBZcw4JFkB1e49K9KuG53HrbeHZztyhkbE7aQQ 4k3DyEzN9S5nVtZiDup3YdebLg45BmbZy9YPiKLDcMbEJe8pY 6p6xg8N2ssXZGJbvVLszanERuCJpLZd2nuADgpZwLkDDxwNnS 6p6xg5tqc13fJCcFa8R7xTaiM6m42qiuiFRXoYWZi1RqVgmNj
@@ -349,7 +402,7 @@ const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',ZE
 const each=(M,f)=>{for(const [e,s] of Object.entries(M))for(const a of s.trim().split(/\s+/))f(a,e)};
 /* EX0 어느 토큰이든 쓰는 지갑, DEP0 입금 주소, PW 코인마다 따로인 지갑, NM 이름을 아는 지갑 전부 */
 const EX0=new Map(),DEP0=new Map(),NM=new Map(),PW=[];each(O,(a,e)=>NM.set('0x'+a,e));each(P,(a,e)=>{PW.push([a.slice(0,8),'0x'+a.slice(8),e]);NM.set('0x'+a.slice(8),e)});for(const M of [W,F])each(M,(a,e)=>{EX0.set('0x'+a,e);NM.set('0x'+a,e)});each(D,(a,e)=>DEP0.set('0x'+a,e));
-const SEX=new Map(),SPW=[];each(SW,(a,e)=>SEX.set(a,e));each(SP,(a,e)=>SPW.push([a.slice(0,5),a.slice(5),e]));
+const SEX=new Map(),SPW=[],SNM=new Map();each(SW,(a,e)=>{SEX.set(a,e);SNM.set(a,e)});each(SC,(a,e)=>SNM.set(a,e));each(SP,(a,e)=>{SPW.push([a.slice(0,5),a.slice(5),e]);SNM.set(a.slice(5),e)});
 /* 이 기기에서 새로 찾은 지갑 (od-xw): [[토큰 앞 8자리, 주소, 거래소], …] */
 const mine=()=>LS.get('od-xw',[]);
 /* 이 토큰들을 볼 때 쓰는 거래소 지갑: 주소 → 거래소 */
@@ -407,8 +460,8 @@ function solMoves(r,mint){const D=new Map();for(const [k,B] of [[-1n,r.meta.preT
   const S=[...D].filter(x=>x[1]<0n),R=[...D].filter(x=>x[1]>0n),sum=S.reduce((s,x)=>s-x[1],0n),L=[];
   if(!S.length)S.push(['',-1n]);for(const [t,v] of R)for(const [f,w] of S)L.push([f,t,Number(v)*(sum?Number(-w)/Number(sum):1)]);return L}
 /* stop이 참이면(다른 코인으로 넘어감) 그만둬요. 받아 둔 거래는 남아서 돌아오면 이어서 해요 */
-async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SEX),A=[];if(!M)return{L:[],ex,un:0,n:0};
-  for(const [m,a,e] of SPW)if(mint.startsWith(m))ex.set(a,e);for(const o of ex.keys())A.push(await ataOf(o,mint,M[0]));
+async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SNM),own=[...SEX.keys()],A=[];if(!M)return{L:[],ex,un:0,n:0};
+  for(const [m,a] of SPW)if(mint.startsWith(m))own.push(a);for(const o of own)A.push(await ataOf(o,mint,M[0]));
   const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],5)))).flatMap(r=>r.value),S=new Map(),opt={limit:1000,commitment:'confirmed'};
   const add=R=>{for(const s of R)if(!s.err&&s.blockTime>=t0&&s.blockTime<=t1)S.set(s.signature,s.blockTime)};
   await Promise.all(packs(A.filter((a,i)=>has[i]),40).map(async L=>{const G=await sol(L.map(a=>['getSignaturesForAddress',[a,opt]]));
