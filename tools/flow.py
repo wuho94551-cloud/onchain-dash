@@ -217,10 +217,10 @@ def main(out):
             for b, v in (R or {}).items():
                 for j in (0, 1): H[b][j][pos[d]] = sig(v[j] / 10 ** C[b][2])
             if n % 30 == 0: print(d, f'{time.time() - t0:.0f}초', flush=True)
-    ev, now_c = [] if fresh else [e for e in read('flow-log.json')['ev'] if e['d'] >= D[0]], {}
+    ev, now_c = [] if fresh else [e for e in read('flow-log.json')['ev'] if e['d'] >= D[0]], {}; had = {(e['b'], e['d']) for e in ev}
     for b, (I, O) in H.items():
         y, _, _, s = C[b]; sym = {} if y == b + 'USDT' else {'s': y}; m = usual(I, O, s, KEEP - 1)
-        ev += [{'b': b, **sym, 'd': D[k], 'i': sig(i, 3), 'x': sig(x, 3), 'o': sig(o, 3)} for k, i, x, o in surges(I, O, s, todo[b])]
+        ev += [{'b': b, **sym, 'd': D[k], 'i': sig(i, 3), 'x': sig(x, 3), 'o': sig(o, 3)} for k, i, x, o in surges(I, O, s, todo[b]) if (b, D[k]) not in had]
         if I[-1] is not None and m is not None: now_c[b] = [*(sig(v / s * 100, 3) for v in (m, I[-1], O[-1])), C[b][1][2:10]]
         k0 = next((k for k, a in enumerate(I) if a is not None), KEEP)
         if k0 < KEEP: write(f'flow/{b}.json', {'b': b, 'a': C[b][1], 's': s, 'd': D[k0], 'i': I[k0:], 'o': O[k0:]})
