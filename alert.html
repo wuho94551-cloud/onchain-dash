@@ -47,6 +47,10 @@ ol.steps{padding-left:20px}ol.steps li{margin:10px 0;font-size:15px}
 ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid var(--line);padding:1px 5px}
 .pv{border:1px solid var(--line);padding:12px 14px;margin-top:12px;font-size:14px;white-space:pre-line;min-height:48px}
 .note{font-size:14px;color:var(--mute)}
+.nx{border:1px solid var(--ink);padding:14px 16px;margin-top:4px;border-radius:8px;background:var(--card)}
+.nx b{display:block;font-size:17px}.nx p{margin:4px 0 0;font-size:14px;color:var(--mute)}.nx .ctl{margin:12px 0 0}.nx .ctl:empty,.nx p:empty{display:none}
+a.btnl{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;font-size:15px;border:1px solid var(--line);color:var(--ink);text-decoration:none;white-space:nowrap}
+@media(max-width:700px){.nx .ctl>*{flex:1 1 100%;justify-content:center}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 <link rel="stylesheet" href="./theme.css?v=38">
@@ -69,10 +73,11 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
 </div></nav>
 <header class="band" style="padding-bottom:4px">
   <h1>폰 알림</h1>
-  <p style="margin:8px 0 0;font-size:15px">사이트를 꺼둬도 텔레그램으로 알림을 받는 설정이에요. 무료 Cloudflare 워커가 1분마다 확인해서 보내줘요. 처음 한 번만 아래 4번 순서대로 만들면 돼요. 워커가 v5 이상이면 조건을 바꾼 뒤 "저장하고 워커에 올리기"만 누르면 바로 반영돼요.</p>
+  <p style="margin:8px 0 0;font-size:15px">사이트를 꺼둬도 텔레그램으로 알림을 받는 설정이에요. 무료 Cloudflare 워커가 1분마다 확인해서 보내줘요. 조건을 바꾼 뒤에는 "저장하고 워커에 올리기"만 누르면 바로 반영돼요.</p>
 </header>
+<section class="band" style="padding-top:12px;padding-bottom:0"><div class="nx" id="nxb"><div id="nx" aria-live="polite"></div><p id="nxm" role="status"></p></div></section>
 <section class="band" style="padding-top:0">
-  <h2 style="margin-top:10px">1. 알림 조건</h2>
+  <h2 style="margin-top:22px">1. 알림 조건</h2>
   <div class="grid">
     <label for="chat"><span class="lbt">텔레그램 chat id <button type="button" class="ghost" id="cid">찾기</button></span><input id="chat" inputmode="numeric" placeholder="예: 123456789"></label>
     <label>감시할 코인 (쉼표로 구분)<input id="coins" placeholder="BTC, SOL"></label>
@@ -93,7 +98,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
 
   <h2 style="margin-top:26px">2. 워커 코드와 예전 방식 설정값</h2>
   <p class="note">워커 v5부터는 1번의 "저장하고 워커에 올리기"가 설정을 워커에 바로 저장해서, Cloudflare의 CONFIG 값을 고칠 필요가 없어요. 워커에 저장된 설정이 있으면 CONFIG보다 먼저 써요.</p>
-  <div class="ctl"><a class="sub" href="./worker/odesk-alert.js" download style="margin:0">워커 코드 받기 (odesk-alert.js)</a></div>
+  <div class="ctl"><button type="button" class="ghost" id="wcopy">워커 코드 복사</button><a class="sub" href="./worker/odesk-alert.js" download style="margin:0">파일로 받기 (odesk-alert.js)</a><span class="sub" id="wcst" style="margin:0"></span></div>
   <details><summary>예전 방식: Cloudflare CONFIG에 직접 넣을 설정값</summary>
   <textarea id="cfg" readonly></textarea>
   <div class="ctl"><button type="button" id="cp">설정값 복사</button></div></details>
@@ -110,26 +115,30 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <label>1회 손실 한도 (USDT) · 넣으면 투매 반등과 상장 되돌림 알림에 물량을 계산해 줘요<input id="flr" type="number" inputmode="decimal" step="any" min="0" placeholder="예: 10"></label>
   </div>
   <div class="ctl"><button type="button" id="wsave">저장하고 연결 확인</button><button type="button" class="ghost" id="whb">워커 상태 보기</button><button type="button" class="ghost" id="wkgen">SITE_KEY 새로 만들기</button><span class="sub" id="wst" style="margin:0"></span></div>
+  <div class="ctl"><button type="button" class="ghost" id="wtest">테스트 메시지 보내기</button><button type="button" class="ghost" id="wrun">워커가 지금 한 번 확인</button><button type="button" class="ghost" id="wwk">주간 리포트 지금 받기</button><span class="sub" id="wmsg" style="margin:0" role="status"></span></div>
   <div id="whl" aria-live="polite"></div>
 
-  <h2 style="margin-top:26px">4. 처음 한 번 만들기</h2>
+  <h2 style="margin-top:26px" id="make">4. 처음 한 번 만들기</h2>
   <ol class="steps">
-    <li><b>텔레그램 봇 만들기.</b> 텔레그램에서 <code>@BotFather</code>를 찾아 <code>/newbot</code>을 보내고 이름을 정하면 토큰(<code>123456:ABC…</code>)을 줘요. 이 토큰은 어디에도 붙여넣지 말고 6번에서 Cloudflare에만 넣어요.</li>
-    <li><b>봇에게 말 걸기.</b> 만든 봇을 텔레그램에서 열어 아무 메시지나 하나 보내 둬요. chat id는 9번에서 사이트가 찾아 줘요.</li>
+    <li><b>텔레그램 봇 만들기.</b> 텔레그램에서 <code>@BotFather</code>를 찾아 <code>/newbot</code>을 보내고 이름을 정하면 토큰(<code>123456:ABC…</code>)을 줘요. 이 토큰은 어디에도 붙여넣지 말고 5번에서 Cloudflare에만 넣어요.</li>
+    <li><b>봇에게 말 걸기.</b> 만든 봇을 텔레그램에서 열어 아무 메시지나 하나 보내 둬요. 받을 방은 7번에서 사이트가 찾아 줘요.</li>
     <li><b>Cloudflare 가입.</b> cloudflare.com에서 무료로 가입해요. 카드 등록은 필요 없어요.</li>
-    <li><b>워커 만들기.</b> 대시보드 → Workers &amp; Pages → Create → "Hello World" 워커를 만든 뒤 Edit code를 눌러 내용을 전부 지우고 <code>odesk-alert.js</code> 내용을 붙여넣고 Deploy.</li>
-    <li><b>KV 만들기.</b> Storage &amp; Databases → KV → Create namespace (이름 아무거나). 워커 → Settings → Bindings → Add → KV namespace, 변수 이름은 <code>STATE</code>.</li>
-    <li><b>비밀값 넣기.</b> 워커 → Settings → Variables and Secrets → Add: 종류 Secret, 이름 <code>TG_TOKEN</code>, 값은 봇 토큰. (예전에는 CONFIG도 넣었지만 v5부터는 필요 없어요.)</li>
-    <li><b>사이트 연결용 비밀값.</b> 같은 곳에서 Add: 종류 Secret, 이름 <code>SITE_KEY</code>, 값은 위 3번의 'SITE_KEY 새로 만들기'로 만든 값. 그리고 3번 칸에 워커 주소와 같은 값을 넣고 저장해요.</li>
-    <li><b>1분마다 돌게 하기.</b> 워커 → Settings → Trigger Events → Add → Cron Triggers → <code>* * * * *</code>.</li>
-    <li><b>chat id 넣고 설정 올리기.</b> 3번에서 연결한 뒤 1번 chat id 옆 <b>찾기</b>를 누르면 봇에게 말을 건 대화방의 chat id가 채워져요. 그다음 <b>저장하고 워커에 올리기</b>를 눌러요.</li>
-    <li><b>확인.</b> 워커 주소 뒤에 <code>/health</code>를 붙여 열면 빠진 설정을 알려 줘요 (위 '워커 상태 보기'와 같아요). 다 갖춰졌으면 <code>/test</code>를 붙여 열어요. 텔레그램으로 "연결됐어요"가 와요. <code>/run</code>은 지금 한 번 확인한 결과를, <code>/weekly</code>는 주간 리포트를 지금 바로 보내요.</li>
+    <li><b>워커 만들기.</b> <a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages ↗</a> → Create application → GitHub을 누르고 저장소 <code>onchain-dash</code>를 골라요. Root directory(또는 Path)만 <code>/worker</code>로 바꾸고 Save and Deploy를 눌러요. 저장소(KV)와 1분마다 실행은 저절로 만들어지고, 그 뒤로 워커 코드도 저절로 새로 바뀌어요.</li>
+    <li><b>비밀값 두 개 넣기.</b> 워커 → Settings → Variables and Secrets → Add에서 종류를 Secret으로 골라 넣어요. <code>TG_TOKEN</code>은 봇 토큰, <code>SITE_KEY</code>는 위 3번의 'SITE_KEY 새로 만들기'로 만든 값이에요.</li>
+    <li><b>사이트와 연결.</b> 위 3번 칸에 워커 주소와 같은 SITE_KEY를 넣고 저장해요.</li>
+    <li><b>마치기.</b> 맨 위 '지금 할 일'에서 <b>연결 마치기</b>를 누르면 받을 방을 찾아 알림 설정을 올리고 테스트 메시지까지 보내요.</li>
   </ol>
-  <details><summary>워커 코드를 자동으로 올리기 (선택, 한 번만)</summary><ol class="steps">
-    <li>Cloudflare → Storage &amp; Databases → KV에서 지금 워커가 쓰는 네임스페이스의 ID를 복사해요.</li>
-    <li>GitHub 저장소의 <code>worker/wrangler.toml</code>을 열어 연필 버튼으로 고치고, <code>id = "여기에_KV_네임스페이스_ID"</code> 자리에 붙여 넣어 저장해요. 워커 이름이 <code>odesk-alert</code>가 아니면 <code>name</code>도 같게 바꿔요.</li>
-    <li>Cloudflare → 워커 → Settings → Builds → Connect에서 GitHub 저장소 <code>onchain-dash</code>를 고르고, 브랜치는 <code>main</code>, Root directory는 <code>/worker</code>로 정해요.</li>
-    <li>그 뒤로는 사이트가 바뀌어 main에 합쳐질 때 워커도 자동으로 올라가요. 봇 토큰과 SITE_KEY 같은 비밀값은 그대로 남아요. 헤더 '📱 폰 알림' 옆 점이 주황이면 아직 옛 버전이라는 뜻이에요.</li>
+  <details id="auto"><summary>이미 만든 워커의 코드를 저절로 바뀌게 하기 (한 번만)</summary><ol class="steps">
+    <li><a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages ↗</a>를 열고 워커 <code id="wname">odesk-alert</code>를 눌러요.</li>
+    <li><b>Settings → Builds → Connect</b>를 누르고, 처음이면 GitHub 계정을 연결한 뒤 저장소 <code>onchain-dash</code>를 골라요.</li>
+    <li>브랜치는 <code>main</code>, <b>Root directory는 <code>/worker</code></b>로 정하고 나머지는 그대로 둔 채 저장해요.</li>
+    <li>끝이에요. 그 뒤로 main에 합쳐질 때마다 워커도 저절로 올라가요. 지금 쓰는 저장소(KV), 봇 토큰, SITE_KEY, 알림 설정은 그대로 남아요. 헤더 '📱 폰 알림' 옆 점이 주황이면 아직 옛 버전이라는 뜻이에요.</li>
+  </ol><p>워커 이름이 <code>odesk-alert</code>가 아니면 처음 올릴 때 Cloudflare가 이름을 고치는 풀 리퀘스트를 GitHub에 올려 줘요. 그것을 합치면 돼요. 연결한 뒤에는 GitHub 계정으로 워커까지 바꿀 수 있으니, GitHub과 Cloudflare 모두 2단계 로그인을 켜 두세요.</p></details>
+  <details><summary>GitHub을 연결하지 않고 손으로 만들기</summary><ol class="steps">
+    <li><a href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Workers &amp; Pages ↗</a> → Create application에서 "Hello World" 워커를 만든 뒤 Edit code를 눌러 내용을 전부 지우고, 위 2번의 '워커 코드 복사'로 복사한 코드를 붙여 넣고 Deploy를 눌러요. 새 버전이 나오면 이 순서만 다시 해요.</li>
+    <li>Storage &amp; Databases → KV → Create namespace (이름 아무거나). 워커 → Settings → Bindings → Add → KV namespace, 변수 이름은 <code>STATE</code>.</li>
+    <li>워커 → Settings → Trigger Events → Add → Cron Triggers → <code>* * * * *</code>.</li>
+    <li>비밀값부터는 위 5번과 같아요.</li>
   </ol></details>
   <details><summary>무엇을 확인하나요</summary><ul>
     <li>시세 받는 곳: 바이낸스는 Cloudflare에서 온 요청을 모두 막아요. 그래서 워커는 MEXC와 Bybit 선물 값으로 같은 계산을 하고, 사이트 화면은 전처럼 바이낸스 값을 써요. Bybit는 미국에 있는 서버도 막는데, 워커는 1분마다 도는 나라가 바뀌어서 그런 분에는 MEXC 값으로 보거나 다음 차례를 기다려요.</li>
@@ -142,7 +151,7 @@ ol.steps code,.note code{font-family:var(--mono);font-size:13px;border:1px solid
     <li>봇 토큰은 Cloudflare 비밀값에만 있고, 이 사이트나 코드에는 들어가지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=69"></script>
+<script src="./common.js?v=70"></script>
 <script>
 {
 
@@ -153,6 +162,11 @@ if(+$('sgk').value>4)$('sgk').value=4; /* v8부터 폰에서는 4개 조건만 �
 if(S.wal!=null)$('wal').checked=S.wal;if(S.wkly!=null)$('wkly').checked=S.wkly;if(S.fls!=null)$('fls').checked=S.fls;if(S.fla!=null)$('fla').checked=S.fla;if(S.lst!=null)$('lst').checked=S.lst;{const o=k=>{try{return+JSON.parse(localStorage.getItem(k)||'{}').risk||0}catch(e){return 0}},r=S.flr!=null?S.flr:o('od-os')||o('od-plan')||'';$('flr').value=r}if(S.win!=null)$('win').checked=S.win;
 if(!S.coins)$('coins').value=(OD.favs()||[]).join(', ');
 const wallets=()=>JSON.parse(localStorage.getItem('od-wallets')||'[]');
+/* 워커 부르기: 주소와 SITE_KEY는 3번에서 저장한 것. body가 있으면 POST. 옛 버전은 모르는 주소에 안내 글이나 404로 답해요 */
+const oldW=()=>new Error(`워커가 옛 버전이에요. 새 코드(v${OD.WORKER_V})로 바꾼 뒤 다시 눌러 주세요`);
+async function api(path,body){const w=OD.workerCfg();if(!w)throw new Error('3번에서 워커를 먼저 연결해 주세요');
+  const r=await OD.tfetch(w.url.replace(/\/+$/,'')+path,{method:body?'POST':'GET',headers:{'x-key':w.key,...(body&&{'content-type':'application/json'})},...(body&&{body:JSON.stringify(body)})},20000).catch(e=>{throw new Error(e.timeout?e.message:'워커에 연결하지 못했어요')}),t=await r.text();let o=t;try{o=JSON.parse(t)}catch(e){}
+  if(!r.ok)throw r.status===404?oldW():new Error(o.error||t.replace(/^오류: /,'').slice(0,160)||'HTTP '+r.status);return o}
 function cfg(){
   const n=id=>Math.max(0,+$(id).value||0);
   const c={chat:$('chat').value.trim(),coins:[...new Set($('coins').value.toUpperCase().split(/[\s,]+/).filter(Boolean))],move:n('move'),fund:n('fund'),kimp:n('kimp'),cool:Math.max(5,n('cool')||60)};
@@ -171,9 +185,9 @@ document.querySelectorAll('input').forEach(i=>i.addEventListener('input',upd));u
 $('wkgen').onclick=()=>{const a=crypto.getRandomValues(new Uint8Array(24));$('wkey').value=[...a].map(x=>x.toString(16).padStart(2,'0')).join('');$('wkey').type='text';$('wst').textContent='이 값을 Cloudflare의 SITE_KEY 비밀값에도 똑같이 넣어 주세요.'};
 $('wsave').onclick=async()=>{const url=$('wurl').value.trim().replace(/\/$/,''),key=$('wkey').value.trim();if(!/^https:\/\//.test(url)||!key){$('wst').textContent='https://로 시작하는 워커 주소와 SITE_KEY를 넣어 주세요.';return}
   localStorage.setItem('od-worker',JSON.stringify({url,key}));$('wst').textContent='확인 중…';
-  try{const r=await fetch(url+'/lines',{headers:{'x-key':key}});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('HTTP '+r.status));
+  try{await api('/lines');
     const L=OD.getLines();if(L.length)await OD.setLines(L);$('wst').textContent=`연결됐어요. 알림선 ${L.length}개를 올렸어요.`;if($('chat').value.trim())pushCfg(true)}catch(e){$('wst').textContent='연결 실패: '+e.message+' (워커 코드를 최신으로 바꿨는지, SITE_KEY가 같은지 확인)'}
-  health()};
+  health();OD.workerHealth(true)};
 /* 워커 설정 점검 (/health): 봇 토큰·CONFIG·KV·SITE_KEY·1분 실행을 값 없이 있음/없음으로 */
 const hesc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function health(){const w=JSON.parse(localStorage.getItem('od-worker')||'{}'),url=($('wurl').value.trim()||w.url||'').replace(/\/+$/,''),key=$('wkey').value.trim()||w.key||'';
@@ -184,7 +198,7 @@ async function health(){const w=JSON.parse(localStorage.getItem('od-worker')||'{
     const row=(ok,lab,msg)=>`<li><span>${ok===true?'✅':ok===false?'❌':ok==='wait'?'⏳':'·'}</span><b>${lab}</b>${msg?`<span class="sub">${msg}</span>`:''}</li>`;
     $('whl').innerHTML=`<ul class="hl">${[
       row(o.tg,'봇 토큰 (TG_TOKEN)',o.tg?'':'워커 → Settings → Variables and Secrets에 Secret으로 넣어요'),
-      row((o.v||0)>=OD.WORKER_V,'워커 코드 버전',(o.v||0)>=OD.WORKER_V?`v${o.v}`:`v${o.v}: 새 코드(v${OD.WORKER_V})로 바꿔 주세요. 2번에서 받아 붙여 넣거나 아래 '자동으로 올리기'를 연결해요`),
+      row((o.v||0)>=OD.WORKER_V,'워커 코드 버전',(o.v||0)>=OD.WORKER_V?`v${o.v}`:`v${o.v}: 새 코드(v${OD.WORKER_V})로 바꿔 주세요. 맨 아래 '저절로 바뀌게 하기'를 한 번 해 두면 다음부터는 안 해도 돼요`),
       row(o.config===true&&o.chat,'알림 설정과 chat id',!o.config?'1번에서 "저장하고 워커에 올리기"를 눌러요':o.config==='bad'?'형식이 틀렸어요. 1번에서 다시 저장해요':!o.chat?'1번 chat id 옆 찾기를 누른 뒤 "저장하고 워커에 올리기"를 눌러요':o.cfgFrom==='site'?'사이트에서 저장한 설정을 쓰고 있어요':'Cloudflare CONFIG 값을 쓰고 있어요 (1번에서 저장하면 사이트 설정으로 바뀌어요)'),
       row(o.kv,'KV 저장소 (STATE)',o.kv?'':'Settings → Bindings에 KV namespace를 STATE라는 이름으로 넣어요'),
       row(o.keyOk,'SITE_KEY',o.keyOk?'이 기기에 넣은 값과 같아요':o.siteKey?'이 기기에 넣은 값과 달라요':'워커에 SITE_KEY가 없어요'),
@@ -193,31 +207,60 @@ async function health(){const w=JSON.parse(localStorage.getItem('od-worker')||'{
       o.gap!=null?row(null,'체인 갭 감시',`워커에 ${o.gap}개`):'',
       o.up||o.bt?row(null,'새 상장 감시',`${[o.up&&`업비트 원화 마켓 ${o.up}개`,o.bt&&`빗썸 ${o.bt}개`].filter(Boolean).join(', ')}를 6분마다 비교하고 있어요`):'',
       o.cxw!=null?row(null,'막힌 갭 열리면 알림',`워커에 ${o.cxw}개 (갭 찾기 → 거래소끼리)`):'',
-      o.errs?.length?row(null,'최근 오류',hesc(o.errs.join(' · '))):''].join('')}</ul>${o.ok?'<p class="sub">모두 갖춰졌어요. 워커 주소 뒤에 /test 를 붙여 열면 텔레그램 테스트 메시지가 와요.</p>':''}`}
-  catch(e){$('whl').innerHTML=`<p class="sub dn">${e.message==='old'?'워커 코드가 예전 버전이에요. 4번의 새 코드(odesk-alert.js)를 붙여 넣고 Deploy하면 상태를 볼 수 있어요.':'워커에 연결하지 못했어요: '+hesc(e.message)}</p>`}}
+      o.errs?.length?row(null,'최근 오류',hesc(o.errs.join(' · '))):''].join('')}</ul>${o.ok?'<p class="sub">모두 갖춰졌어요. 아래 "테스트 메시지 보내기"를 눌러 보세요.</p>':''}`}
+  catch(e){$('whl').innerHTML=`<p class="sub dn">${e.message==='old'?'워커 코드가 예전 버전이에요. 새 코드로 바꾸면 상태를 볼 수 있어요.':'워커에 연결하지 못했어요: '+hesc(e.message)}</p>`}}
 $('whb').onclick=()=>{health();OD.workerHealth(true).catch(()=>{})};
 /* v5 워커: 알림 설정을 워커에 바로 저장 (/config). 마지막으로 올린 설정과 지금 칸이 같은지 아래 줄에 보여요 */
+let PUT=0;/* 방금 올린 시각. 워커 저장소는 새 값이 퍼지는 데 1분쯤 걸려서, 그동안은 상태 확인에 안 보여도 올라간 것으로 봐요 */
 const CPK='od-cfg-pushed',cfgStr=()=>JSON.stringify(cfg());
 function cstPaint(){const w=OD.workerCfg(),el=$('cst');if(!w){el.textContent='이 기기는 아직 워커와 연결 안 됐어요. 3번에서 연결하면 여기서 바로 워커에 올릴 수 있어요.';return}
   const last=localStorage.getItem(CPK);el.textContent=last===cfgStr()?'워커에 올린 설정과 같아요.':last?'바뀐 조건이 아직 워커에 안 올라갔어요. "저장하고 워커에 올리기"를 눌러 주세요.':'아직 이 기기에서 워커에 올린 적이 없어요.'}
 async function pushCfg(quiet){const w=OD.workerCfg();if(!w){cstPaint();return false}const c=cfg();if(!c.chat){$('cst').textContent='chat id가 비어 있어요. chat id 옆 찾기를 먼저 눌러 주세요.';return false}
   $('cst').textContent='워커에 올리는 중…';
-  try{const r=await OD.tfetch(w.url.replace(/\/+$/,'')+'/config',{method:'POST',headers:{'content-type':'application/json','x-key':w.key},body:JSON.stringify(c)},15000);const o=await r.json().catch(()=>({}));
-    if(r.status===404||(!r.ok&&!o.error))throw new Error('워커가 옛 버전이에요. 2번의 새 코드(v'+OD.WORKER_V+')로 바꾼 뒤 다시 눌러 주세요');if(!r.ok)throw new Error(o.error);
-    localStorage.setItem(CPK,JSON.stringify(c));cstPaint();if(!quiet)OD.toast('워커에 알림 설정을 올렸어요','1분 안에 새 조건으로 확인해요');OD.workerHealth(true).catch(()=>{});return true}
+  try{const o=await api('/config',c);if(!o.ok)throw oldW();
+    PUT=Date.now();localStorage.setItem(CPK,JSON.stringify(c));cstPaint();if(!quiet)OD.toast('워커에 알림 설정을 올렸어요','1분 안에 새 조건으로 확인해요');OD.workerHealth(true).catch(()=>{});return true}
   catch(e){$('cst').textContent='올리지 못했어요: '+e.message;return false}}
 $('csave').onclick=()=>{upd();pushCfg()};
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',cstPaint));cstPaint();
-/* chat id 찾기: 워커가 봇의 최근 대화를 읽어 대화방 번호를 알려 줘요 (봇 토큰은 워커 밖으로 안 나와요) */
-$('cid').onclick=async()=>{const w=OD.workerCfg();if(!w){$('cst').textContent='3번에서 워커를 먼저 연결해 주세요. 연결 전이라면 봇에게 메시지를 하나 보내 두세요.';return}
-  $('cst').textContent='봇의 최근 대화를 보는 중…';
-  try{const r=await OD.tfetch(w.url.replace(/\/+$/,'')+'/chatid',{headers:{'x-key':w.key}},15000);const o=await r.json().catch(()=>({}));
-    if(r.status===404||(!r.ok&&!o.error))throw new Error('워커가 옛 버전이에요. 새 코드(v'+OD.WORKER_V+')로 바꿔 주세요');if(!r.ok)throw new Error(o.error);
-    const L=o.chats||[];if(!L.length){$('cst').textContent='봇에게 온 메시지가 없어요. 텔레그램에서 봇에게 아무 말이나 보낸 뒤 다시 눌러 주세요.';return}
-    if(L.length===1){$('chat').value=String(L[0].id);upd();cstPaint();$('cst').textContent=`chat id를 채웠어요 (${L[0].name||L[0].type}). "저장하고 워커에 올리기"를 눌러 주세요.`;return}
-    $('cst').innerHTML='대화방이 여러 개예요. 받을 곳을 고르세요: '+L.map(c=>`<button type="button" class="ghost" data-cid="${hesc(c.id)}" style="min-height:0;padding:2px 8px;margin:2px">${hesc(c.name||c.type)} · ${hesc(c.id)}</button>`).join('');
-    $('cst').querySelectorAll('[data-cid]').forEach(b=>b.onclick=()=>{$('chat').value=b.dataset.cid;upd();cstPaint()})}
-  catch(e){$('cst').textContent='찾지 못했어요: '+e.message}};
+/* chat id 찾기: 워커가 봇의 최근 대화를 읽어 대화방 번호를 알려 줘요 (봇 토큰은 워커 밖으로 안 나와요). 방이 여럿이면 고를 때까지 기다려요 */
+async function findChat(el){el.textContent='봇의 최근 대화를 보는 중…';const L=(await api('/chatid')).chats;if(!L)throw oldW();
+  if(!L.length)throw new Error('봇에게 온 메시지가 없어요. 텔레그램에서 봇에게 아무 말이나 하나 보낸 뒤 다시 눌러 주세요 (하루가 지난 말은 못 찾아요)');
+  const c=L.length===1?L[0]:await new Promise(ok=>{el.innerHTML='대화방이 여러 개예요. 받을 곳을 고르세요: '+L.map((c,i)=>`<button type="button" class="ghost" data-i="${i}" style="min-height:0;padding:2px 8px;margin:2px">${hesc(c.name||c.type)} · ${hesc(c.id)}</button>`).join('');
+    el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>ok(L[b.dataset.i]))});
+  $('chat').value=String(c.id);upd();cstPaint();return c.name||c.type}
+$('cid').onclick=async()=>{const el=$('cst');try{const n=await findChat(el);el.textContent=`chat id를 채웠어요 (${n}). "저장하고 워커에 올리기"를 눌러 주세요.`}catch(e){el.textContent=e.message}};
+/* 워커에 바로 시키는 단추. v12부터 /test, /run, /weekly도 SITE_KEY를 함께 보내야 열려서 여기서 눌러요 */
+async function test(el){el.textContent='테스트 메시지를 보내는 중…';await api('/test',{chat:$('chat').value.trim()});el.textContent='보냈어요. 텔레그램을 확인해 보세요.'}
+async function runNow(el){el.textContent='워커가 확인하는 중…';const o=await api('/run');el.textContent=(o.count?`알림 ${o.count}건을 텔레그램으로 보냈어요.`:'지금은 보낼 알림이 없어요.')+(o.errs?.length?` 받지 못한 것: ${o.errs.join(' · ').slice(0,200)}`:'')}
+async function weekly(el){el.textContent='주간 리포트를 만드는 중…';await api('/weekly');el.textContent='텔레그램으로 보냈어요.'}
+async function copyCode(el){el.textContent='코드를 받는 중…';const r=await fetch('./worker/odesk-alert.js',{cache:'no-cache'});if(!r.ok)throw new Error('코드를 받지 못했어요 (HTTP '+r.status+')');
+  try{await navigator.clipboard.writeText(await r.text())}catch(e){throw new Error("복사가 막혀 있어요. 2번의 '파일로 받기'를 써 주세요")}el.textContent=`새 코드(v${OD.WORKER_V})를 복사했어요. Cloudflare에서 워커를 열고 Edit code를 눌러, 전부 지우고 붙여 넣은 뒤 Deploy를 눌러 주세요.`}
+/* 연결 마치기: 받을 방을 찾고, 지금 조건을 올리고, 테스트 메시지까지 한 번에 */
+async function finish(el){if(!$('chat').value.trim())await findChat(el);el.textContent='알림 설정을 올리는 중…';if(!await pushCfg(true))throw new Error($('cst').textContent);
+  try{await test(el)}catch(e){throw new Error(/telegram HTTP 4/.test(e.message)?`설정은 올렸는데 텔레그램이 이 방으로 보내지 못했어요. chat id가 맞는지 봐 주세요 (${e.message})`:`설정은 올렸어요. 1분쯤 뒤에 '테스트 메시지 보내기'를 눌러 보세요 (${e.message})`)}}
+const busy=(b,f,el)=>async()=>{b.disabled=true;try{await f(el)}catch(e){el.textContent=e.message}b.disabled=false};
+for(const[id,f,m]of[['wtest',test,'wmsg'],['wrun',runNow,'wmsg'],['wwk',weekly,'wmsg'],['wcopy',copyCode,'wcst']])$(id).onclick=busy($(id),f,$(m));
+/* ---- 맨 위 '지금 할 일': 워커 상태를 보고 다음에 할 것 하나만 보여 줘요 ---- */
+const goTo=id=>{const e=$(id);if(e.tagName==='DETAILS')e.open=true;e.scrollIntoView({behavior:'smooth',block:'center'});if(e.tagName==='INPUT')e.focus({preventScroll:true})};
+const NX={link:()=>goTo('wurl'),key:()=>goTo('wkey'),make:()=>goTo('make'),auto:()=>goTo('auto'),re:async el=>{el.textContent='';nxPaint(true);await OD.workerHealth(true)},finish,test,copy:copyCode};
+function nxPaint(wait){const w=OD.workerCfg(),V=OD.WORKER_V,b=(k,t,g)=>`<button type="button" data-nx="${k}"${g?' class="ghost"':''}>${t}</button>`,re=b('re','다시 확인',1),
+    cf='<a class="btnl" href="https://dash.cloudflare.com/?to=/:account/workers-and-pages" target="_blank" rel="noopener">Cloudflare 열기 ↗</a>';
+  let h=null;try{h=JSON.parse(localStorage.getItem('od-wh')||'null')}catch(e){}if(!w||h?.url!==w.url)h=null;const up=h?.chat&&h.cfgFrom||Date.now()-PUT<12e4;
+  const [t,d,a]=!w?['지금 할 일: 이 기기를 워커에 연결하기','워커를 이미 만들었다면 주소와 SITE_KEY만 넣으면 돼요. 아직 없다면 만드는 데 10분쯤 걸려요.',b('link','주소와 SITE_KEY 넣기')+b('make','처음 만드는 순서 보기',1)]
+    :wait||!h?['워커 상태를 보고 있어요…','','']
+    :!h.ok?['워커에 연결하지 못했어요','주소가 맞는지 확인해 주세요. 맞는데도 안 되면 Cloudflare에서 워커가 켜져 있는지 보세요.',re+b('link','주소 고치기',1)+cf]
+    :!h.keyOk?['지금 할 일: SITE_KEY 맞추기',"이 기기에 넣은 값이 Cloudflare의 SITE_KEY와 달라요. 3번 칸에 같은 값을 넣고 '저장하고 연결 확인'을 눌러 주세요.",b('key','SITE_KEY 고치기')+cf]
+    :h.v<5?[`지금 할 일: 워커 코드 바꾸기 (v${h.v}에서 v${V})`,'이 버전은 사이트에서 설정을 올릴 수 없어요.',b('auto','저절로 바뀌게 연결하기')+b('copy','코드 복사해서 붙여 넣기',1)]
+    :!h.tg?['지금 할 일: 봇 토큰 넣기','워커 → Settings → Variables and Secrets에 Secret으로 TG_TOKEN을 넣어요. 값은 BotFather가 준 토큰이에요.',cf+re]
+    :!h.kv?['지금 할 일: 저장소(KV) 연결하기','워커 → Settings → Bindings에 KV namespace를 STATE라는 이름으로 넣어요.',cf+re]
+    :!up?['지금 할 일: 받을 방 정하기','텔레그램에서 봇을 열어 아무 말이나 하나 보낸 뒤 눌러 주세요. 그 방을 찾아 아래 조건과 함께 워커에 올리고, 테스트 메시지까지 보내요.',b('finish','연결 마치기')]
+    :h.cron==='stale'?['지금 할 일: 1분마다 돌게 하기','워커가 멈춰 있어요. 워커 → Settings → Trigger Events에 Cron * * * * * 가 있는지 보세요.',cf+re]
+    :h.v<V?[`워커 코드가 옛 버전이에요 (v${h.v}, 새 버전은 v${V})`,'한 번만 연결해 두면 다음부터는 저절로 바뀌어요. 지금 설정과 기록은 그대로 남아요.',b('auto','저절로 바뀌게 연결하기')+b('copy','코드 복사해서 붙여 넣기',1)+b('test','테스트 메시지 보내기',1)]
+    :['폰 알림이 켜져 있어요',h.cron==='ok'?'워커가 1분마다 확인하고 있어요.':'워커가 확인을 시작하면 15분 안에 여기에 기록이 보여요.',b('test','테스트 메시지 보내기')];
+  $('nx').innerHTML=`<b>${t}</b><p>${d}</p><div class="ctl">${a}</div>`}
+$('nx').addEventListener('click',e=>{const b=e.target.closest('[data-nx]');if(b)busy(b,NX[b.dataset.nx],$('nxm'))()});
+addEventListener('od-wh',()=>nxPaint());nxPaint(true);OD.workerHealth(true);
+{let n='';try{n=new URL(OD.workerCfg().url).hostname}catch(e){}if(/\.workers\.dev$/.test(n))$('wname').textContent=n.split('.')[0]}
 $('fav').onclick=()=>{$('coins').value=(OD.favs()||[]).join(', ');upd()};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText($('cfg').value);OD.toast('설정값을 복사했어요')}catch(e){$('cfg').select();OD.toast('복사가 막혀 있어요. 선택된 글자를 직접 복사해 주세요')}};
 $('pvb').onclick=async()=>{

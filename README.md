@@ -9,6 +9,17 @@
 
 API 키는 사이트의 "API 키" 메뉴에서 입력하며, 각 기기 브라우저의 localStorage에만 저장됩니다. 코드에 키를 넣지 마세요.
 
+## 저장된 키를 지키는 방법
+
+API 키, GitHub 토큰, 워커 비밀번호(SITE_KEY)는 브라우저의 localStorage에 있어서, 페이지에서 남의 코드가 한 번이라도 돌면 읽힙니다. 그래서 다음을 지킵니다.
+
+- 화면에 그리는 값은 모두 `esc()`로 감쌉니다. 거래소, 블록 탐색기, 링크, 불러온 파일에서 온 글자는 모두 남이 정한 글자로 봅니다.
+- 링크나 파일로 들어오는 항목은 들어오는 곳에서 모양을 확인하고, 아는 칸만 옮겨 담습니다(`gap.html`의 `cleanItem`).
+- `common.js`가 페이지마다 CSP `script-src-attr 'none'`을 걸어서, 태그에 적힌 `onclick=""`, `onerror=""` 같은 코드는 어느 페이지에서도 돌지 않습니다. 단추와 그림의 동작은 `addEventListener`로 붙여야 합니다.
+- 바깥에서 받는 스크립트는 차트 라이브러리 하나입니다. 파일 지문(`integrity`)이 다르면 브라우저가 실행하지 않습니다. 라이브러리 판을 올릴 때는 `common.js`의 `LWCH`도 새 파일의 sha384로 바꿉니다.
+- 워커 주소는 `/`와 `/health`(있음/없음만 보여 줌)만 그냥 열리고, 나머지는 헤더 `x-key: SITE_KEY`가 맞아야 열립니다. 확인은 `fetch` 앞쪽 한 곳에서 하니 새 주소는 그 아래에 더합니다.
+- `wuho94551-cloud.github.io` 아래의 다른 사이트도 같은 localStorage를 씁니다. 한 곳에서 남의 코드가 돌면 모든 사이트의 키가 읽히므로, 다른 사이트에도 같은 규칙이 필요합니다.
+
 ## 알림 워커의 신호 기록
 
 `worker/odesk-alert.js`는 급등 준비 신호의 시작·종료와 거래량 급증(24시간 ±5% + 거래대금이 그 앞 7일 하루 평균의 3배 이상, Bybit 선물 값, 5분마다 확인)을 KV의 `siglog`에 시각·가격과 함께 남깁니다. `GET <워커주소>/siglog` (헤더 `x-key: SITE_KEY`, 선택 `?since=밀리초`)로 새 것부터 3,000건쯤을 받습니다(글자 수 60만 자까지 보관). CONFIG에 `"log": false`를 넣으면 기록을 끄고, `"surge": false`는 거래량 급증 기록만 끕니다.
@@ -19,8 +30,9 @@ API 키는 사이트의 "API 키" 메뉴에서 입력하며, 각 기기 브라�
 
 - `POST <워커주소>/config`(헤더 `x-key: SITE_KEY`)는 폰 알림 페이지의 알림 조건을 KV `cfg`에 저장합니다. 워커는 KV `cfg`가 있으면 그걸 쓰고, 없으면 예전처럼 Cloudflare 변수 `CONFIG`를 씁니다. `GET /config`는 지금 쓰는 설정을 돌려줍니다.
 - `GET <워커주소>/chatid`(헤더 `x-key`)는 텔레그램 `getUpdates`로 봇에게 말을 건 대화방의 id와 이름을 돌려줍니다. 봇 토큰은 워커 밖으로 나가지 않습니다.
-- `worker/wrangler.toml`은 Cloudflare Workers Builds(GitHub 연결)로 워커를 자동으로 올리기 위한 설정입니다. 처음 한 번 `id` 자리에 KV 네임스페이스 ID를 넣고, Cloudflare 워커 → Settings → Builds에서 이 저장소와 Root directory `/worker`를 연결합니다. `keep_vars = true`라서 대시보드 변수를 지우지 않고, 비밀값(TG_TOKEN, SITE_KEY)은 그대로 남습니다.
-- 사이트는 `/health?json=1`의 `v`가 `common.js`의 `WORKER_V`(지금 11)보다 작으면 헤더 '📱 폰 알림' 옆 점을 주황으로 칠합니다.
+- `worker/wrangler.toml`은 Cloudflare Workers Builds(GitHub 연결)로 워커를 자동으로 올리기 위한 설정입니다. Cloudflare 워커 → Settings → Builds에서 이 저장소와 Root directory `/worker`를 한 번 연결하면 main에 합칠 때마다 올라갑니다. KV id는 적지 않습니다. 워커에 이미 연결된 `STATE`가 있으면 그대로 쓰고, 없으면 새로 만들어 연결합니다(Wrangler 4.45부터. 2026-12-25에 4.177로 KV가 있는 워커, 없는 워커, 새 워커를 가짜 API에 올려 확인). `keep_vars = true`라서 대시보드 변수를 지우지 않고, 비밀값(TG_TOKEN, SITE_KEY)은 그대로 남습니다. 워커 이름이 `name`과 다르면 Cloudflare가 이름을 고치는 풀 리퀘스트를 올립니다.
+- `/test`(테스트 메시지), `/run`(지금 한 번 확인), `/weekly`(주간 리포트)도 v12부터 헤더 `x-key`가 맞아야 합니다. 사이트 '폰 알림'의 단추로 누릅니다. `/test`는 POST 본문 `{"chat": "…"}`로 받을 방을 줄 수 있습니다. 방금 저장한 설정이 KV에 퍼지기까지 1분쯤 걸릴 수 있어서입니다.
+- 사이트는 `/health?json=1`의 `v`가 `common.js`의 `WORKER_V`(지금 12)보다 작으면 헤더 '📱 폰 알림' 옆 점을 주황으로 칠합니다.
 
 ## 업비트 요청
 

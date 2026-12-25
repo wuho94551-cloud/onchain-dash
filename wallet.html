@@ -136,7 +136,7 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
     <li>'내 지갑 연결'은 확장프로그램에서 주소만 받아와요. 서명이나 거래 요청은 하지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=69"></script>
+<script src="./common.js?v=70"></script>
 <script src="./cexw.js?v=1"></script>
 <script>
 {
@@ -209,7 +209,7 @@ function render(){if(!DATA)return;const {rows,done,err}=DATA;
   R=R.filter(r=>r.p!=null?(small||r.v>=1):nop).sort((a,b)=>(b.v??-1)-(a.v??-1));
   const sub=rows.filter(r=>!SEL||r.c===SEL).reduce((a,r)=>a+(r.v||0),0);
   $('#wsum').textContent=usd(sub);
-  $('#bal').innerHTML=R.length?R.slice(0,200).map(r=>{const ic=r.icon?`<img class="ic" src="${esc(r.icon)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="ic ph" style="background:${CN[r.c][2]}33">${esc(r.s.slice(0,2))}</span>`;
+  $('#bal').innerHTML=R.length?R.slice(0,200).map(r=>{const ic=r.icon?`<img class="ic" src="${esc(r.icon)}" alt="" loading="lazy">`:`<span class="ic ph" style="background:${CN[r.c][2]}33">${esc(r.s.slice(0,2))}</span>`;
     const nm=r.a?`<a href="${EXPL(r.c)}/token/${r.a}" target="_blank" rel="noopener">${esc(r.s)}</a>`:`<b>${esc(r.s)}</b>`;
     return`<tr><td class="l">${ic}${nm}${r.name&&r.name!==r.s?`<span class="nm">${esc(r.name.slice(0,28))}</span>`:''}${r.a&&FL[r.c]?` <button type="button" class="wdl" data-flow="${r.c}:${r.a}" title="이 토큰 잔고를 가격과 겹쳐 보기">흐름</button>`:''}</td><td class="l"><i class="dot" style="background:${CN[r.c][2]};margin-right:6px"></i>${CN[r.c][1]}</td><td>${price(r.p)}</td><td>${num(r.q)}</td><td>${r.v!=null?usd(r.v):'<span class="mu">가격 없음</span>'}</td><td class="mu">${r.v&&sub?(r.v/sub*100).toFixed(1)+'%':''}</td></tr>`}).join('')
     :`<tr><td colspan="6" class="empty">${pend?'불러오는 중…':'보여줄 토큰이 없어요'}</td></tr>`;
