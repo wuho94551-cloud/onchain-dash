@@ -94,6 +94,8 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .keyrow label{width:9em;font-size:14px}
 .keyrow input{flex:1 1 220px}
 .addr{font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.hsum{margin:0 0 10px;font-size:15px}
+td.hw{white-space:normal;width:50%;min-width:150px}.hn{display:block;font-family:var(--sans);font-size:14px;line-height:1.35;overflow-wrap:anywhere}.hn b{font-weight:600}.ha{white-space:nowrap}.ha :is(.addr,.sub){font-size:12.5px}.hw~td .meter{height:4px;border-radius:2px;margin-top:3px}
 @media(max-width:600px){table{font-size:14px}.fig{min-height:240px}.kpi .v{font-size:22px;white-space:normal}.kpi .v .sub{display:inline-block}.keyrow label{width:100%}}
 @media(prefers-reduced-motion:no-preference){.panel{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 tr.mu td{color:var(--mute)}
@@ -179,7 +181,7 @@ tr.mu td{color:var(--mute)}
   <div class="panel">
     <div class="phead"><h2>주요 보유자 상위 20</h2></div>
     <div id="holders"><div class="empty">코인을 먼저 조회하세요.</div></div>
-    <p class="src">Ethplorer (이더리움 메인넷 토큰). 주소를 누르면 Arkham에서 누구 지갑인지 확인할 수 있어요.</p>
+    <p class="src">락업·베스팅은 정해진 때까지 묶인 물량이고, 멀티시그는 여러 명이 함께 서명해야 움직이는 지갑이라 재단이나 팀 것이 많아요. 브릿지는 다른 체인으로 옮겨 간 물량이에요. 이름은 Blockscout의 이름표와 컨트랙트 이름으로 나눈 것이라 틀릴 수 있어요. 주소를 누르면 Arkham에서 누구 지갑인지 확인할 수 있어요. 이더리움·Base·Arbitrum·Optimism·Polygon 토큰이 돼요.</p>
   </div>
   <div class="panel">
     <div class="phead"><h2>상위 지갑 분산 흔적</h2><button type="button" id="sp-go" class="ghost">점검하기</button></div>
@@ -197,13 +199,13 @@ tr.mu td{color:var(--mute)}
     <p class="sub">키는 이 기기 브라우저에만 저장되고 각 서비스로만 전송됩니다. 폰과 PC에서 한 번씩 넣어주세요.</p>
     <form id="keyform">
       <div class="keyrow"><label for="k-dune">Dune (유입·유출)</label><input id="k-dune" autocomplete="off" spellcheck="false" placeholder="dune.com → Settings → API"></div>
-      <div class="keyrow"><label for="k-ethp">Ethplorer (보유자)</label><input id="k-ethp" autocomplete="off" spellcheck="false" placeholder="비워두면 freekey 사용"></div>
+      <div class="keyrow"><label for="k-ethp">Ethplorer (지갑 이동)</label><input id="k-ethp" autocomplete="off" spellcheck="false" placeholder="비워두면 freekey 사용"></div>
       <div class="keyrow"><span style="width:9em"></span><button type="submit">저장</button><span class="sub" id="keymsg"></span></div>
     </form>
   </details>
 </section>
 
-<script src="./common.js?v=73"></script>
+<script src="./common.js?v=74"></script>
 <script src="./cexw.js?v=1"></script>
 <script>
 {
@@ -320,16 +322,16 @@ async function loadCVD(){
     const LQ=lq.status==='fulfilled'?lq.value:null,hasLiq=!!LQ;if(LQ)for(const r of LQ.rows){liqL+=r.L;liqS+=r.S}
     chart(box,[{pts,color:'var(--acc)',name:'CVD',area:true}],(v,f)=>num(v)+(f?' '+C.sym:''),dfmt);
     $('#cvd-src').textContent=src;
-    let oiV=null,oiChg=null,fr=null;if(by){oiV=+by.t.openInterestValue;fr=OD.FUND.cell(+by.t.fundingRate,+by.t.fundingIntervalHour)+` <span class="sub">${OD.FUND.per(+by.t.fundingRate,+by.t.fundingIntervalHour)}</span>`;try{const l=(await j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${by.s}&intervalTime=1h&limit=25`)).result.list;if(l.length>1)oiChg=(+l[0].openInterest/+l.at(-1).openInterest-1)*100}catch(e){}}
+    let oiV=null,oiChg=null,fr=null,frS='';if(by){oiV=+by.t.openInterestValue;fr=OD.FUND.cell(+by.t.fundingRate,+by.t.fundingIntervalHour);frS=OD.FUND.per(+by.t.fundingRate,+by.t.fundingIntervalHour);try{const l=(await j(`https://api.bybit.com/v5/market/open-interest?category=linear&symbol=${by.s}&intervalTime=1h&limit=25`)).result.list;if(l.length>1)oiChg=(+l[0].openInterest/+l.at(-1).openInterest-1)*100}catch(e){}}
     const top=tp.status==='fulfilled'&&tp.value[0]?+tp.value[0].longShortRatio:null;
     $('#cvdk').innerHTML=[
-      ['구간 순체결 ('+src+')',sgn(cum,v=>num(v))+` <span class="sub">${esc(C.sym)}</span>`],
+      ['구간 순체결 ('+src+')',sgn(cum,v=>num(v)),esc(C.sym)],
       ['순체결 (USD)',sgn(cumU,usd)],
-      ['미결제약정 (Bybit)',oiV!=null?usd(oiV)+(oiChg!=null?` <span class="sub">24시간 ${oiChg>=0?'+':''}${oiChg.toFixed(1)}%</span>`:''):'–'],
-      ['펀딩비 하루 (Bybit)',fr??'–'],
+      ['미결제약정 (Bybit)',oiV!=null?usd(oiV):'–',oiV!=null&&oiChg!=null?`24시간 ${oiChg>=0?'+':'−'}${Math.abs(oiChg).toFixed(1)}%`:''],
+      ['펀딩비 하루 (Bybit)',fr??'–',frS],
       [`롱 청산 ${LQ?Math.round(LQ.hours)+'시간':''} (OKX)`,hasLiq?usd(liqL):'–'],[`숏 청산 ${LQ?Math.round(LQ.hours)+'시간':''} (OKX)`,hasLiq?usd(liqS):'–'],
       ['상위 트레이더 롱/숏 (바이낸스)',top!=null?top.toFixed(2):'–']
-    ].map(([l,v])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+    ].map(([l,v,s])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div>${s?`<div class="sub">${s}</div>`:''}</div>`).join('');
   }catch(e){cvdBlk=!!(e&&e.binBlock);empty('#f-cvd',cvdBlk?'바이낸스가 요청을 잠시 막아서 CVD를 아직 못 받았어요. 풀리면 알아서 다시 받아요.':`이 코인(${esc(C.sym)})의 선물 체결 데이터를 불러오지 못했어요 (${esc(e.message)})`)}
 }
 let cvdBlk=false;addEventListener('od-bin-up',()=>{if(cvdBlk&&C){cvdBlk=false;loadCVD()}});
@@ -353,11 +355,19 @@ async function findUnlock(){
   }
   return null;
 }
+/* 일정이 없을 때는 얼마나 풀렸는지라도 CoinGecko 유통량으로 알려 줘요. 일정이 없다고 언락이 없는 코인은 아니에요: 바이낸스 선물 코인 중 140개쯤은 일정이 없는데 70%도 안 풀려 있었어요 (2026-12-26) */
+function noUnlock(co){const c=co.circ,m=co.max,r=c>0&&m>0?c/m:0,left=m-c,p=v=>(v*100).toFixed(1)+'%',own=r>=.7&&!Object.values(co.platforms).some(Boolean),val=co.price?`(지금 값으로 ${usd(left*co.price)})`:'',
+  src=`<a href="https://www.coingecko.com/en/coins/${encodeURIComponent(co.id)}" target="_blank" rel="noopener">CoinGecko</a>`;
+  if(!r)return`DefiLlama에 이 코인의 언락 일정이 없고, ${src}에도 유통량이나 전체 물량이 없어요. 얼마나 풀렸고 앞으로 얼마나 더 풀리는지는 프로젝트 문서에서 확인해 보세요.`;
+  if(r>=.995)return`지금까지 나온 물량은 거의 다 풀려 있어요 (${src} 기준 ${p(Math.min(r,1))}). DefiLlama에도 예정된 언락 일정이 없어요.`;
+  const rest=own?'자체 체인 코인이라 남은 물량은 채굴이나 스테이킹 보상으로 조금씩 나오는 경우가 많아요.':'언제 풀리는지는 DefiLlama에 일정이 없어서 여기서는 알 수 없어요. 프로젝트 문서나 공지에서 확인해 보세요.';
+  return r<.7?`<b>아직 ${p(1-r)}가 안 풀렸어요.</b> 전체 ${num(m)}개 중 ${num(c)}개(${p(r)})만 유통 중이고, 남은 ${num(left)}개${val}는 지금 유통되는 양의 ${(left/c).toFixed(1)}배예요. ${rest} 유통량은 ${src} 기준이에요.`
+    :`이미 ${p(r)}가 풀려 있어요. 남은 물량은 ${num(left)}개${val}예요. ${rest} 유통량은 ${src} 기준이에요.`}
 async function loadUnlock(){
   empty('#unlock','불러오는 중…');
   try{
     const e=await findUnlock();
-    if(!e){empty('#unlock',`DefiLlama에 ${esc(C.name)} 언락 데이터가 없어요. 언락이 없거나 아직 등록되지 않은 토큰입니다.`);return}
+    if(!e){empty('#unlock',noUnlock(C));return}
     const now=Date.now()/1000;
     const CATK={insiders:'팀·자문',privateSale:'투자자',publicSale:'공개 판매',airdrop:'에어드랍',farming:'파밍 보상',noncirculating:'재단·보유',liquidity:'유동성',staking:'스테이킹 보상',ecosystem:'생태계',community:'커뮤니티',treasury:'트레저리',burned:'소각'};
     const SELL=new Set(['insiders','privateSale','publicSale']);/* 시장에 팔릴 가능성이 큰 물량 */
@@ -390,26 +400,52 @@ async function loadUnlock(){
     const k=Math.ceil(tl.length/300);
     const pts=tl.filter((p,i)=>i%k===0||i===tl.length-1).map(p=>[p[0]*1000,p[1]]);
     chart($('#f-unlock'),[{pts,color:'var(--acc)',name:'누적 언락',area:true,mark:now*1000}],(v,f)=>num(v)+(f?' '+C.sym:''),(t,f)=>f?ddate(t):String(new Date(t).getFullYear()));
-  }catch(er){empty('#unlock','언락 데이터를 불러오지 못했어요: '+esc(er.message))}
+  }catch(er){empty('#unlock','언락 데이터를 불러오지 못했어요: '+esc(OD.errKo(er)))}
 }
 
-/* top holders via Ethplorer */
-async function loadHolders(){
-  if(!C.eth||C.eth==='native'){empty('#holders',`이 코인(${esc(C.sym)})은 이더리움 메인넷 토큰이 아니라 지금은 보유자 조회가 안 돼요. 솔라나 등은 Helius 키를 연결하면 추가할 수 있어요.`);return}
-  empty('#holders','불러오는 중…');
-  const key=store.get('k-ethp')||'freekey';
-  try{
-    const d=await j(`https://api.ethplorer.io/getTopTokenHolders/${encodeURIComponent(C.eth)}?apiKey=${encodeURIComponent(key)}&limit=20`);
-    const hs=d.holders||[];if(!hs.length)throw new Error('보유자 없음');
-    const mx=hs[0].share||1,ex=CX.known([String(C.eth).toLowerCase()]);
-    $('#holders').innerHTML=`<div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">주소</th><th>보유량</th><th>가치</th><th>비중</th><th class="l" style="width:28%"></th></tr></thead><tbody>${
-      hs.map((h,i)=>{const amt=Number(h.rawBalance||h.balance)/10**C.decimals;const a=String(h.address).toLowerCase().replace(/[^0-9a-fx]/g,'');
-      return `<tr><td class="l">${i+1}</td><td class="l"><a class="addr" href="https://intel.arkm.com/explorer/address/${a}" target="_blank" rel="noopener">${a.slice(0,8)}…${a.slice(-6)}</a> <a class="sub" href="https://etherscan.io/address/${a}" target="_blank" rel="noopener">etherscan</a>${CX.who(a,ex)?` <small>${esc(CX.who(a,ex))}</small>`:''}</td><td>${num(amt)}</td><td>${C.price?usd(amt*C.price):''}</td><td>${Number(h.share).toFixed(2)}%</td><td class="l"><div class="meter" style="width:${(h.share/mx*100).toFixed(1)}%"></div></td></tr>`}).join('')}</tbody></table></div>`;
-  }catch(er){empty('#holders','보유자를 불러오지 못했어요: '+esc(er.message)+(key==='freekey'?' · 무료 공용 키라 제한에 걸렸을 수 있어요. 아래에서 Ethplorer 키를 넣어보세요.':''))}
-}
+/* ---- 주요 보유자 ---- Blockscout가 상위 보유자와 이름표(거래소·펀드 등), 컨트랙트 이름을 키 없이 같이 줘요. 못 받으면 이더리움 토큰은 Ethplorer로 대신하고, 그때는 거래소 이름만 붙어요.
+   HOLD {tok 토큰 주소, ch 체인, dec 소수 자릿수, sup 그 체인에 있는 물량, hs 상위 20}: 아래 '상위 지갑 분산 흔적'도 같이 써요 */
+const CX=OD.CEX;let HOLD=null;
+const BSCH=[['ethereum','eth','이더리움'],['base','base','Base'],['arbitrum-one','arbitrum','Arbitrum'],['optimistic-ethereum','optimism','Optimism'],['polygon-pos','polygon','Polygon']],bsApi=ch=>`https://${ch[1]}.blockscout.com/api/v2`;
+let BQ=0;const bpace=async()=>{const t=Math.max(Date.now(),BQ);BQ=t+450;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
+const bj=async(u,ms=15000,tries=4)=>{for(let n=0;;n++){await bpace();const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(u,{signal:ac.signal});if(!r.ok)throw Object.assign(new Error('HTTP '+r.status),{no:r.status<500&&r.status!==429});return await r.json()}catch(e){if(e.no||n>=tries-1)throw new Error(e.name==='AbortError'?'응답이 너무 느림':e.message==='HTTP 429'?'요청 제한':OD.errKo(e));await new Promise(r=>setTimeout(r,3000*(n+1)))}finally{clearTimeout(tt)}}};
+async function holdGet(co,ch,tries){const tok=String(co.platforms[ch[0]]).toLowerCase();if(HOLD&&HOLD.tok===tok)return HOLD;const U=`${bsApi(ch)}/tokens/${tok}`;
+  const [t,d]=await Promise.all([bj(U,12000,tries),bj(U+'/holders',12000,tries)]),dec=t.decimals==null?18:+t.decimals,hs=(d.items||[]).slice(0,20);if(!hs.length)throw new Error('보유자 없음');
+  const H={tok,ch,dec,sup:Number(t.total_supply||0)/10**dec,hs};if(C===co)HOLD=H;return H}
+/* 누구 지갑인지: 거래소는 cexw.js의 목록과 이름표로, 컨트랙트는 이름으로 나눠요. 이름이 겹치는 것이 있어서(LockRelease는 브릿지, VotingEscrow는 스테이킹) 위에 있는 것이 먼저예요. 코인 51개의 상위 20곳을 보고 맞췄어요 (2026-12-26) */
+const HKN={ex:'거래소',cust:'수탁 업체',burn:'소각 주소',fund:'펀드·마켓메이커',br:'브릿지',st:'스테이킹',lock:'락업·베스팅',dao:'재단·DAO',lend:'대출 프로토콜',pool:'유동성 풀',safe:'멀티시그',drop:'배분 계약',ct:'그 밖의 컨트랙트',nm:'그 밖에 이름이 있는 지갑','':'이름 없는 지갑'};
+const HKR=[['br',/bridge|gateway|adapter|ccip|lockrelease|token ?pool|onramp|portal|l1 ?escrow|wormhole|layer ?zero/i],['st',/stak|voting ?escrow|gauge/i],
+  ['lock',/[Vv]esting|[Vv]ester|Vest|[Tt]oken ?[Tt]ime ?[Ll]ock|(?:^|[^bBeE])[Ll]ock|[Cc]liff|[Ss]low(?:er)?Wallet|[Ss]ablier|[Ee]scrow/],['dao',/govern|treasury|foundation|timelock|pause ?proxy|ecosystem ?reserve|\bdao\b/i],
+  ['lend',/aave|compound|morpho|fluid|lend/i],['pool',/pool|uniswap|pancake|sushi|curve|balancer|bancor|liquidity|\bpair\b|\bDVM\b|\bDPP/i],['safe',/\bsafe|safe\b|gnosis|multi ?sig|walletsimple/i],['drop',/airdrop|distribut|merkle|claim|reward/i]];
+const HPLAIN=/^(transparent\w*|erc1967|beacon|upgradeable|admin\w*|initializable\w*|(gnosis)?safe)?_?proxy$|^(gnosis)?safe(l2)?$|^multisigwallet|^walletsimple$|^vyper_contract$|^vesting(wallet)?$|^hotwallet$/i;
+/* [종류, 이름]. eip7702는 일반 지갑에 기능을 붙인 것이라 컨트랙트로 세지 않아요 */
+function holdWho(x,ex){const a=x.address,my=CX.who(a.hash,ex);if(my)return['ex',my];
+  const T=(a.metadata&&a.metadata.tags)||[],ct=!!a.is_contract&&a.proxy_type!=='eip7702',cn=ct?[...(a.implementations||[]).map(z=>z.name),a.name].filter(Boolean):[],
+    nms=T.filter(t=>t.tagType==='name').map(t=>String(t.name||'').replace(/\s*:\s*0x[\da-f.…]+$/i,'').trim()).filter(Boolean),all=T.map(t=>String(t.name||'')).join(' · '),
+    is=(re,o)=>T.some(t=>(!o||t.tagType!=='name')&&re.test(t.name||'')),nm=nms.find(n=>!cn.some(c=>c.toLowerCase()===n.toLowerCase())&&!HPLAIN.test(n))||cn.find(n=>!HPLAIN.test(n))||a.ens_domain_name||'',s=[...cn,all].join(' · ');
+  if(x.is_burn_address||/^0x0{40}$|dead$/i.test(a.hash)||is(/^(burn|null)$/i)||ct&&/^burner/i.test(a.name||''))return['burn',''];
+  if(/bitgo|falconx|copper|anchorage|fireblocks|ceffu|\bcobo\b|coinbase prime|custod/i.test(all))return['cust',nm];
+  if(is(/^exchange$|^deposit address$|\w exchange$/i,1))return['ex',nm];
+  if(is(/^funds?$/i)||/wintermute|jump ?(trading|crypto)|\bgsr\b|cumberland|dwf ?labs|flow ?traders|b2c2|galaxy digital|auros|keyrock/i.test(all))return['fund',nm];
+  for(const [k,re] of HKR)if((ct||k==='dao')&&re.test(s))return[k,nm];
+  return[ct?'ct':nm?'nm':'',nm]}
+async function loadHolders(){const co=C,ch=BSCH.find(([k])=>co.platforms[k]),put=h=>{if(C===co)$('#holders').innerHTML=h},say=t=>{if(C===co)empty('#holders',t)};
+  if(!ch){say(`이 코인(${esc(co.sym)})은 이더리움·Base·Arbitrum·Optimism·Polygon의 토큰이 아니라서 보유자를 볼 수 없어요. 솔라나나 BSC는 아직 무료 공개 데이터가 없어요.`);return}
+  say('불러오는 중…');const ex=CX.known([String(co.platforms[ch[0]]).toLowerCase()]),scan=CX.CH[ch[1]][2];let L,er0='',alt=false;
+  try{const H=await holdGet(co,ch,2);L=H.hs.map(x=>{const v=Number(x.value)/10**H.dec;return{a:x.address.hash.toLowerCase(),v,p:H.sup?v/H.sup*100:null,w:holdWho(x,ex)}})}catch(e){er0=e.message}
+  if(!L&&ch[0]==='ethereum'){const key=store.get('k-ethp')||'freekey';
+    try{const d=await j(`https://api.ethplorer.io/getTopTokenHolders/${encodeURIComponent(co.eth)}?apiKey=${encodeURIComponent(key)}&limit=20`);alt=true;
+      L=(d.holders||[]).map(h=>{const a=String(h.address).toLowerCase(),n=CX.who(a,ex);return{a,v:Number(h.rawBalance||h.balance)/10**co.decimals,p:Number(h.share),w:n?['ex',n]:['','']}})}catch(e){er0+=' · Ethplorer: '+OD.errKo(e)}}
+  if(!L||!L.length){say('보유자를 불러오지 못했어요: '+esc(er0||'보유자 없음'));return}
+  const mx=L[0].p||1,G=new Map();for(const x of L)if(x.p!=null)G.set(x.w[0],(G.get(x.w[0])||0)+x.p);const p1=v=>v.toFixed(v<1?2:1)+'%',tot=[...G.values()].reduce((s,v)=>s+v,0),
+    K=[...G].sort((x,y)=>y[1]-x[1]),top=K.filter(([k,v],i)=>i<5&&v>=.5&&k!=='ct'&&k!=='nm'),rest=tot-top.reduce((s,[,v])=>s+v,0),parts=[...top.map(([k,v])=>`${HKN[k]} <b>${p1(v)}</b>`),...(rest>=.05?[`나머지 ${p1(rest)}`]:[])];/* 큰 종류 다섯까지만 적고 나머지는 합쳐요 */
+  put(`${tot?`<p class="hsum">상위 ${L.length}곳이 ${ch[2]}에 있는 물량의 <b>${p1(tot)}</b>를 들고 있어요. ${alt?'이름표를 받지 못해서 지금은 거래소만 이름이 나와요.':parts.join(', ')}</p>`:''}
+    <div class="scroll"><table><thead><tr><th class="l">#</th><th class="l">누구</th><th title="${ch[2]}에 있는 물량 대비">비중</th><th>보유량</th><th>가치</th></tr></thead><tbody>${
+      L.map((x,i)=>{const a=x.a.replace(/[^0-9a-fx]/g,''),[k,n]=x.w;
+      return `<tr><td class="l">${i+1}</td><td class="l hw">${k||n?`<span class="hn">${k&&k!=='nm'&&k!=='ct'?`<b>${HKN[k]}</b> `:''}${esc(n||(k==='ct'?'이름 없는 컨트랙트':''))}</span>`:''}<span class="ha"><a class="addr" href="https://intel.arkm.com/explorer/address/${a}" target="_blank" rel="noopener">${a.slice(0,6)}…${a.slice(-4)}</a> <a class="sub" href="https://${scan}/address/${a}" target="_blank" rel="noopener">${scan.split('.')[0]==='optimistic'?'etherscan':scan.split('.')[0]}</a></span></td><td>${x.p==null?'–':`${x.p.toFixed(2)}%<div class="meter" style="width:${(x.p/mx*100).toFixed(1)}%"></div>`}</td><td>${num(x.v)}</td><td>${co.price?usd(x.v*co.price):''}</td></tr>`}).join('')}</tbody></table></div>`)}
 
 /* 거래소 대량 출금: 공개 노드에서 토큰 이동을 모두 받아요. 거래소 지갑은 cexw.js의 목록과 규칙으로, 그 밖에 보낸 거래 10만 건 넘는 EOA는 '거래소급' */
-const CX=OD.CEX,WHOT=1e5,WGAS={eth:'ETH',bsc:'BNB',base:'ETH',arbitrum:'ETH',optimism:'ETH',polygon:'POL',avalanche:'AVAX'};
+const WHOT=1e5,WGAS={eth:'ETH',bsc:'BNB',base:'ETH',arbitrum:'ETH',optimism:'ETH',polygon:'POL',avalanche:'AVAX'};
 const wdChains=()=>C?CX.evmOf(C.platforms):[];
 function wdInit(){const cs=wdChains(),sel=$('#wd-ch');sel.innerHTML=(cs.length>1?'<option value="">모든 체인</option>':'')+cs.map(([c])=>`<option value="${c}">${CX.CH[c][1]}</option>`).join('');sel.hidden=cs.length<2;$('#wd').innerHTML=cs.length?'':'<div class="empty">이 코인은 지원하는 체인(이더리움·BSC·Base·Arbitrum·Optimism·Polygon·Avalanche)의 토큰 주소가 없어요.</div>';$('#wd-go').disabled=!cs.length}
 /* 체인마다 따로 점검해서 위아래로 보여줘요 */
@@ -457,16 +493,11 @@ async function wdOne(box,CK,tok,H){const [,chn,scanU]=CX.CH[CK],msg=t=>box.inner
 $('#wd-go').onclick=loadWd;
 
 /* 상위 지갑 분산 흔적: Blockscout(이더리움·Base·Arbitrum·Optimism·Polygon). 주소 라벨(거래소 등)도 같이 옴 */
-let HOLD=null;
-const BSCH=[['ethereum','eth','이더리움'],['base','base','Base'],['arbitrum-one','arbitrum','Arbitrum'],['optimistic-ethereum','optimism','Optimism'],['polygon-pos','polygon','Polygon']];
 const bsLabel=a=>{const t=a?.metadata?.tags||[];const nm=t.find(x=>x.tagType==='name')?.name||a?.name||'';const EXR=/binance|coinbase|kraken|okx|bybit|bitget|kucoin|gate\.io|htx|huobi|upbit|bithumb|mexc|crypto\.com|robinhood|bitfinex|gemini|bitstamp|bingx/i;const ex=t.some(x=>x.slug==='exchange'||/exchange/i.test(x.name))||EXR.test(nm)||!!t.find(x=>x.meta?.main_entity&&/binance|coinbase|okx|bybit|kraken|bitget|kucoin|gate|htx|huobi|upbit|bithumb|mexc|crypto\.com/i.test(x.meta.main_entity));const pr=!ex&&(t.some(x=>x.tagType==='protocol')||/aave|compound|staking|stake|pool|bridge|vault|lending|uniswap|curve|lido|morpho|spark|eigen|wrapped|gateway|router/i.test(nm));return{nm,ex,pr}};
 async function loadSpread(){const box=$('#spread');const pf=C.platforms||{};const ch=BSCH.find(([k])=>pf[k]);
   if(!ch){box.innerHTML='<div class="empty">이더리움·Base·Arbitrum·Optimism·Polygon 토큰만 점검할 수 있어요. (솔라나 등은 아직 무료 공개 데이터가 없어요)</div>';return}
-  const tok=String(pf[ch[0]]).toLowerCase(),API=`https://${ch[1]}.blockscout.com/api/v2`,now=Date.now()/1000;$('#sp-go').disabled=true;
-  let BQ=0;const bpace=async()=>{const t=Math.max(Date.now(),BQ);BQ=t+450;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
-  const bj=async(u,ms=15000)=>{for(let n=0;n<4;n++){await bpace();const ac=new AbortController(),tt=setTimeout(()=>ac.abort(),ms);try{const r=await fetch(u,{signal:ac.signal});clearTimeout(tt);if(r.status===429||r.status>=500)throw new Error('HTTP '+r.status);if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){clearTimeout(tt);if(n===3)throw new Error(e.name==='AbortError'?'응답이 너무 느림':e.message==='HTTP 429'?'요청 제한':e.message);await new Promise(r=>setTimeout(r,3000*(n+1)))}}};
-  try{if(!HOLD||HOLD.tok!==tok){box.innerHTML='<div class="empty">보유자 불러오는 중…</div>';const d=await bj(`${API}/tokens/${tok}/holders`);HOLD={tok,hs:(d.items||[]).slice(0,20)}}
-    const hs=HOLD.hs;if(!hs.length)throw new Error('보유자 없음');const dec=+(hs[0].token?.decimals??18),sup=Number(hs[0].token?.total_supply||0)/10**dec;
+  const tok=String(pf[ch[0]]).toLowerCase(),API=bsApi(ch),now=Date.now()/1000;$('#sp-go').disabled=true;
+  try{if(!HOLD||HOLD.tok!==tok)box.innerHTML='<div class="empty">보유자 불러오는 중…</div>';const {hs,dec,sup}=await holdGet(C,ch);
     const top=new Set(hs.map(h=>h.address.hash.toLowerCase())),R=[];
     /* 토큰 이동: 이더리움은 Ethplorer(빠름), 다른 체인은 Blockscout. 받는 주소 라벨은 많이 받은 주소만 Blockscout에서 따로 조회 */
     const ekey=store.get('k-ethp')||'freekey';let EQ=0;const epace=async()=>{const t=Math.max(Date.now(),EQ);EQ=t+(ekey==='freekey'?1200:300);const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))};
@@ -478,8 +509,8 @@ async function loadSpread(){const box=$('#spread');const pf=C.platforms||{};cons
       try{OPS[i]=await getOps(a)}catch(e){OPS[i]={err:e.message}}
       done++;box.innerHTML=`<div class="empty">지갑 이동 받는 중… ${done}/${hs.length}</div>`}}));
     const recv=new Map();hs.forEach((h,i)=>{const a=h.address.hash.toLowerCase();if(!Array.isArray(OPS[i]))return;for(const o of OPS[i]){if(now-+o.timeStamp>7*86400)continue;const t=String(o.to).toLowerCase();if(String(o.from).toLowerCase()===a&&!top.has(t))recv.set(t,(recv.get(t)||0)+Number(o.value)/10**dec)}});
-    const EXW=CX.known([tok]),labOf=(a,o)=>{const nm=CX.who(a,EXW);return nm?{nm,ex:true,pr:false}:bsLabel(o)};
-    const LAB=new Map(hs.map(h=>[h.address.hash.toLowerCase(),labOf(h.address.hash.toLowerCase(),h.address)]));const cand=[...recv.entries()].sort((x,y)=>y[1]-x[1]).slice(0,15).map(x=>x[0]);let li=0,ld=0;
+    const EXW=CX.known([tok]),labOf=(a,o)=>{const nm=CX.who(a,EXW);return nm?{nm,ex:true,pr:false}:bsLabel(o)},labTop=h=>{const [k,n]=holdWho(h,EXW),b=bsLabel(h.address);return{nm:[k&&k!=='nm'&&k!=='ct'?HKN[k]:'',n].filter(Boolean).join(' '),ex:k==='ex',pr:k!=='ex'&&(b.pr||['br','st','pool','lend'].includes(k))}};
+    const LAB=new Map(hs.map(h=>[h.address.hash.toLowerCase(),labTop(h)]));const cand=[...recv.entries()].sort((x,y)=>y[1]-x[1]).slice(0,15).map(x=>x[0]);let li=0,ld=0;
     await Promise.all([0,1,2].map(async()=>{while(li<cand.length){const t=cand[li++];try{LAB.set(t,CX.who(t,EXW)?labOf(t):bsLabel(await bj(`${API}/addresses/${t}`,12000)))}catch(e){}ld++;box.innerHTML=`<div class="empty">받는 주소 라벨 확인 중… ${ld}/${cand.length}</div>`}}));
     const isEx=t=>LAB.get(t)?.ex||false;
     for(let i=0;i<hs.length;i++){const h=hs[i],a=h.address.hash.toLowerCase(),lb=LAB.get(a);

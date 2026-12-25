@@ -491,12 +491,21 @@ function setupNow(k){const S=SETUP[k];if(!S)return null;const x=studySet(k),R=re
   const weak=!(u.n>=20&&u.ok>=.55&&(!L||u.a15>0)),base=on?`지금 같은 BTC ${REGNM[R.g]}에는`:dy>=350?'지난 1년':`지난 ${dy}일`;
   return{k,weak,tone:weak?'':S.tone,base,n:u.n,ok:u.ok,med:u.med,a15:u.a15,txt:setupTxt(S.fam,base,u.n,u.ok,u.a15)}}
 const setupTxt=(fam,base,n,ok,a15)=>`${base} ${n.toLocaleString('en-US')}건 중 ${Math.round(ok*100)}%${ok<.5?'만':'가'} 3일 뒤 ${fam==='L'?`오름, 거래당 ${sPct(a15)}`:'내림'}`;
+/* 신호가 떴을 때 바로 들어가 사흘 들고, 그 전에 손절 폭(S%)에 닿으면 끝낸 거래 하나. 기록의 c15·c30 = [손절에 닿은 봉(0이면 사흘을 채움), 그때까지의 펀딩비(+ 받음, − 냄)].
+   {t 뜬 시각, g 수수료 0.15%만 뺀 값, f 펀딩비, v 다 뺀 값, stop}. 펀딩비를 아직 못 넣었으면 null */
+const candTrade=(x,S=15)=>{const c=x['c'+S],d=SETUP[x.k]&&SETUP[x.k].fam==='L'?1:-1;if(!c||x.o3==null)return null;const g=(c[0]?-S/100:d*x.o3)-.0015;return{t:x.t,g,f:c[1],v:g+c[1],stop:c[0]}};
+/* 과열 주의를 숏으로 쳤다면 거래당 얼마였는지. '72%가 내림'만 보면 쉬워 보이는데, 오르는 쪽이 훨씬 크게 튀고 비용도 들어서 따로 적어요.
+   결과가 나온 실전 기록이 30건 넘으면 그것으로, 아니면 1년 시험으로 (2026-12-26: 바이낸스 선물 197개, 같은 조건, 수수료와 펀딩비를 뺌). k를 주면 그 조합만 */
+const HOT0={n:1406,15:-.003,30:-.0018};
+function hotShort(k){const L=candLog().filter(x=>(k?x.k===k:x.k==='hot'||x.k==='hotS')&&x.c15&&x.c30&&x.o3!=null),n=L.length,on=n>=30,av=S=>on?L.reduce((s,x)=>s+candTrade(x,S).v,0)/n:HOT0[S],a=av(15),b=av(30),src=on?`실전 ${n.toLocaleString('en-US')}건`:`${k==='hotS'?'과열 전체를 본 ':''}1년 시험 ${HOT0.n.toLocaleString('en-US')}건`;
+  return{n:on?n:HOT0.n,live:on,a15:a,a30:b,src,txt:`숏으로 들어갔다면 거래당 ${sPct(a)} (${src}, 손절 15%, 비용 뺌)`,
+    tip:`신호가 떴을 때 숏으로 들어가 사흘 들고 있고, 그 전에 15% 오르면 손절한 결과예요. 수수료 0.15%와 펀딩비를 뺐어요. 손절을 30%로 넓히면 거래당 ${sPct(b)}예요.${on?` 1년 시험 ${HOT0.n.toLocaleString('en-US')}건에서는 손절 15%가 ${sPct(HOT0[15])}, 30%가 ${sPct(HOT0[30])}였어요.`:''}${a>0?'':' 내린 코인이 더 많아도, 오른 코인이 훨씬 크게 튀어서 그래요'}`}}
 function setupSt(k){const S=SETUP[k],x=studySet(k),ok=Math.round(x.ok*100);
   const weak=x.n<30||x.ok<.55?' · ⚠ 최근 연구에서는 성적이 약해요':'';
   /* 지금 BTC 장세에서의 성적을 뒤에 붙임 */
   let rg='';const R=regimeLast(),y=R&&x.reg&&x.reg[R.g];if(y){const nm=REGNM[R.g],r30=(R.r>=0?'+':'−')+Math.abs(R.r*100).toFixed(0)+'%';
-    rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${sPct(y.a15)}${y.ok<.55&&!weak?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}
-  return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${sPct(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${sPct(x.med)} · 숏은 손절 15%면 ${sPct(x.a15)}, 30%면 ${sPct(x.a30)} (일부가 몇 배로 튀는 꼬리 위험)`)+weak+rg+(k==='hotS'?' · 진입 시험(2026-12-03, 1년 747건, 펀딩비 포함): 신호 뒤 고점에서 10% 꺾인 종가에 숏, 손절 15%, 2일 보유면 거래당 +0.9% · 승률 58%. BTC 상승기에는 우위 없음':'')}
+    rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${sPct(y.a15)}${S.fam==='L'?'':' (손절 15%, 펀딩비를 빼기 전)'}${y.ok<.55&&!weak?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}
+  return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${sPct(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${sPct(x.med)} · 숏은 손절 15%면 ${sPct(x.a15)}, 30%면 ${sPct(x.a30)} (펀딩비를 빼기 전. 일부가 몇 배로 튀는 꼬리 위험) · ${(h=>`펀딩비까지 뺀 ${h.src}은 손절 15%면 ${sPct(h.a15)}, 30%면 ${sPct(h.a30)}`)(hotShort(k))}`)+weak+rg+(k==='hotS'?' · 진입 시험(2026-12-03, 1년 747건, 펀딩비 포함): 신호 뒤 고점에서 10% 꺾인 종가에 숏, 손절 15%, 2일 보유면 거래당 +0.9% · 승률 58%. BTC 상승기에는 우위 없음':'')}
 /* 지금 BTC 장세: 직전에 닫힌 일봉 기준 30일 수익률 (연구 페이지와 같은 기준) */
 async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
   try{const r=await fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=33');const D=r.filter(k=>k[6]<Date.now());if(D.length<31)return null;const x=+D.at(-1)[4]/+D.at(-31)[4]-1,o={t:Date.now(),g:x>=.1?'u':x<=-.1?'d':'f',r:x};localStorage.setItem('od-regime',JSON.stringify(o));return o}catch(e){return null}}
@@ -1205,7 +1214,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=15;
+var WORKER_V=16;
 /* ---- 차트 시간: Lightweight Charts는 받은 시각을 늘 UTC로 적어서, 그대로 넣으면 한국에서는 9시간 늦게 보여요. 봉 시각(초)에 이 기기의 시차를 더해 시간 축과 십자선을
    사이트의 다른 시각과 맞춰요. 하루 봉(day)은 날짜가 밀리지 않게 그대로 ---- */
 const CHART_TZ=-new Date().getTimezoneOffset()*60,CHART_LOC={locale:'ko-KR',dateFormat:'yyyy-MM-dd'},chartT=(sec,day)=>sec+(day?0:CHART_TZ);
@@ -1244,7 +1253,7 @@ async function lineSync(now){const w=workerCfg(),v=(whGet()||{}).v>=15;if(!w||!n
     /* 워커가 먼저 본 선이면 여기서도 알려요 */for(const l of M)if(l.h!=null&&on.has(l.id)&&Date.now()-l.x<36e5)lnRing(l);return o}
   catch(e){if(now)toast('폰 알림 워커에 못 올렸어요',e.message+'. 5분 뒤에 다시 올려요');return{error:e.message}}}
 /* 폰 알림 워커와 같이 쓰는 코드(worker/odesk-alert.js): 알림선, 새 상장, 급등, 폰 알림 미리 보기. 필요할 때만 불러와요. 파일이 바뀌면 여기 번호만 올려요 */
-let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=31').then(m=>m.default).catch(e=>{ODW=null;throw e});
+let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=32').then(m=>m.default).catch(e=>{ODW=null;throw e});
 /* 알림선은 워커와 같은 코드(lines)로 봐요. 거래소마다 이름과 묶음 단위가 다른 코인을 거기서 맞춰요. 안 보이는 탭에서도 1분마다 보고, 다른 탭이 방금 봤으면(od-ln-at) 넘어가요 */
 async function checkLinesHere(){await lineSync();const L=getLines();if(!L.length||Date.now()-LS.get('od-ln-at',0)<50e3)return;LS.set('od-ln-at',Date.now());try{const{hit}=await(await workerMod()).lines.check(L);if(!hit.length)return;
   const on=new Set(getLines().map(l=>l.id)),H=hit.filter(({l})=>on.has(l.id)).map(({l,p})=>({...l,x:Date.now(),h:p}));if(!H.length)return;lnPut(lnMerge(lnAll(),H));H.forEach(lnRing);lineSync(true)}catch(e){}}
@@ -1446,6 +1455,8 @@ async function tfetch(u,o={},ms=15000){const tk=BINRE.test(u)?await binSlot(u,o.
   try{return await fetch(u,{...o,signal:ac.signal,...(tk?{odSlot:tk}:{})})}catch(e){if(ac.signal.aborted){const x=new Error(`응답 없음 (${Math.round(ms/1000)}초)`);x.net=true;x.timeout=true;throw x}throw e}finally{clearTimeout(tm)}}
 /* 브라우저에서는 요청 제한(CORS 헤더 없는 429)과 접속 차단·네트워크 끊김이 똑같이 '연결 실패'로 보여서 둘 다 적어요 */
 const NETMSG='연결 실패 (요청 제한이거나 접속 차단)';
+/* 브라우저가 영어로 주는 오류 글을 우리말로. 우리가 적은 글은 그대로 둬요 */
+const errKo=e=>{const m=String(e&&e.message||e||'');return/failed to fetch|networkerror|load failed|network request failed/i.test(m)?NETMSG:/abort|timed? ?out/i.test(m)?'응답이 없어요':/^HTTP 429|rate.?limit|too many request/i.test(m)?'요청 제한에 걸렸어요':/^HTTP 5\d\d/.test(m)?`그쪽 서버 오류 (${m})`:/unexpected|json|undefined|null|not iterable|not a function/i.test(m)?'받은 자료가 예상과 달라요':m};
 async function fjson(u){let to=0;for(let n=0;;n++){let r;try{if(u.includes('api.bybit.com'))await byPace();r=await tfetch(u)}catch(e){if(e&&e.binBlock)throw e;if(e&&e.timeout){if(to++<1)continue;throw e}
     if(n<3){await new Promise(x=>setTimeout(x,1500*2**n));continue}const x=new Error(NETMSG);x.net=true;throw x}
   if(BINRE.test(u)&&(r.status===429||r.status===418)){const h=binHost(u);throw binErr(binBlock(h)||{until:Date.now(),code:r.status},h)}
@@ -1581,5 +1592,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;let el=e.target.closest&&e.target.closest('[title]');if(!el&&e.target.closest){const d=e.target.closest('.pt td[data-l]');el=d&&d.closest('table').tHead?.rows[0].cells[d.cellIndex]}if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={loadLWC,FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,buScan,listTag,ulOpen,ulMerge,phOn,phTag,ulRisk,ulGet,ULN,flowFile,flowGet,flowLast,flowOf,flowOn,flowAt,flowDay,flowX,flowOdds,flowTxt,flowTag,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,CAP,recNote,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,lineAdd,lineDel,lineSync,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={loadLWC,FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,buScan,listTag,ulOpen,ulMerge,phOn,phTag,ulRisk,ulGet,ULN,flowFile,flowGet,flowLast,flowOf,flowOn,flowAt,flowDay,flowX,flowOdds,flowTxt,flowTag,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,candTrade,hotShort,errKo,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,CAP,recNote,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,lineAdd,lineDel,lineSync,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
