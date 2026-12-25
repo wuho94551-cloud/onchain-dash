@@ -96,7 +96,7 @@ details .tbl{margin-top:10px;max-height:460px}
     <div class="tbl"><table><thead><tr><th class="l">첫 거래</th><th class="l">상장한 곳</th><th class="l">코인</th><th>숏 진입가</th><th>손절 폭</th><th>펀딩비</th><th>결과</th><th>R</th><th>ETH 롱과 같이</th></tr></thead><tbody id="all"></tbody></table></div></details>
 </section>
 <script src="./listing-data.js?v=2"></script>
-<script src="./common.js?v=71"></script>
+<script src="./common.js?v=72"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -135,10 +135,10 @@ $('#calc').onclick=async()=>{const b=$('#sym').value.trim().toUpperCase().replac
 /* 열 때와 버튼을 누르면 바로 확인하고, 그 뒤로는 common.js가 10분마다 해요. 확인할 때마다, 또 다른 탭이 확인했을 때도 다시 그려요 */
 const scan=async()=>{$('#scan').disabled=true;$('#stat').textContent='업비트, 빗썸, 바이낸스 목록 확인 중…';try{await OD.listTick(true)}finally{$('#scan').disabled=false}};
 addEventListener('od-ul',e=>{const d=e.detail;if(d&&(d.list||d.errs.length))$('#stat').textContent=d.errs.length?'일부 실패: '+d.errs.join(' · '):`${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 확인 · ${[['upk','업비트'],['btk','빗썸'],['bnk','바이낸스']].map(([k,n])=>`${n} ${LS.get('od-ul-'+k,[]).length}개`).join(', ')}${d.first?'를 기억했어요. 다음부터 새로 생긴 코인을 찾아요':' · 새 상장 '+(d.ev||OD.ulOpen().some(x=>!x.st)?'있음':'없음')}`;draw()});
-let WL=null;async function fromWorker(){const w=OD.workerCfg();if(!w)return;try{const r=await OD.tfetch(w.url.replace(/\/+$/,'')+'/siglog',{headers:{'x-key':w.key}},15000);if(!r.ok)return;const a=await r.json();if(Array.isArray(a)){WL=a.filter(x=>/^list/.test(x.k));draw()}}catch(e){}}
+let WL=null;async function fromWorker(){const w=OD.workerCfg();if(!w)return;try{const r=await OD.tfetch(w.url.replace(/\/+$/,'')+'/siglog',{headers:{'x-key':w.key}},15000);if(!r.ok)return;const a=await r.json();if(Array.isArray(a)){WL=a.filter(x=>/^list/.test(x.k)&&x.v!=='bu');draw()}}catch(e){}}
 function draw(){const now=Date.now(),L=OD.ulOpen();
-  $('#now').innerHTML=L.length?`<div class="note">${L.map(x=>`<div class="sg"><b>${esc(x.b)}</b> · ${!x.st?`${vn(x.v)}에 새로 보여요 (${hm(x.t)}). 거래 시작을 확인하는 중`:!x.ta?`${vn(x.v)} ${hm(x.st)} 거래 시작 · ${hm(x.st+30*M)}에 숏 기준을 계산해요`:`${vn(x.v)} · 숏 후보 ${hm(x.ta)} · 진입 ${px(x.e)} · 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%) · <b>${hm(x.ta+24*H)}</b>에 정리${fin(x.pf)?` · 지금까지 ${x.pf<0?'낸':'받은'} 펀딩비 ${Math.abs(x.pf).toFixed(1)}%`:''}${now>x.st+2*H?' <span class="mu">(들어가는 시간은 지났어요)</span>':''}`}</div>`).join('')}</div>`:'<p class="mu" style="font-size:14px">지금은 없어요.</p>';
-  const G=LS.get('od-ul-log',[]).map(x=>({...x}));for(const e of [...(WL||[])].reverse())OD.ulMerge(G,e);G.sort((a,b)=>(b.ta||b.st||b.t)-(a.ta||a.st||a.t));
+  $('#now').innerHTML=L.length?`<div class="note">${L.map(x=>`<div class="sg"><b>${esc(x.b)}</b> · ${!x.st?`${vn(x.v)}에 새로 보여요 (${hm(x.t)}). 거래 시작을 확인하는 중`:!x.ta?`${vn(x.v)} ${hm(x.st)} 거래 시작 · ${hm(x.st+30*M)}에 숏 기준을 계산해요`:`${vn(x.v)} · 숏 후보 ${hm(x.ta)} · 진입 ${px(x.e)} · 손절 ${px(x.sl)} (+${(+x.sp).toFixed(1)}%) · ${x.fs?`<b class="dn">${x.fs>1?hm(x.fs)+'에 ':''}손절에 닿았어요</b>`:`<b>${hm(x.ta+24*H)}</b>에 정리`}${fin(x.pf)&&!x.fs?` · 지금까지 ${x.pf<0?'낸':'받은'} 펀딩비 ${Math.abs(x.pf).toFixed(1)}%`:''}${now>x.st+2*H?' <span class="mu">(들어가는 시간은 지났어요)</span>':''}`}</div>`).join('')}</div>`:'<p class="mu" style="font-size:14px">지금은 없어요.</p>';
+  const G=LS.get('od-ul-log',[]).filter(x=>x.v!=='bu').map(x=>({...x}));for(const e of [...(WL||[])].reverse())OD.ulMerge(G,e);G.sort((a,b)=>(b.ta||b.st||b.t)-(a.ta||a.st||a.t));
   /* 같은 코인은 24시간에 한 번만 셈 (이 페이지와 워커가 서로 다른 곳의 상장으로 잡았을 때) */
   const D=G.filter(x=>fin(x.R)&&!G.some(y=>y.b===x.b&&fin(y.R)&&y.ta<x.ta&&x.ta-y.ta<24*H)),D2=D.filter(x=>fin(x.Rh));
   $('#log').innerHTML=(D.length?`<div class="kp"><div><small>결과가 나온 신호</small><b>${D.length}건</b><i>${D.length<30?'30건 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>평균 (손절 폭 대비)</small><b>${mR(D)}</b><i>승률 ${win(D,'R')}%</i></div><div><small>ETH 롱과 같이</small><b>${D2.length?mR(D2,'Rh'):'–'}</b><i>${D2.length?`승률 ${win(D2,'Rh')}% · ${D2.length}건`:'아직 없음'}</i></div>${EX.length?`<div><small>과거 ${EX.length}건</small><b>${mR(EX)}</b><i>승률 ${win(EX,'R')}%</i></div>`:''}</div>`:'')
