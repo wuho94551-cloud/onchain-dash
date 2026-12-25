@@ -57,7 +57,7 @@ input{flex:1 1 auto}
 .chips b{color:var(--ink);font-weight:600}
 .panel{border-top:2px solid var(--ink);padding-top:12px}
 .phead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg[hidden]{display:none}
 .seg button{min-height:36px;padding:0 12px;font-size:14px;background:transparent;color:var(--ink);border:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px}
