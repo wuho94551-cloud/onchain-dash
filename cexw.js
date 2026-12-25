@@ -341,8 +341,9 @@ const KO={Binance:'바이낸스',Upbit:'업비트',Bithumb:'빗썸',Coinbase:'�
 /* 체인: [CoinGecko 이름, 화면 이름, 탐색기] */
 const CH={eth:['ethereum','이더리움','etherscan.io'],bsc:['binance-smart-chain','BSC','bscscan.com'],base:['base','Base','basescan.org'],arbitrum:['arbitrum-one','Arbitrum','arbiscan.io'],optimism:['optimistic-ethereum','Optimism','optimistic.etherscan.io'],polygon:['polygon-pos','Polygon','polygonscan.com'],avalanche:['avalanche','Avalanche','snowtrace.io'],sol:['solana','솔라나','solscan.io']};
 const evmOf=p=>Object.entries(CH).map(([c,[g]])=>[c,String(p?.[g]||'').toLowerCase()]).filter(x=>/^0x[0-9a-f]{40}$/.test(x[1]));
-/* 거래소 유입·유출을 볼 수 있는 체인 전부. 본래 솔라나 코인이면(CoinGecko 목록에서 솔라나가 맨 앞) 솔라나를 앞에 둬요 */
-const chainsOf=p=>{const L=evmOf(p),s=String(p?.solana||'');if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s))L[Object.keys(p)[0]==='solana'?'unshift':'push'](['sol',s]);return L};
+/* 거래소 유입·유출을 볼 수 있는 체인 전부. CoinGecko 목록에서 맨 앞이 본래 체인이라, 본래 솔라나 코인이면 솔라나를 앞에 둬요.
+   본래 체인을 못 보는 코인(ORDI 등)의 솔라나 주소는 다리로 건너온 조금이라 빼요 */
+const chainsOf=p=>{const L=evmOf(p),s=String(p?.solana||''),main=Object.keys(p||{})[0];if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)&&Object.values(CH).some(x=>x[0]===main))L[main==='solana'?'unshift':'push'](['sol',s]);return L};
 
 const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',ZERO='0x'+'0'.repeat(40),pad=a=>'0x'+'0'.repeat(24)+a.slice(2);
 const each=(M,f)=>{for(const [e,s] of Object.entries(M))for(const a of s.trim().split(/\s+/))f(a,e)};
