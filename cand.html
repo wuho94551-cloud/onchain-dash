@@ -97,13 +97,13 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li><b>반등 후보</b>: 24시간 −5% 넘게 빠지면서 거래량이 평소 3배 넘게 터지고, 현물에서도 던지는 중일 때. 90일 연구에서는 75%가 올랐지만 1년으로 늘리자 51%였고, BTC 하락기만 보면 절반도 못 맞혔어요 (2026-12-07 연구). 2026년 9~11월에만 잘 맞은 조합이라 참고용으로만 보세요.</li>
     <li><b>과열 주의</b>: 24시간 +5% 넘게 오르면서 거래량이 평소 5배 넘게 터졌을 때. 3일 뒤 되돌림이 우세했지만 일부가 몇 배로 튀어서 숏은 위험해요. 새로 따라 사지 말라는 경고로 쓰는 게 맞아요.</li>
     <li>거래량 배수는 최근 24시간 선물 거래대금 ÷ 그 앞 7일 하루 평균이에요. 현물 순매수는 바이낸스 현물 시장가 매수 − 매도를 현물 거래대금으로 나눈 값이에요.</li>
-    <li><b>거래소 순유입</b>: 최근 24시간 동안 거래소 지갑으로 들어온 양에서 나간 양을 빼고 유통량으로 나눈 값이에요. <b>이 값으로는 방향을 알 수 없어요</b>: 2026년 한 해 동안 하루에 20% 넘게 오른 1,204번을 세어 보니, 3일 뒤에 내려가 있던 비율이 순유입이면 67%, 순유출이면 73%였어요. 대신 하루에 들어온 양이 평소의 10배를 넘은 코인은 이름 옆에 '입금 폭증'을 붙여요 (이더리움 코인만, <a href="./flow.html">입금 폭증</a>). 이름을 아는 지갑(거래소 66곳, 735개)만 세고, 이더리움 계열 7개 체인의 토큰만 볼 수 있어요. * 표시는 못 본 체인이나 시간이 있다는 뜻이에요. 기록에는 뜨기 전 24시간의 값을 적어 두고, 과열이 뜬 코인을 순유입과 순유출로 나눠 3일 뒤 결과를 견줘 봐요 (각각 5건이 모이면 '기록과 결과'에 나와요).</li>
+    <li><b>거래소 순유입</b>: 최근 24시간 동안 거래소 지갑으로 들어온 양에서 나간 양을 빼고 유통량으로 나눈 값이에요. <b>이 값으로는 방향을 알 수 없어요</b>: 2026년 한 해 동안 하루에 20% 넘게 오른 1,204번을 세어 보니, 3일 뒤에 내려가 있던 비율이 순유입이면 67%, 순유출이면 73%였어요. 대신 하루에 들어온 양이 평소의 10배를 넘은 코인은 이름 옆에 '입금 폭증'을 붙여요 (이더리움 코인만, <a href="./flow.html">입금 폭증</a>). 이름을 아는 지갑만 세고(이더리움 계열 7개 체인은 거래소 66곳의 735개, 솔라나는 31곳의 188개), 그 체인들의 토큰만 볼 수 있어요. * 표시는 못 본 체인이나 시간이 있다는 뜻이에요. 기록에는 뜨기 전 24시간의 값을 적어 두고, 과열이 뜬 코인을 순유입과 순유출로 나눠 3일 뒤 결과를 견줘 봐요 (각각 5건이 모이면 '기록과 결과'에 나와요).</li>
     <li>성적 글귀는 이 기기에서 연구 페이지를 마지막으로 돌린 결과예요(돌린 적 없으면 2026-12-07 값). 연구를 다시 돌리면 여기 숫자도 바뀌고, 성적이 무너진 조합은 회색으로 바뀌고 ⚠ 표시가 붙어요. 색은 지금 BTC 장세(최근 30일 수익률로 상승기·횡보기·하락기)의 성적으로 정하고, 그 장세의 사례가 20건이 안 되면 1년 전체로 정해요. 기간이 하락장에 치우쳐 있을 수 있고 반등 조합은 표본이 크지 않아요. 연구는 Bybit 가격·거래대금으로 했고 이 화면은 바이낸스 기준이라 조금 다를 수 있어요.</li>
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=74"></script>
-<script src="./cexw.js?v=1"></script>
+<script src="./common.js?v=75"></script>
+<script src="./cexw.js?v=2"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -209,29 +209,31 @@ const xRead=r=>{const X=r.X;if(!X)return'–';const a=[];if(X.dv!=null)a.push(`<
   return a.length?a.join(' · '):'–'};
 const xTags=r=>OD.xRules(r).map(k=>{const R=OD.XRULE[k],f=R.ref;return`<span class="tg ${R.avoid?'':R.tr==='Ln'?'up':'dn'}" title="${esc(R.n)}: ${esc(R.d)}. 연구(과거 1년, 권유 아님): ${esc(OD.XTR[R.tr])} ${f[0]}건, 승률 ${f[1]}%, 거래당 ${f[2]>0?'+':''}${f[2]}% (앞 ${f[3]} / 뒤 ${f[4]})">${R.avoid?esc(OD.XTR[R.tr])+' 피하기':esc(OD.XTR[R.tr])+' 근거'}</span>`}).join('');
 /* 거래소 순유입 (하루치, cexw.js): 반등·과열 코인만. 3시간마다 다시 봐요. 폰과 데이터 절약 모드에서는 눌렀을 때만.
-   BSC 토큰은 무료 노드가 천천히 줘서 1~2분 걸리니 표를 먼저 그리고 나중에 칸을 채워요 */
+   BSC와 솔라나 토큰은 무료 노드가 천천히 줘서 1~2분 걸리니 표를 먼저 그리고 나중에 칸을 채워요 */
 const CX=OD.CEX,XOLD=3*36e5;let TM=(LS.get('od-tokmap',null)||{}).m||null,xfRun=false,xfErr='',xfAsk=false,CIRC=null;const xfTried=new Set();/* xfRun: 1 표의 코인을 보는 중, 2 기록을 채우는 중 */
 const xfOf=b=>{const q=TM&&TM[b];return q?CX.load(q[0]):null},qty=v=>{const a=Math.abs(v);return a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(2)+'M':a>=1e3?(a/1e3).toFixed(1)+'K':a.toFixed(a<1?3:0)};
-function xfCell(b){const q=TM&&TM[b],z=xfOf(b),circ=CIRC&&CIRC[b];if(!z)return xfRun===1&&(!TM||q&&q[1].length)?'<span class="sm">보는 중</span>':`<span class="sm" title="${q&&!q[1].length?'이더리움 계열 체인의 토큰이 아니라 볼 수 없어요':!TM||q?'아직 안 봤어요':'토큰 주소를 찾지 못했어요'}">–</span>`;
+function xfCell(b){const q=TM&&TM[b],z=xfOf(b),circ=CIRC&&CIRC[b];if(!z)return xfRun===1&&(!TM||q&&q[1].length)?'<span class="sm">보는 중</span>':`<span class="sm" title="${q&&!q[1].length?'솔라나나 이더리움 계열 체인의 토큰이 아니라 볼 수 없어요':!TM||q?'아직 못 봤어요':'토큰 주소를 찾지 못했어요'}">–</span>`;
   const n=z.i-z.o,top=Object.entries(z.ex).sort((a,b)=>Math.abs(b[1][0]-b[1][1])-Math.abs(a[1][0]-a[1][1])).slice(0,3).map(([e,v])=>`${CX.name(e)} ${v[0]>=v[1]?'+':'−'}${qty(v[0]-v[1])}`).join(', '),bad=CX.partial(z).length;
   return`<span title="${esc(`${when(z.t)}까지 24시간 · 들어옴 ${qty(z.i)}, 나감 ${qty(z.o)}, 거래소끼리 ${qty(z.x)}${top?' · 순유입 큰 곳: '+top:''}${bad?' · 못 본 체인이나 시간이 있어요':''}`)}">${circ?pc(n/circ,2):(n>=0?'+':'−')+qty(n)}${bad?'*':''}</span>`}
 const xfCells=()=>document.querySelectorAll('[data-xf]').forEach(td=>{td.innerHTML=xfCell(td.dataset.xf)}),xfPaint=()=>{xfCells();xfNote()};
 function xfNote(t){const el=$('#xfs'),has=document.querySelector('[data-xf]');el.hidden=!has||!(t||xfErr||(PHONE&&!xfAsk));if(el.hidden)return;
   if(t){el.textContent=t;return}
   if(xfErr){el.textContent='거래소 순유입을 못 받았어요: '+xfErr+'. 다음 점검 때 다시 해요';return}
-  el.innerHTML='<button type="button" class="ghost" id="xfgo" style="min-height:32px;font-size:13px">거래소 순유입도 보기 (데이터 3MB쯤)</button>';$('#xfgo').onclick=()=>{xfAsk=true;xflow()}}
+  const sol=LC?LC[0].filter(r=>OD.SETUP[r.M.k]&&r.M.k!=='vol'&&((TM&&TM[r.base]||[])[1]||[]).some(c=>c[0]==='sol')).length:0;/* 솔라나 코인은 하나에 2MB쯤 */
+  el.innerHTML=`<button type="button" class="ghost" id="xfgo" style="min-height:32px;font-size:13px">거래소 순유입도 보기 (데이터 ${3+sol*2}MB쯤)</button>`;$('#xfgo').onclick=()=>{xfAsk=true;xflow()}}
 async function xflow(){if(xfRun||PHONE&&!xfAsk||!LC)return;const R=LC[0].filter(r=>OD.SETUP[r.M.k]&&r.M.k!=='vol');xfRun=1;xfErr='';
   try{if(R.length){xfPaint();if(!TM)xfNote('토큰 주소 목록을 받는 중… 처음 한 번만 3분쯤 걸려요');TM=await CX.tokMap(R.map(r=>r.base))||TM||{};CIRC=await OD.circMap(true);xfPaint();
-      const now=Math.floor(Date.now()/1e3),C=R.filter(r=>{const q=TM[r.base],z=q&&q[1].length&&CX.load(q[0]);return q&&q[1].length&&(!z||Date.now()-z.t>XOLD||CX.partial(z).length)}).map(r=>({pl:TM[r.base][1],t1:now,on:z=>{CX.save(TM[r.base][0],z);xfPaint()}}));
+      const now=Math.floor(Date.now()/1e3),C=R.filter(r=>{const q=TM[r.base],z=q&&q[1].length&&CX.load(q[0]);return q&&q[1].length&&(!z||Date.now()-z.t>XOLD||CX.partial(z).length)}).map(r=>({pl:TM[r.base][1],t1:now,on:z=>{if(!z.ch.every(x=>x[3]))CX.save(TM[r.base][0],z);xfPaint()}}));
       if(C.length){const P={};await CX.many(C,24,(c,s,d,n)=>{P[c]=`${CX.CH[c][1]} ${d}/${n}`;xfNote(`거래소 순유입을 계산하는 중… 코인 ${C.length}개 · ${Object.values(P).join(' · ')}`)})}}
     xfRun=2;xfPaint();await xfLog()}
   catch(e){xfErr=e.message}finally{xfRun=false;xfPaint()}}
 /* 기록에는 뜨기 전 24시간의 순유입(xn)과 유입(xi)을 유통량 대비로 적어 둬요. 입금이 많았던 코인이 더 빠지는지 나중에 견주려고요.
-   무료 노드가 일주일치만 줘서 그 안의 것만, 한 번 열 때 12건까지. 볼 수 없는 코인은 null */
+   무료 노드가 일주일치만 줘서 그 안의 것만, 한 번 열 때 12건까지. 볼 수 없는 코인은 null.
+   솔라나는 27시간치만 줘서 뜬 지 1시간 반이 지나면 못 채워요. 본래 솔라나 코인은 null로 두고, 다른 체인이 본래인 코인은 그쪽만 봐요 */
 async function xfLog(){if(PHONE)return;const id=x=>x.s+x.k+x.t,now=Date.now(),T=[],ok=[];CIRC=CIRC||await OD.circMap(true);if(!TM||!CIRC)return;
-  for(const x of LOG){if(x.xn!==undefined||!OD.SETUP[x.k]||now-x.t>6.5*864e5||xfTried.has(id(x))||T.length>=12)continue;const q=TM[x.b],circ=CIRC[x.b];if(q&&!q[1].length){x.xn=null;ok.push(x);continue}if(!q||!circ)continue;
+  for(const x of LOG){if(x.xn!==undefined||!OD.SETUP[x.k]||now-x.t>6.5*864e5||xfTried.has(id(x))||T.length>=12)continue;const q=TM[x.b],circ=CIRC[x.b];const pl=q?q[1].filter(c=>c[0]!=='sol'||now-x.t<54e5):[];if(q&&(!pl.length||pl[0]!==q[1][0])){x.xn=null;ok.push(x);continue}if(!q||!circ)continue;
     const put=z=>{if(CX.partial(z).length)return;x.xn=+((z.i-z.o)/circ).toFixed(6);x.xi=+(z.i/circ).toFixed(6);ok.push(x)},z=CX.load(q[0]);if(z&&Math.abs(z.t-x.t)<36e5&&!CX.partial(z).length){put(z);continue}
-    xfTried.add(id(x));T.push({pl:q[1],t1:Math.floor(Math.min(x.t,now)/1e3),on:put})}
+    xfTried.add(id(x));T.push({pl,t1:Math.floor(Math.min(x.t,now)/1e3),on:put})}
   const done=()=>{if(ok.length){LOG=OD.candPatch('od-cand-log',ok.splice(0),['xn','xi'],id);drawLog();drawLive()}};done();
   /* 뜬 때가 12시간 안으로 가까운 것끼리 묶어서 받아요 */
   T.sort((a,b)=>b.t1-a.t1);while(T.length){const a=T[0].t1,g=T.filter(x=>a-x.t1<12*3600);T.splice(0,g.length);xfNote(`기록에 넣을 거래소 순유입을 받는 중… ${g.length+T.length}건 남음`);await CX.many(g,24);done()}}
