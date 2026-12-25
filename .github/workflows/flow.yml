@@ -21,7 +21,8 @@ jobs:
       - name: 지난번 결과 받기 (없으면 1년 치를 처음부터)
         run: |
           mkdir out
-          if git fetch -q --depth 1 origin data; then git archive FETCH_HEAD | tar -x -C out; fi
+          if git ls-remote -q --exit-code origin refs/heads/data; then git fetch -q --depth 1 origin data && git archive FETCH_HEAD | tar -x -C out
+          else test $? = 2; fi   # 2는 가지가 없다는 뜻. 연결이 안 된 것이면 여기서 멈추고 다음에 다시 해요
       - name: 계산
         run: |
           pip3 install -q --target "$RUNNER_TEMP/py" --only-binary :all: --require-hashes -r tools/flow-need.txt

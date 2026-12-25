@@ -99,7 +99,7 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=72"></script>
+<script src="./common.js?v=73"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -247,7 +247,7 @@ function draw(h,W,G){const now=Date.now();$('#gate').innerHTML=gateBox(h,W,G);
   $('#list').innerHTML=rows.length?`<div class="tbl"><table class="pt" style="--k:52px"><thead><tr><th class="l nm">코인</th><th class="k" style="--k:100px">4시간 RSI (변화)</th><th class="k">7일</th><th class="l">코인 조건</th><th>15분 RSI</th><th class="l">지금 상태</th><th>24시간</th><th></th></tr></thead><tbody>${rows.map(x=>{const b=bs(x.sym),s=x.s,ok=qual(x);
     const fl=s&&s.E.filter(e=>isF(e.k)).at(-1),ot=s&&s.E.filter(e=>!isF(e.k)&&e.k!=='zone').at(-1),e=fl&&now-fl.ct<=6*MS?fl:ot&&now-ot.ct<=6*MS?ot:null;
     const st=!G?'–':!G.recent?'<span class="mu">시장 투매 아님</span>':!s?'–':e?(apx(e)?'<b>투매 반등 A+</b>':e.k==='fa'?`투매 반등 ${gr(e)}`:e.k==='fb'?`투매 반등 B <span class="mu">(${whyB(e)})</span>`:`<span class="mu">참고: ${KN[e.k]}</span>`):!ok?'<span class="mu">7일 낙폭 부족</span>':s.r<=30?'반등 캔들 대기':'<span class="mu">신호 없음</span>';
-    return`<tr class="${ok?'pick':''}"><td class="l nm">${esc(b)}${OD.unlockTag(b,x.px/OD.symScale(x.sym))}</td><td class="k" style="--k:100px">${x.r4.toFixed(1)} <span class="mu">(${d4s(h4d(x))})</span></td><td class="k">${fin(x.d7)?pc(x.d7,0):'–'}</td><td class="l" data-l="조건">${!ok?'<span class="mu">7일 낙폭 부족</span>':fast(x)?'<b>A+ 가능</b>':'A까지만 <span class="mu">(RSI 급락 아님)</span>'}</td><td data-l="15분 RSI"${s?'':' class="na"'}>${s?s.r.toFixed(1):'–'}</td><td class="l" data-l="지금">${st}</td><td data-l="24시간">${pc(x.ch,1)}</td><td data-l=""><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
+    return`<tr class="${ok?'pick':''}"><td class="l nm">${esc(b)}${OD.unlockTag(b,x.px/OD.symScale(x.sym))}${OD.flowTag(b)}</td><td class="k" style="--k:100px">${x.r4.toFixed(1)} <span class="mu">(${d4s(h4d(x))})</span></td><td class="k">${fin(x.d7)?pc(x.d7,0):'–'}</td><td class="l" data-l="조건">${!ok?'<span class="mu">7일 낙폭 부족</span>':fast(x)?'<b>A+ 가능</b>':'A까지만 <span class="mu">(RSI 급락 아님)</span>'}</td><td data-l="15분 RSI"${s?'':' class="na"'}>${s?s.r.toFixed(1):'–'}</td><td class="l" data-l="지금">${st}</td><td data-l="24시간">${pc(x.ch,1)}</td><td data-l=""><a href="./plan.html#${esc(b)}"><button type="button" class="ghost sm">점검</button></a></td></tr>`}).join('')}</tbody></table></div>`
     :`<p class="mu" style="font-size:14px">지금은 4시간 RSI 30 이하인 코인이 없어요. 시장이 크게 빠진 날에만 생겨요.</p>`;
   drawLog()}
 /* 요약은 v3.2부터의 규칙으로 기록한 A+만 (저점 값 lo가 있는 기록). 나머지는 모두 참고 */

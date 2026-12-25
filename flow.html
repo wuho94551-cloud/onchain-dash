@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>입금 폭증 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button[disabled]{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:12px 0}
+.kp div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 13px}
+.kp small{display:block;font-size:12px;color:var(--mute)}.kp b{font-family:var(--mono);font-weight:400;font-size:20px}.kp i{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.tbl{overflow:auto;border:1px solid var(--line)}.sub+.tbl{margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-family:var(--mono)}
+th{font-size:12px;color:var(--mute);font-weight:600;font-family:var(--sans);background:var(--bg)}
+th.l,td.l{text-align:left;font-family:var(--sans)}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+h2.s{margin:26px 0 6px;font-size:18px}
+.note{border:1px solid var(--line);padding:10px 14px;margin:12px 0;font-size:14px}
+.note.warn{border-color:var(--dn)}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:22px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+details .tbl{margin-top:10px;max-height:460px}
+.fm{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute);max-width:320px}.fm input{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);min-height:40px;padding:0 10px}
+#now,#log{margin-top:10px}tr.pick td,tr.pick td.nm{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}tr.sep td{border-top:2px solid var(--line)}td small{color:var(--mute);font-size:12px}
+</style>
+<link rel="stylesheet" href="./theme.css?v=38">
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:0">
+  <h1>입금 폭증</h1>
+  <p class="sub" style="max-width:860px">거래소로 들어온 코인이 평소의 10배를 넘은 날을 매일 한 번 골라요. 이런 코인은 그 뒤 사흘 동안 크게 빠진 적이 비슷한 코인보다 1.7배, 평소의 20배 넘게 들어왔으면 두 배쯤 많았어요.</p>
+</header>
+<section class="band" style="padding-top:0">
+  <div class="note" style="max-width:860px"><b>이렇게 쓰세요</b> 들고 있거나 사려는 코인이 여기 있으면 물량을 줄이거나 손절을 먼저 정해 두세요. 크게 오른 적도 비슷한 코인보다 많고 사흘 뒤 평균은 차이가 없어서, 숏을 잡으라는 신호는 아니에요. 매매 권유가 아니에요.</div>
+  <h2 class="s">지금 조심할 코인</h2>
+  <p class="sub" id="stat" role="status">계산해 둔 파일을 받는 중…</p>
+  <div id="now"></div>
+  <h2 class="s">1년 시험 결과</h2>
+  <p class="sub">2026년 1월 6일부터 12월 20일까지 코인 195개에서 걸린 1,787번이에요. 그날이 끝나고 5시간 뒤(한국 시간 오후 2시)부터 사흘 동안 한 번이라도 15% 넘게 빠지거나 오른 비율이고, 괄호는 같은 날 비슷하게 움직이던 다른 코인 10개의 평균이에요.</p>
+  <div class="tbl"><table class="pt" style="--k:92px"><thead><tr><th class="l nm">하루에 들어온 양</th><th class="k">15% 넘게 빠짐</th><th class="k">15% 넘게 오름</th><th>사흘 뒤 평균</th><th>건수</th></tr></thead><tbody id="yr"></tbody></table></div>
+  <h2 class="s">지난 기록과 실제 결과</h2>
+  <p class="sub">코인 이름을 넣으면 그 코인의 1년 치를 모두 보여 줘요. 사흘이 지나면 결과가 채워져요.</p>
+  <div class="act"><label class="fm">코인 찾기<input id="q" autocomplete="off" spellcheck="false" autocapitalize="characters" placeholder="예: AAVE"></label><span class="sub" id="one" style="margin:0" role="status"></span></div>
+  <div id="log"></div>
+  <details><summary>계산 방법과 주의할 점</summary>
+    <ul>
+      <li><b>무엇을 세나요</b>: 이더리움 토큰의 이동 기록을 하루치씩 모두 보고, 거래소가 아닌 지갑에서 거래소 지갑(66곳, 700개쯤)으로 들어온 양을 더해요. 거래소끼리 옮긴 것은 빼요. 앞 30일의 가운데 값을 '평소'로 보고, 그 10배와 유통량의 1%를 모두 넘은 날만 골라요. 하루에 다섯 개쯤 나와요.</li>
+      <li><b>언제 새로 나오나요</b>: 하루는 한국 시간 아침 9시부터 다음 날 아침 9시까지예요. 이동 기록이 낮 12시 52분쯤 공개돼서 오후 1시 반쯤 새 목록이 나오고, 결과는 밤에 채워져요. 깃허브가 바쁘면 한 시간쯤 늦을 수 있어요. 실시간 신호가 아니에요.</li>
+      <li><b>없는 코인</b>: 바이낸스 선물이 있는 이더리움 토큰만 봐요. BTC, ETH와 BSC·솔라나·TON에만 있는 코인은 아직 못 봐요. 이더리움에서 거래소로 드나드는 일이 거의 없는 코인은 조금만 들어와도 몇백 배가 되니 뺐어요.</li>
+      <li><b>거래소로 들어왔다고 다 파는 것은 아니에요</b>: 거래소가 지갑을 정리하거나, 시장조성자가 물량을 채우거나, 새로 상장하면서 옮긴 것일 수도 있어요. 나간 양이 비슷하게 많은 날이 열에 여덟이었고, 그런 날도 결과는 비슷했어요.</li>
+      <li><b>많이 들어올수록 위험이 컸어요</b>: 유통량의 10% 넘게 들어온 284번은 45%가 사흘 안에 15% 넘게 빠졌어요 (비슷한 코인 23%). 이미 며칠째 걸린 코인도 처음 걸린 코인보다 더 크게 흔들렸어요.</li>
+      <li><b>하루 순유입으로는 알 수 없어요</b>: 들어온 양에서 나간 양을 뺀 값이 플러스인지 마이너스인지는 사흘 뒤 가격과 관계가 없었어요. 그래서 순유입이 아니라 들어온 양이 평소보다 얼마나 많은지를 봐요.</li>
+      <li><b>숏으로 쓰면</b>: 크게 빠지는 만큼 크게 오르기도 해서, 걸릴 때마다 손절 15%를 두고 사흘 숏했다면 수수료와 펀딩비를 빼고 한 번에 평균 +0.1%로 남는 게 거의 없었어요. 들고 있는 물량을 지키는 데 쓰는 게 맞아요.</li>
+      <li>거래소 지갑은 이름이 공개된 것과 입금 흐름으로 찾은 것이라 빠진 지갑이 있을 수 있어요. 계산하는 코드는 저장소의 tools/flow.py에 있어요.</li>
+    </ul>
+  </details>
+</section>
+<script src="./common.js?v=73"></script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const H=36e5,fin=v=>typeof v==='number'&&isFinite(v),sg=(v,d=1)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d),pc=(v,d=1)=>fin(v)?`<span class="${v>0?'up':v<0?'dn':''}">${sg(v,d)}%</span>`:'–',sh=v=>(v>=10?v.toFixed(0):v>=1?v.toFixed(1):v.toFixed(2))+'%';
+const day=d=>`${+d.slice(5,7)}/${+d.slice(8)}`,avg=a=>a.reduce((s,v)=>s+v,0)/a.length,rate=(L,f)=>L.filter(f).length/L.length*100,sym=e=>e.s||e.b+'USDT',FROM='2026-12-21';
+/* 1년 시험 [이름, 건수, 빠짐, 비슷한 코인, 오름, 비슷한 코인, 사흘 평균, 비슷한 코인] (tools/flow.py와 같은 규칙) */
+const YR=[['평소의 10~20배',998,22,15,24,18,-.1,-1],['평소의 20~50배',552,32,18,33,22,-1.2,-.4],['평소의 50배 넘게',237,38,18,31,21,2.4,-1.4],['그날 가격이 4% 안에서 조용함',606,15,10,17,14,-.2,-.5],['그날 4% 넘게 오름',714,36,22,35,24,1.3,-1.1],['그날 4% 넘게 내림',467,30,17,31,21,-2.3,-.9],['<b>전체</b>',1787,27,16,28,20,-.1,-.8]];
+let L=null,G=new Map(),SHOW=40;
+const link=(e,F)=>`<a href="./coin.html#${encodeURIComponent(e.b)}">${F.has(e.b)?'★ ':''}${esc(e.b)}</a>`,nth=e=>L.ev.filter(x=>x.b===e.b&&x.d<=e.d&&Date.parse(e.d)-Date.parse(x.d)<14*864e5).length;
+function year(){const R=L?L.ev.filter(e=>e.d>=FROM&&fin(e.c)):[],row=(n,k,a,b,c,d,m,q,cl='')=>`<tr class="${cl}"><td class="l nm">${n}</td><td class="k">${a}%${b===''?'':` <small>(${b}%)</small>`}</td><td class="k">${c}%${d===''?'':` <small>(${d}%)</small>`}</td><td data-l="사흘 뒤 평균">${sg(m)}%${q===''?'':` <small>(${sg(q)}%)</small>`}</td><td data-l="건수">${k.toLocaleString()}번</td></tr>`;
+  $('#yr').innerHTML=YR.map((r,i)=>row(...r,i===3||i===6?'sep':'')).join('')+(R.length?row(`시험 뒤 실제${R.length<30?' <small>(30번은 넘어야 견줄 만해요)</small>':''}`,R.length,rate(R,e=>e.l<=-15).toFixed(0),'',rate(R,e=>e.h>=15).toFixed(0),'',avg(R.map(e=>e.c)),'','sep'):'')}
+function now(){const F=new Set(OD.favs()||[]),S=new Map();for(const e of L.ev)if(OD.flowOn(e)&&!S.has(e.b))S.set(e.b,e);const A=[...S.values()].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.x-a.x),late=Date.now()-Date.parse(L.d)>72*H;
+  $('#stat').innerHTML=late?`<b>새 계산이 멈춰 있어요.</b> ${OD.flowDay(L)} 것이 마지막이에요. <a href="https://github.com/wuho94551-cloud/onchain-dash/actions/workflows/flow.yml" target="_blank" rel="noopener">깃허브의 실행 기록</a>에서 까닭을 볼 수 있어요.`:`${OD.flowDay(L)}(한국 시간 아침 9시부터 하루)까지 봤어요. 걸린 뒤 사흘 동안 여기 남아요. 들어온 양과 나간 양은 유통량에서 차지하는 비율이에요.`;
+  $('#now').innerHTML=A.length?`<div class="tbl"><table class="pt" style="--k:70px"><thead><tr><th class="l nm">코인</th><th class="k">평소의 몇 배</th><th class="k">들어온 양</th><th>나간 양</th><th title="1년 시험에서 이만큼 들어온 뒤 사흘 안에 15% 넘게 빠진 비율. 괄호는 비슷한 코인">과거 15% 하락</th><th>걸린 날</th><th>그날 가격</th><th title="걸린 날 다음 날 오후 2시부터 지금까지">그 뒤 가장 낮은 때</th><th class="k">그 뒤 지금</th></tr></thead><tbody>${A.map(e=>{const g=G.get(e.b+e.d)||{},n=nth(e),r=fin(e.r)?e.r:g.r,[a,b]=OD.flowOdds(e.x);return`<tr class="${F.has(e.b)?'pick':''}"><td class="l nm">${link(e,F)}</td><td class="k">${OD.flowX(e.x)}</td><td class="k">${sh(e.i)}</td><td data-l="나간 양">${sh(e.o)}</td><td data-l="과거 15% 하락">${a}% <small>(${b}%)</small></td><td data-l="걸린 날">${day(e.d)}${n>1?` <small>2주 새 ${n}번째</small>`:''}</td><td data-l="그날 가격">${pc(r)}</td><td data-l="그 뒤 가장 낮은 때">${pc(g.l)}</td><td class="k">${pc(g.c)}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="mu" style="font-size:14px">최근 사흘 동안 걸린 코인이 없어요.</p>'}
+function log(){const F=new Set(OD.favs()||[]),q=$('#q').value.trim().toUpperCase().replace(/^1000+|USDT$/g,''),A=q?L.ev.filter(e=>e.b===q||q.length>1&&e.b.startsWith(q)):L.ev,V=A.slice(0,q?400:SHOW),C=OD.flowLast(),c=C&&C.c&&C.c[q];
+  $('#one').textContent=!q?'':c?`${q}: 평소 하루 ${sh(c[0])}쯤 들어와요. ${OD.flowDay(L)}에는 ${sh(c[1])} 들어오고 ${sh(c[2])} 나갔어요. 1년 동안 ${A.filter(e=>e.b===q).length}번 걸렸어요.`:A.length?'':`${q}: 여기서 보는 코인이 아니거나, 이더리움에서 거래소로 드나드는 일이 거의 없어요.`;
+  $('#log').innerHTML=V.length?`<div class="tbl"><table class="pt" style="--k:70px"><thead><tr><th class="l nm">코인</th><th>날</th><th class="k">평소의 몇 배</th><th class="k">들어온 양</th><th>나간 양</th><th>그날 가격</th><th>사흘 저점</th><th>사흘 고점</th><th class="k">사흘 뒤</th></tr></thead><tbody>${V.map(e=>`<tr class="${F.has(e.b)?'pick':''}"><td class="l nm">${link(e,F)}</td><td data-l="날">${e.d.slice(2).replace(/-/g,'.')}</td><td class="k">${OD.flowX(e.x)}</td><td class="k">${sh(e.i)}</td><td data-l="나간 양">${sh(e.o)}</td><td data-l="그날 가격">${pc(e.r)}</td><td data-l="사흘 저점">${pc(e.l)}</td><td data-l="사흘 고점">${pc(e.h)}</td><td class="k">${fin(e.c)?pc(e.c):`<span class="mu">${OD.flowOn(e)?'기다림':'–'}</span>`}</td></tr>`).join('')}</tbody></table></div>${!q&&A.length>SHOW?'<div class="act"><button type="button" class="ghost" id="more">더 보기</button></div>':''}`:'<p class="mu" style="font-size:14px">걸린 기록이 없어요.</p>';
+  if($('#more'))$('#more').onclick=()=>{SHOW+=100;log()}}
+/* 떠 있는 코인의 그 뒤 가격: 바이낸스 선물 1시간 봉 하나씩. 화면을 보고 있을 때만 10분마다 */
+async function price(){if(!L||document.hidden)return;const S=new Map();for(const e of L.ev)if(OD.flowOn(e)&&!S.has(e.b))S.set(e.b,e);
+  await Promise.all([...S.values()].map(async e=>{try{const T=Date.parse(e.d),K=await OD.binTry(()=>OD.fjson(`https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(sym(e))}&interval=1h&startTime=${T-H}&limit=104`)),at=t=>K.find(k=>+k[0]===t),a=at(T-H),z=at(T+23*H),A=OD.flowAt(e),p=at(A-H),N=K.filter(k=>+k[0]>=A);
+    G.set(e.b+e.d,{r:a&&z?(z[4]/a[4]-1)*100:NaN,l:p&&N.length?(Math.min(...N.map(k=>+k[3]))/p[4]-1)*100:NaN,c:p&&N.length?(N.at(-1)[4]/p[4]-1)*100:NaN})}catch(e){}}));now()}
+async function load(){let N;try{const c=OD.flowGet().catch(()=>{});N=await OD.flowFile('flow-log.json');await c}catch(e){if(!L)$('#stat').textContent='받지 못했어요: '+(e&&e.message||e)+'. 처음 켠 날이면 계산이 끝날 때까지 20분쯤 걸려요.';return}
+  L=N;now();year();log();price()}
+$('#q').oninput=()=>{if(L)log()};year();load();setInterval(price,6e5);setInterval(()=>{if(!document.hidden)load()},36e5);
+}
+</script>
+</body>
+</html>

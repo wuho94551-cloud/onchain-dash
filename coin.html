@@ -160,7 +160,8 @@ tr.mu td{color:var(--mute)}
 
 <section class="band grid2">
   <div class="panel">
-    <div class="phead"><h2>거래소 유입·유출</h2><div class="seg" id="xf-h"><button type="button" data-h="24" aria-pressed="true">24시간</button><button type="button" data-h="72" aria-pressed="false">3일</button></div></div>
+    <div class="phead"><h2>거래소 유입·유출</h2><div class="seg" id="xf-h"><button type="button" data-h="24" aria-pressed="true">24시간</button><button type="button" data-h="72" aria-pressed="false">3일</button><button type="button" data-d="30" aria-pressed="false" hidden>30일</button><button type="button" data-d="365" aria-pressed="false" hidden>1년</button></div></div>
+    <div id="xf-w"></div>
     <div id="xf"><div class="empty">코인을 먼저 조회하세요.</div></div>
     <details id="dune" style="margin-top:12px"><summary>30일치로 보기 (Dune 키가 있어야 해요)</summary>
       <div style="margin:10px 0"><button class="small" id="flowbtn">Dune으로 계산</button></div>
@@ -202,7 +203,7 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=72"></script>
+<script src="./common.js?v=73"></script>
 <script src="./cexw.js?v=1"></script>
 <script>
 {
@@ -505,10 +506,27 @@ async function loadSpread(){const box=$('#spread');const pf=C.platforms||{};cons
 $('#sp-go').onclick=loadSpread;
 
 /* 거래소 유입·유출 (키 없이): 공개 노드의 토큰 이동 기록 × 거래소 지갑 목록 (cexw.js). 칸이 화면 가까이 오면 계산하고, 하루치 결과는 20분 동안 다시 안 불러요 */
-let XH=24,XRUN=0,xfSeen=null;const XFRESH=20*6e4;
-const xfHseg=()=>$('#xf-h').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.h===XH));
-$('#xf-h').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C)return;XH=+b.dataset.h;xfHseg();loadXf()});
-function xfStart(){XRUN++;XH=24;xfHseg();const box=$('#xf'),pl=CX.evmOf(C.platforms);if(xfSeen)xfSeen.disconnect();$('#xf-h').hidden=!pl.length;
+let XH=24,XD=0,XRUN=0,xfSeen=null;const XFRESH=20*6e4;
+const xfHseg=()=>$('#xf-h').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',XD?+b.dataset.d===XD:+b.dataset.h===XH));
+$('#xf-h').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C)return;if(xfSeen)xfSeen.disconnect();XD=+b.dataset.d||0;if(!XD)XH=+b.dataset.h;xfHseg();XD?loadYr():loadXf()});
+/* 30일·1년: 깃허브가 하루에 한 번 계산해 둔 이더리움 입출금(tools/flow.py). 토큰 주소가 같은 코인만 단추가 보이고, 그런 코인은 Dune이 필요 없어요. YB 그 자료에서 쓰는 코인 이름 */
+let YB='',YR={},YL=null;const yrBtn=on=>$('#xf-h').querySelectorAll('[data-d]').forEach(b=>b.hidden=!on);
+async function yrInit(){const co=C,a=String(co.platforms.ethereum||'').toLowerCase().slice(2,10);YB='';yrBtn(false);$('#xf-w').innerHTML='';if(!a)return;
+  try{const F=await OD.flowGet(),b=Object.keys(F.c).find(k=>F.c[k][3]===a),e=b&&OD.flowOf(b);if(C!==co||!b)return;YB=b;yrBtn(true);$('#dune').hidden=true;
+    if(e)$('#xf-w').innerHTML=`<p class="sub" style="margin:0 0 10px;color:var(--ink)"><b>입금 폭증</b> ${esc(OD.flowTxt(e))}. <a href="./flow.html">입금 폭증 목록 →</a></p>`}catch(e){}}
+async function loadYr(){const my=++XRUN,b=YB,d=XD,box=$('#xf');box.innerHTML='<div class="empty">하루하루의 입출금을 받는 중…</div>';
+  try{const[Y,L]=await Promise.all([YR[b]||OD.flowFile(`flow/${encodeURIComponent(b)}.json`),(YL||(YL=OD.flowFile('flow-log.json'))).catch(()=>{YL=null;return{ev:[]}})]);YR[b]=Y;if(my!==XRUN)return;
+    const px=C.price||0,t0=Date.parse(Y.d),P=Y.i.map((v,k)=>[t0+k*864e5,v,Y.o[k]]).filter(x=>x[1]!=null).slice(-d),sum=k=>P.reduce((a,x)=>a+x[k],0),I=sum(1),O=sum(2),M=[...P.slice(-31,-1)].map(x=>x[1]).sort((x,y)=>x-y),m=M.length?(M[M.length-1>>1]+M[M.length>>1])/2:0,z=P.at(-1);
+    const pcv=v=>(v/Y.s*100).toFixed(Math.abs(v/Y.s)<.001?3:2)+'%',sub=v=>[`<span title="유통량 대비">${pcv(v)}</span>`,px?usd(v*px):''].filter(Boolean).join(' · ').replace(/-/g,'−'),sg=v=>(v>=0?'+':'−')+num(Math.abs(v)),pc=v=>v==null?'–':`<span class="${v>0?'up':v<0?'dn':''}">${v>0?'+':v<0?'−':''}${Math.abs(v).toFixed(1)}%</span>`,E=L.ev.filter(e=>e.b===b&&Date.parse(e.d)>=P[0][0]);
+    box.innerHTML=`<div class="kpis" style="margin-top:0"><div class="kpi"><div class="l">${dfmt(z[0])}에 들어옴</div><div class="v">${num(z[1])}</div><div class="sub">${m?`평소의 ${OD.flowX(z[1]/m)}`:sub(z[1])}</div></div><div class="kpi"><div class="l" title="앞 30일의 가운데 값">평소 하루에 들어옴</div><div class="v">${num(m)}</div><div class="sub">${sub(m)}</div></div>
+      <div class="kpi"><div class="l">${P.length}일 동안 들어옴</div><div class="v">${num(I)}</div><div class="sub">${sub(I)}</div></div><div class="kpi"><div class="l" title="들어온 양 − 나간 양">${P.length}일 순유입</div><div class="v">${sg(I-O)}</div><div class="sub">${sub(I-O)}</div></div></div>
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--xin)"></i>들어옴</span><span><i style="background:var(--acc)"></i>나감</span><span>하루씩, 거래소끼리 옮긴 것은 뺌</span></div>
+    <div class="fig sm" id="f-xf"></div>
+    ${E.length?`<h3 style="font-size:16px;margin:14px 0 4px">입금이 평소의 10배를 넘은 날</h3><div class="scroll"><table><thead><tr><th class="l">날</th><th>평소의 몇 배</th><th title="유통량 대비">들어온 양</th><th>그날 가격</th><th>사흘 저점</th><th>사흘 뒤</th></tr></thead><tbody>${E.slice(0,12).map(e=>`<tr><td class="l">${dfmt(Date.parse(e.d))}</td><td>${OD.flowX(e.x)}</td><td>${e.i}%</td><td>${pc(e.r)}</td><td>${pc(e.l)}</td><td>${pc(e.c)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="sub" style="margin-top:10px">이 기간에 입금이 평소의 10배를 넘은 날은 없었어요.</p>`}
+    <p class="src">이더리움에서 오간 것만 세요. 하루는 한국 시간 아침 9시부터 다음 날 아침 9시까지고, 매일 오후 1시 반쯤 새로 계산해요. ${E.length?'<a href="./flow.html">입금이 터진 날의 뜻과 시험 결과 →</a>':''}</p>`;
+    chart($('#f-xf'),[{type:'bar',name:'들어옴',color:'var(--xin)',pts:P.map(x=>[x[0],x[1]])},{type:'bar',name:'나감',color:'var(--acc)',pts:P.map(x=>[x[0],-x[2]])}],(v,f)=>num(Math.abs(v))+(f?' '+C.sym:''),(t,f)=>f?ddate(t):dfmt(t))}
+  catch(e){if(my!==XRUN)return;box.innerHTML=`<div class="empty">받지 못했어요: ${esc(e.message)} <button type="button" class="small ghost" id="xf-go">다시 하기</button></div>`;$('#xf-go').onclick=()=>loadYr()}}
+function xfStart(){XRUN++;XH=24;XD=0;xfHseg();yrInit();const box=$('#xf'),pl=CX.evmOf(C.platforms);if(xfSeen)xfSeen.disconnect();$('#xf-h').hidden=!pl.length;
   if(!pl.length){box.innerHTML=`<div class="empty">${esc(C.sym)}은(는) 이더리움 계열 체인(이더리움·BSC·Base·Arbitrum·Optimism·Polygon·Avalanche)의 토큰이 아니라서 볼 수 없어요. BTC·ETH·솔라나 같은 체인은 아직 안 돼요.</div>`;return}
   const wait=t=>{box.innerHTML=`<div class="empty">${t} <button type="button" class="small ghost" id="xf-go">계산하기</button></div>`;$('#xf-go').onclick=()=>loadXf(true)};
   const z=CX.load(C.id);if(z){drawXf(z);if(Date.now()-z.t<XFRESH)return}
@@ -530,7 +548,7 @@ function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=
   const hrs=z.hh>24?3:1,h1=Math.floor(z.t/36e5),h0=h1-z.hh,pts=[[],[]];for(let h=h0-(h0%hrs+hrs)%hrs;h<=h1;h+=hrs){let a=0,b=0;for(let k=0;k<hrs;k++){const q=z.h[h+k];if(q){a+=q[0];b+=q[1]}}pts[0].push([h*36e5,a]);pts[1].push([h*36e5,-b])}
   const E=Object.entries(z.ex).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]),bad=CX.partial(z),any=z.i||z.o||z.x;
   $('#xf').innerHTML=`${any?`<div class="kpis" style="margin-top:0">
-      <div class="kpi"><div class="l" title="들어온 양 − 나간 양. 많을수록 팔 준비를 한 물량이 늘었다는 뜻">순유입</div><div class="v">${sg(net)}</div><div class="sub">${sub(net)}</div></div>
+      <div class="kpi"><div class="l" title="들어온 양 − 나간 양. 하루치가 플러스인지 마이너스인지는 그 뒤 가격과 관계가 없었어요 (1년 시험)">순유입</div><div class="v">${sg(net)}</div><div class="sub">${sub(net)}</div></div>
       <div class="kpi"><div class="l">거래소로 들어옴</div><div class="v">${num(z.i)}</div><div class="sub">${sub(z.i)}</div></div>
       <div class="kpi"><div class="l">거래소에서 나감</div><div class="v">${num(z.o)}</div><div class="sub">${sub(z.o)}</div></div>
       <div class="kpi"><div class="l" title="한 거래소에서 빼서 다른 거래소로 넣은 양. 차익 거래가 많으면 커져요. 위 숫자에는 안 들어가요">거래소끼리 옮김</div><div class="v">${num(z.x)}</div><div class="sub">${sub(z.x)}</div></div></div>
@@ -589,7 +607,7 @@ function renderFlow(rows,ts){
 }
 async function showFlowCache(){
   const t=flowTarget();
-  $('#dune').hidden=!t;if(!t)return;
+  $('#dune').hidden=!t||!!YB;if(!t)return;
   $('#flowbtn').hidden=false;
   try{const c=JSON.parse(store.get(flowKey(t))||'null');if(c){renderFlow(c.rows,c.ts);return}}catch(e){}
   empty('#flow',store.get('k-dune')?`<b>Dune으로 계산</b>을 누르면 최근 30일 ${esc(t.chain)} 체인의 거래소 유입·유출을 계산해요. 30초~2분 걸리고 무료 크레딧을 조금 씁니다.`:`<div style="text-align:left;max-width:520px;margin:0 auto;line-height:1.6"><b>Dune 키가 있어야 거래소 유입·유출을 계산할 수 있어요.</b> 무료예요.<ol style="margin:6px 0;padding-left:20px"><li><a href="https://dune.com/auth/register" target="_blank" rel="noopener">dune.com</a>에 가입</li><li>오른쪽 위 프로필 → Settings → API → Create new API key</li><li>복사한 키를 아래에 붙여넣고 저장</li></ol><div style="display:flex;gap:6px;flex-wrap:wrap"><input id="k-dune-in" placeholder="Dune API 키" autocomplete="off" spellcheck="false" style="flex:1 1 220px;min-height:40px"><button type="button" id="k-dune-save" style="min-height:40px">저장</button></div><p class="sub" style="margin-top:6px">키는 이 기기 브라우저에만 저장돼요. 그동안은 <a href="./cvd.html#${encodeURIComponent(C.sym)}">CVD</a>에서 현물 매수·매도 흐름을 대신 볼 수 있어요.</p></div>`);

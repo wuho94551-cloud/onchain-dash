@@ -11,12 +11,12 @@
 
 결과
 - flow/코인.json   {b, a 토큰 주소, s 유통량, d 첫날, i [하루에 들어온 양], o [나간 양]} 1년 치. 날짜는 UTC 기준 하루(한국 시간 오전 9시부터 다음 날 9시), 못 센 날은 null
-- flow.json       {v, t 계산한 시각, d 마지막 날, n 코인 수, ev 최근 40일의 입금 폭증, c {코인: [평소 하루 입금, 마지막 날 입금, 마지막 날 출금] 유통량의 %}}
+- flow.json       {v, t 계산한 시각, d 마지막 날, n 코인 수, ev 최근 14일의 입금 폭증, c {코인: [평소 하루 입금, 마지막 날 입금, 마지막 날 출금 (유통량의 %), 토큰 주소 앞 8자리]}}. c와 n에는 이더리움에서 거래소로 꾸준히 드나드는 코인만
 - flow-log.json   {v, t, d, ev 1년 치 입금 폭증}
 - coins.json      {t 고친 때, w 지갑 목록의 지문, c 코인 목록}
 
-입금 폭증(ev): 하루에 거래소로 들어온 양이 그 코인 평소(앞 30일의 가운데 값)의 10배와 유통량의 1%를 넘은 날. 같은 코인은 14일에 한 번만 새로 세요.
-{b, d 날짜, i 들어온 양 %, x 평소의 몇 배, o 나간 양 %, r 그날 가격이 움직인 %, e 다음 날 05시(UTC) 가격, l·h·c 그 뒤 3일의 저점·고점·끝 %}. 가격 칸은 가격 파일이 올라온 뒤에 채워요
+입금 폭증(ev): 하루에 거래소로 들어온 양이 그 코인 평소(앞 30일의 가운데 값)의 10배와 유통량의 1%를 넘은 날. 한 번 적은 것은 나중에 유통량이 바뀌어도 고치지 않아요.
+{b, s 바이낸스 선물(코인USDT가 아닐 때만), d 날짜, i 들어온 양 %, x 평소의 몇 배, o 나간 양 %, r 그날 가격이 움직인 %, l·h·c 다음 날 05시(UTC)부터 사흘의 저점·고점·끝 %}. 가격 칸은 가격 파일이 올라온 뒤에 채워요
 """
 import csv, datetime as dt, hashlib, http.client, io, json, os, re, statistics, sys, time, urllib.error, urllib.request, zipfile
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
@@ -25,11 +25,12 @@ ARC = 'https://aws-public-blockchain.s3.us-east-2.amazonaws.com/'
 BNL = 'https://s3-ap-northeast-1.amazonaws.com/data.binance.vision'
 CG = 'https://api.coingecko.com/api/v3/'
 RPC = ['https://ethereum-rpc.publicnode.com', 'https://eth.drpc.org', 'https://1rpc.io/eth']
-KEEP, NEW, X, S, COOL, MED, WAIT, HOLD = 365, 60, 10, 1, 14, 30, 5, 72   # 1년 치, 새 코인은 60일 치부터, 10배, 1%, 14일, 30일, 5시간 뒤부터 72시간
+KEEP, NEW, X, S, MED, WAIT, HOLD = 365, 60, 10, 1, 30, 5, 72   # 1년 치, 새 코인은 60일 치부터, 10배, 1%, 앞 30일, 5시간 뒤부터 72시간
+LEAVE = re.compile('USD|EUR|XAU|PAXG|^BNB$')   # 스테이블코인, 금, 이더리움에 껍데기만 남은 것은 새로 더하지 않아요
 COLS = ['token_address', 'from_address', 'to_address', 'value']
 HERE = os.path.dirname(os.path.abspath(__file__))
 iso, day_of = lambda d: d.isoformat(), dt.date.fromisoformat
-sig = lambda v, n=4: float(f'{v:.{n}g}')
+def sig(v, n=4): v = float(f'{v:.{n}g}'); return int(v) if v == int(v) else v   # 앞에서 n자리만
 r2 = lambda v: round(v, 2)
 
 
@@ -118,17 +119,19 @@ def count(job):
 
 
 # ---- 입금 폭증 ----
-def surges(I, O, s, had=(), k0=0):
-    """들어온 양 I, 나간 양 O(하루씩, 못 센 날은 None), 유통량 s → [(날 번호, 들어온 %, 몇 배, 나간 %)]. 그날 전까지의 값만 써요.
-    had = 이미 적어 둔 날 번호, k0 = 여기서부터만 새로 찾아요 (적어 둔 것은 나중에 유통량이 바뀌어도 그대로 둬요)
-    거래소 이동이 거의 없는 코인은 평소 값이 0에 가까워서 조금만 들어와도 몇백 배가 되니 빼요: 앞 30일 중 이동 있는 날이 60%, 드나든 양의 가운데 값이 유통량의 0.01%는 돼야 해요"""
-    out, had = [], [*had]
-    for k in range(max(12, k0), len(I)):
-        w = [(a, b) for a, b in zip(I[max(0, k - MED):k], O[max(0, k - MED):k]) if a is not None]
-        if I[k] is None or len(w) < 12 or any(abs(k - h) < COOL for h in had): continue
-        both = [a + b for a, b in w]; m = statistics.median(a for a, _ in w)
-        if m > 0 and I[k] >= X * m and I[k] >= s * S / 100 and statistics.median(both) >= s * 1e-4 and sum(b > 0 for b in both) >= len(w) * .6:
-            had.append(k); out.append((k, I[k] / s * 100, I[k] / m, O[k] / s * 100))
+def usual(I, O, s, k):
+    """k번째 날 전 30일의 평소 하루 입금(가운데 값). 이더리움에서 거래소로 드나드는 일이 드문 코인은 None: 평소 값이 0에 가까워서 조금만 들어와도 몇백 배가 돼요.
+    이동 있는 날이 60%, 드나든 양의 가운데 값이 유통량의 0.01%는 돼야 해요"""
+    w = [(a, b) for a, b in zip(I[max(0, k - MED):k], O[max(0, k - MED):k]) if a is not None]; both = [a + b for a, b in w]
+    if len(w) >= 12 and statistics.median(both) >= s * 1e-4 and sum(b > 0 for b in both) >= len(w) * .6: return statistics.median(a for a, _ in w)
+
+
+def surges(I, O, s, days):
+    """들어온 양 I, 나간 양 O(하루씩, 못 센 날은 None), 유통량 s, 볼 날 번호 days → [(날 번호, 들어온 %, 몇 배, 나간 %)]. 그날 전까지의 값만 써요"""
+    out = []
+    for k in days:
+        m = usual(I, O, s, k)
+        if m and I[k] is not None and I[k] >= X * m and I[k] >= s * S / 100: out.append((k, I[k] / s * 100, I[k] / m, O[k] / s * 100))
     return out
 
 
@@ -157,7 +160,7 @@ def fill(e, sym, px, last, old):
     if 'c' not in e and d + dt.timedelta(4) <= last:
         for k in range(1, 5): H.update(px.day(sym, iso(d + dt.timedelta(k))) or {})
         a = t0 + WAIT; L = [H[t] for t in range(a, a + HOLD) if t in H]
-        if a - 1 in H and len(L) == HOLD: p = H[a - 1][2]; e.update(e=p, l=r2((min(x[1] for x in L) / p - 1) * 100), h=r2((max(x[0] for x in L) / p - 1) * 100), c=r2((L[-1][2] / p - 1) * 100))
+        if a - 1 in H and len(L) == HOLD: p = H[a - 1][2]; e.update(l=r2((min(x[1] for x in L) / p - 1) * 100), h=r2((max(x[0] for x in L) / p - 1) * 100), c=r2((L[-1][2] / p - 1) * 100))
 
 
 # ---- 코인 목록 고치기 ----
@@ -173,7 +176,7 @@ def refresh(C, px, last):
     N = {b: [y, a, n, sig(sup[a], 6) if sup.get(a) else s] for b, (y, a, n, s) in C.items()}; seen = {y for y, *_ in C.values()}; live = iso(last)
     for p in listing(BNL, 'data/futures/um/daily/klines/', '/'):
         y = p.split('/')[-2]; m = re.fullmatch(r'(1000000|10000|1000|1M)?([A-Z0-9]+?)USDT', y)
-        if not m or y in seen or m[2] in N or m[2] not in by: continue
+        if not m or y in seen or m[2] in N or m[2] not in by or LEAVE.search(m[2]): continue
         k = {None: 1, '1M': 1e6}.get(m[1]) or float(m[1]); H = px.day(y, live)
         if not H: continue   # 거래가 끝난 선물
         c = H[max(H)][2] / k; z = [q for q in by[m[2]] if q[0] and .7 < q[0] / c < 1.4 and q[2]]
@@ -198,15 +201,15 @@ def main(out):
         try: C, tm = refresh(C, px, last), int(time.time())
         except Exception as e: print('코인 목록은 그대로 써요:', repr(e)[:200], flush=True)
     # 코인마다 빠진 날 찾기. 지갑 목록이 바뀌면 처음부터 다시 세요 (옛 목록으로 센 평소 값과 견주면 안 돼요)
-    H, need, was = {}, {}, set(); D = [iso(start + dt.timedelta(n)) for n in range(KEEP)]; pos = {d: n for n, d in enumerate(D)}
+    H, need, todo = {}, {}, {}; D = [iso(start + dt.timedelta(n)) for n in range(KEEP)]; pos = {d: n for n, d in enumerate(D)}
     for b, (y, a, n, s) in C.items():
         o = None if fresh else read(f'flow/{b}.json'); I, O = [None] * KEEP, [None] * KEEP; miss = range(0 if fresh else KEEP - NEW, KEEP)
         if o and o['a'] == a:
             k0 = (day_of(o['d']) - start).days
             for k, (i, q) in enumerate(zip(o['i'], o['o'])):
                 if 0 <= k + k0 < KEEP: I[k + k0], O[k + k0] = i, q
-            was.add(b); miss = [k for k in range(max(0, k0 + len(o['i']) - 10), KEEP) if I[k] is None]
-        H[b] = [I, O]
+            miss = [k for k in range(max(0, k0 + len(o['i']) - 10), KEEP) if I[k] is None]
+        H[b], todo[b] = [I, O], miss
         for k in miss: need.setdefault(D[k], {})[a] = b
     print(f'{len(C)}개 코인, {D[0]}~{D[-1]}, 셀 날 {len(need)}일', flush=True)
     with ProcessPoolExecutor(min(3, os.cpu_count() or 1)) as ex:
@@ -214,17 +217,17 @@ def main(out):
             for b, v in (R or {}).items():
                 for j in (0, 1): H[b][j][pos[d]] = sig(v[j] / 10 ** C[b][2])
             if n % 30 == 0: print(d, f'{time.time() - t0:.0f}초', flush=True)
-    L = {'d': '', 'ev': []} if fresh else read('flow-log.json', {'d': '', 'ev': []}); ev, now_c = [e for e in L['ev'] if e['d'] >= D[0]], {}
+    ev, now_c = [] if fresh else [e for e in read('flow-log.json')['ev'] if e['d'] >= D[0]], {}
     for b, (I, O) in H.items():
-        s, had = C[b][3], [pos[e['d']] for e in ev if e['b'] == b]; k0 = pos.get(L['d'], KEEP) - 9 if b in was else 0   # 늦게 받은 날이 있을 수 있어서 열흘 앞부터
-        ev += [{'b': b, 'd': D[k], 'i': sig(i, 3), 'x': sig(x, 3), 'o': sig(o, 3)} for k, i, x, o in surges(I, O, s, had, k0)]; w = [a for a in I[-MED - 1:-1] if a is not None]
-        if I[-1] is not None and len(w) >= 12: now_c[b] = [sig(v / s * 100, 3) for v in (statistics.median(w), I[-1], O[-1])]
+        y, _, _, s = C[b]; sym = {} if y == b + 'USDT' else {'s': y}; m = usual(I, O, s, KEEP - 1)
+        ev += [{'b': b, **sym, 'd': D[k], 'i': sig(i, 3), 'x': sig(x, 3), 'o': sig(o, 3)} for k, i, x, o in surges(I, O, s, todo[b])]
+        if I[-1] is not None and m is not None: now_c[b] = [*(sig(v / s * 100, 3) for v in (m, I[-1], O[-1])), C[b][1][2:10]]
         k0 = next((k for k, a in enumerate(I) if a is not None), KEEP)
         if k0 < KEEP: write(f'flow/{b}.json', {'b': b, 'a': C[b][1], 's': s, 'd': D[k0], 'i': I[k0:], 'o': O[k0:]})
-    old = '' if fresh else iso(end - dt.timedelta(20))
+    old = '' if fresh else iso(end - dt.timedelta(NEW + 15))
     with ThreadPoolExecutor(16) as ex: list(ex.map(lambda e: fill(e, C[e['b']][0], px, last, old), ev))
     ev.sort(key=lambda e: (e['d'], e['i']), reverse=True); head = {'v': 1, 't': int(time.time() * 1000), 'd': D[-1]}
-    write('flow-log.json', {**head, 'ev': ev}); write('flow.json', {**head, 'n': len(now_c), 'ev': [e for e in ev if e['d'] > iso(end - dt.timedelta(40))], 'c': now_c}); write('coins.json', {'t': tm, 'w': mark, 'c': C})
+    write('flow-log.json', {**head, 'ev': ev}); write('flow.json', {**head, 'n': len(now_c), 'ev': [e for e in ev if e['d'] > iso(end - dt.timedelta(14))], 'c': now_c}); write('coins.json', {'t': tm, 'w': mark, 'c': C})
     print(f'끝: {len(now_c)}개 코인, 입금 폭증 {len(ev)}건 (마지막 날 {sum(e["d"] == D[-1] for e in ev)}건), {time.time() - t0:.0f}초')
 
 
