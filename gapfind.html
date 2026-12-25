@@ -132,7 +132,7 @@ td.q{white-space:normal;min-width:150px;font-family:var(--sans);font-size:13px;t
     </ul>
   </details>
 </section>
-<script src="./common.js?v=70"></script>
+<script src="./common.js?v=71"></script>
 <script src="./xgap.js?v=1"></script>
 <script>
 {
@@ -451,12 +451,14 @@ const wTag=(x,s)=>{const w=XR?.W?.[x]?.get(s);if(!w)return'';return(w.w?' <span 
 /* 열리면 알림: 막힌 줄을 폰 알림 워커의 감시 목록(/cxw)에 올려요. 워커가 키 없이 볼 수 있는 상태는 이 네 곳뿐이라, 싼 곳이나 비싼 곳이 여기 있을 때만 버튼을 보여요 */
 const XPUB=new Set(['gate','bithumb','bitget','kucoin']),XWK='od-cxw';let XWL=LS.get(XWK,[]),XSHOWN=[];
 const xwId=(s,c,x)=>`${s}:${c}:${x}`;
+/* 탭을 두 개 열어 두고 써도 서로 덮지 않게, 고치기 전에 저장된 목록을 다시 읽어요 */
+const xwRead=()=>{XWL=LS.get(XWK,[])};addEventListener('storage',e=>{if(e.key===XWK){xwRead();xwDraw();xdraw()}});
 function xwDraw(){$('#xwbox').hidden=!XWL.length;$('#xwl').innerHTML=XWL.map(w=>`<span class="pill">${esc(w.s)} ${XN[w.c]}→${XN[w.x]} ${pcT(w.g0,1)} <button type="button" class="ghost xwdel" data-id="${esc(w.id)}" aria-label="${esc(w.s)} 알림 빼기" style="padding:0 6px">×</button></span>`).join(' ')}
 async function xwPush(){if(!OD.workerCfg()){$('#xwmsg').innerHTML='이 브라우저에만 저장했어요. 폰으로 받으려면 <a href="./alert.html">폰 알림</a>에서 워커를 연결하고 다시 눌러 주세요';return}
   $('#xwmsg').textContent='워커에 올리는 중…';
   try{const r=await OD.workerPut('/cxw',XWL);$('#xwmsg').textContent=`워커에 ${r.n??XWL.length}개 올렸어요. 막혔던 쪽이 열리면 그때 가격 차와 함께 텔레그램으로 알려요`}
   catch(e){$('#xwmsg').textContent=`워커에 못 올렸어요 (${e.message}). 워커 코드를 이번 버전으로 다시 붙여 넣었는지 확인해 주세요`}}
-function xwAdd(c){const {C,X}=c.m,id=xwId(c.s,C.x,X.x);if(XWL.some(w=>w.id===id))return;
+function xwAdd(c){const {C,X}=c.m,id=xwId(c.s,C.x,X.x);xwRead();if(XWL.some(w=>w.id===id))return xwDraw();
   if(XWL.length>=6){$('#xwmsg').textContent='알림은 6개까지예요. 위 목록에서 하나를 빼고 다시 눌러 주세요';return}
   /* 워커가 볼 수 있는 상태(키 없이 공개된 곳)로만 다시 판단해서 그때도 막혀 있었으면 st0로 넘겨요. 워커가 처음 볼 때 이미 열려 있으면 바로 알려 줘요 */
   const p=xRoute(c.s,C,X,true);XWL.push({id,s:c.s,c:C.x,x:X.x,g0:+c.m.g.toFixed(2),t:Date.now(),...(p.st==='shut'?{st0:'shut'}:{})});LS.set(XWK,XWL);xwDraw();xdraw();xwPush()}
@@ -588,7 +590,7 @@ function xdraw(){if(!XR)return;const f=+$('#xgap').value||0,minV=+$('#xvol').val
 $('#xgo').onclick=()=>{saveSet();xscan()};
 $('#xqgo').onclick=()=>xquotes();
 $('#xres').addEventListener('click',e=>{const b=e.target.closest('button.xw');if(b&&XSHOWN[+b.dataset.i])xwAdd(XSHOWN[+b.dataset.i])});
-$('#xwl').addEventListener('click',e=>{const b=e.target.closest('button.xwdel');if(!b)return;XWL=XWL.filter(w=>w.id!==b.dataset.id);LS.set(XWK,XWL);xwDraw();xdraw();xwPush()});
+$('#xwl').addEventListener('click',e=>{const b=e.target.closest('button.xwdel');if(!b)return;xwRead();XWL=XWL.filter(w=>w.id!==b.dataset.id);LS.set(XWK,XWL);xwDraw();xdraw();xwPush()});
 xwDraw();
 for(const k of XK)$('#'+k).onchange=()=>{saveSet();xdraw()};
 

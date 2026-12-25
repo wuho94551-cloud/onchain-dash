@@ -22,7 +22,7 @@ async function loadCfg(env) {
   if (env.STATE && !env.DRY) { try { const v = await env.STATE.get('cfg'); if (v) { const o = JSON.parse(v); if (o && typeof o === 'object') return { ...o, _src: 'site' }; } } catch (e) {} }
   const c = cfgOf(env); return { ...c, _src: env.CONFIG == null || env.CONFIG === '' ? '' : 'cloudflare' };
 }
-const WORKER_V = 12; /* 12: /test·/run·/weekly도 SITE_KEY가 있어야 열림. 11: 상장 되돌림 숏이 낸 펀딩비가 6%를 넘으면 24시간이 안 됐어도 정리하라고 알림. 10: 빗썸 원화 상장도 봄, 상장 되돌림 손절을 6시간 고점에서 1시간 고점으로, 바이낸스 선물이 없는 코인의 상장은 뺌. 9: Bybit에서 이름이 다른 코인 7개 추가, 알림선을 화면에 보이던 계약 단위로 비교. 8: 바이낸스가 Cloudflare를 막아서 시세를 MEXC·Bybit·쿠코인에서 받음, 알림을 먼저 보내고 기록은 나중에. 7: 업비트 원화 상장 되돌림 알림, 투매 반등에 '평소 변동의 2배' 기준. 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
+const WORKER_V = 13; /* 13: 사이트의 자동 백업(/backup)을 보관. 12: /test·/run·/weekly도 SITE_KEY가 있어야 열림. 11: 상장 되돌림 숏이 낸 펀딩비가 6%를 넘으면 24시간이 안 됐어도 정리하라고 알림. 10: 빗썸 원화 상장도 봄, 상장 되돌림 손절을 6시간 고점에서 1시간 고점으로, 바이낸스 선물이 없는 코인의 상장은 뺌. 9: Bybit에서 이름이 다른 코인 7개 추가, 알림선을 화면에 보이던 계약 단위로 비교. 8: 바이낸스가 Cloudflare를 막아서 시세를 MEXC·Bybit·쿠코인에서 받음, 알림을 먼저 보내고 기록은 나중에. 7: 업비트 원화 상장 되돌림 알림, 투매 반등에 '평소 변동의 2배' 기준. 6: 투매 반등 A+ 알림과 24시간 뒤 결과 */
 async function tg(env, cfg, text) {
   if (!env.TG_TOKEN) throw new Error('봇 토큰(TG_TOKEN)이 없어요');
   if (!cfg.chat) throw new Error(cfg._bad ? 'CONFIG를 읽을 수 없어요 (JSON 형식 오류)' : 'CONFIG에 chat id가 없어요');
@@ -912,6 +912,20 @@ export default {
         const k = u.pathname.slice(1);
         if (req.method === 'POST') { const b = await req.json(); if (!Array.isArray(b)) return jsn({ error: '배열이어야 해요' }, 400); await env.STATE.put(k, JSON.stringify(b.slice(0, 500))); return jsn({ ok: true, n: b.length }); }
         return jsn(JSON.parse(await env.STATE.get(k) || '[]'));
+      }
+      /* v13: 사이트의 자동 백업. 기기마다 하루 하나(bk:기기:20261225, 45일)와 달마다 하나(bk:기기:202612, 계속). 내용은 사이트가 압축한 글자(OD2:…) 그대로 두고 읽지 않음 */
+      if (u.pathname === '/backup') {
+        if (!env.STATE) return jsn({ error: 'KV(STATE)가 연결되지 않았어요' }, 500);
+        if (req.method === 'POST') {
+          const b = await req.json().catch(() => null); if (!b || !/^[a-z0-9]{4,20}$/.test(b.dev) || !/^OD[12]:/.test(b.code) || b.code.length > 8e6) return jsn({ error: '백업 형식이 아니에요' }, 400);
+          const t = Date.now(), d = new Date(t + 9 * 36e5).toISOString().slice(0, 10).replace(/-/g, ''), metadata = { t, n: String(b.name || '').slice(0, 40), s: String(b.sum || '').slice(0, 160) };
+          await env.STATE.put(`bk:${b.dev}:${d}`, b.code, { metadata, expirationTtl: 45 * 86400 }); await env.STATE.put(`bk:${b.dev}:${d.slice(0, 6)}`, b.code, { metadata });
+          return jsn({ ok: true, t });
+        }
+        const k = u.searchParams.get('k');
+        if (k) { const c = /^bk:[a-z0-9]{4,20}:\d{6,8}$/.test(k) && await env.STATE.get(k); return c ? txt(c) : jsn({ error: '그 백업은 남아 있지 않아요' }, 404); }
+        const { keys } = await env.STATE.list({ prefix: 'bk:' });
+        return jsn({ list: keys.map(x => ({ k: x.name, ...x.metadata })).sort((x, y) => y.t - x.t) });
       }
       if (u.pathname === '/candlog') { /* 읽기 전용: 워커가 남긴 반등 후보 기록 */
         return jsn(env.STATE ? JSON.parse(await env.STATE.get('candlog') || '[]') : []);

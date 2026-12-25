@@ -225,7 +225,7 @@ table.ov tbody tr{cursor:pointer}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=70"></script>
+<script src="./common.js?v=71"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -273,11 +273,13 @@ function cleanItem(x){const side=s=>s&&int(s.c)&&adr(s.addr)?{c:+s.c,addr:s.addr
   return{id:str(x.id,120)||`${sym}:${A.c}:${B.c}`,sym,size:+x.size>0?+x.size:1000,A,B,
     pool:p?{addr:p.addr,oracle:p.oracle,ia:int(p.ia),ib:int(p.ib),sa:p.sa,sb:p.sb,da:int(p.da),db:int(p.db)}:null,
     wallets:(Array.isArray(x.wallets)?x.wallets:[]).filter(w=>w&&/^(host|bsc|ton)$/.test(w.ch)&&adr(w.addr)).map(w=>({ch:w.ch,addr:w.addr,label:str(w.label,60)}))}}
-let ITEMS=[].concat(LS.get('od-gap',null)||[]).map(cleanItem).filter(Boolean);if(!ITEMS.length)ITEMS=[EVAA];
+const readItems=()=>{const L=[].concat(LS.get('od-gap',null)||[]).map(cleanItem).filter(Boolean);return L.length?L:[EVAA]};let ITEMS=readItems();
 let CUR=LS.get('od-gap-cur',ITEMS[0].id);if(!ITEMS.find(x=>x.id===CUR))CUR=ITEMS[0].id;
 let TH={...TH0,...LS.get('od-gap-th',{})};delete TH.conv;/* 예전 '단순−실효' 기준은 버림 */
 const item=()=>ITEMS.find(x=>x.id===CUR)||ITEMS[0];
-const saveItems=()=>LS.set('od-gap',ITEMS);
+/* 탭을 두 개 열어 두고 써도 서로 덮지 않게, 고치기 바로 전에 저장된 목록을 다시 읽고 그 위에 고쳐요 */
+const edit=f=>{ITEMS=readItems();f();LS.set('od-gap',ITEMS)};
+addEventListener('storage',e=>{if(e.key!=='od-gap')return;ITEMS=readItems();const gone=!ITEMS.some(x=>x.id===CUR);if(gone)CUR=ITEMS[0].id;fillSel();if(gone){reset();load()}else drawWallets(item())});
 
 /* ---- JSON-RPC: 묶음 요청, 안 되는 노드는 하나씩 ---- */
 async function rpcPost(u,body,ms=25000){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);
@@ -816,9 +818,9 @@ function reset(){GEN++;S={};LPEV=null;lpSeen=null;CEX=null;cexAt=0;RPREV={};B24=
   const it=item();drawPool(it);drawLp(it);drawCex();drawWallets(it);drawLadder(it);drawCap(it);drawFlow(it);drawVenues(it);drawPerps(it);drawHist(it);drawOverview();
   for(const id of ['c3','c4'])if(CHS[id]){CHS[id].c.remove();delete CHS[id]}LASTRB=null;$('#c3 .emp').textContent='날짜를 고르고 "다시 그리기"를 누르세요';$('#c3 .emp').style.display='grid';$('#lg3').innerHTML='';$('#lg4').innerHTML='';$('#hlp').innerHTML='';$('#hst').textContent='';$('#hsigw').hidden=true;$('#hsig').innerHTML=''}
 $('#sel').onchange=()=>{CUR=$('#sel').value;LS.set('od-gap-cur',CUR);fillSel();reset();load()};
-$('#size').onchange=()=>{const v=+$('#size').value;if(v>0){item().size=v;saveItems();tick=0;load()}};
+$('#size').onchange=()=>{const v=+$('#size').value;if(v>0){edit(()=>{item().size=v});tick=0;load()}};
 $('#rf').onclick=()=>{tick=0;cexAt=0;load()};
-$('#delt').onclick=()=>{if(ITEMS.length<=1){OD.toast('마지막 토큰은 뺄 수 없어요');return}ITEMS=ITEMS.filter(x=>x.id!==CUR);saveItems();CUR=ITEMS[0].id;LS.set('od-gap-cur',CUR);fillSel();reset();load()};
+$('#delt').onclick=()=>{ITEMS=readItems();if(ITEMS.length<=1){OD.toast('마지막 토큰은 뺄 수 없어요');return}edit(()=>{ITEMS=ITEMS.filter(x=>x.id!==CUR)});CUR=ITEMS[0].id;LS.set('od-gap-cur',CUR);fillSel();reset();load()};
 const chOpts=sel=>Object.entries(CH).map(([c,v])=>`<option value="${c}"${+c===sel?' selected':''}>${v.n}</option>`).join('');
 $('#ma').innerHTML=chOpts(56);$('#mb').innerHTML=chOpts(85918);
 let POOLS=[];
@@ -832,7 +834,7 @@ function ppChains(){const P=POOLS[+$('#pp').value];if(!P)return;const o=P.toks.m
 $('#addt').onclick=async()=>{const b=$('#addbox');b.hidden=!b.hidden;if(b.hidden||POOLS.length)return;$('#pp').innerHTML='<option>불러오는 중…</option>';
   try{POOLS=await sdk();$('#pp').innerHTML=POOLS.map((p,i)=>`<option value="${i}">${esc(p.sym)} (${p.toks.length}개 체인)</option>`).join('');ppChains()}catch(e){$('#pp').innerHTML='<option>목록을 못 받았어요</option>'}};
 $('#pp').onchange=ppChains;
-function addItem(x){x=cleanItem(x);if(!x){OD.toast('주소를 확인하세요','토큰 주소만 넣어 주세요');return}if(ITEMS.find(y=>y.id===x.id)){CUR=x.id}else{ITEMS.push(x);CUR=x.id}saveItems();LS.set('od-gap-cur',CUR);$('#addbox').hidden=true;fillSel();reset();load()}
+function addItem(x){x=cleanItem(x);if(!x){OD.toast('주소를 확인하세요','토큰 주소만 넣어 주세요');return}edit(()=>{if(!ITEMS.some(y=>y.id===x.id))ITEMS.push(x)});CUR=x.id;LS.set('od-gap-cur',CUR);$('#addbox').hidden=true;fillSel();reset();load()}
 $('#ppadd').onclick=()=>{const P=POOLS[+$('#pp').value];if(!P)return;const a=P.toks[+$('#pa').value],b=P.toks[+$('#pb').value];if(!a||!b||a===b){OD.toast('서로 다른 두 체인을 고르세요');return}
   addItem({id:`${a.sym}:${a.c}:${b.c}`,sym:a.sym,size:1000,A:{c:a.c,addr:a.addr,dec:a.dec},B:{c:b.c,addr:b.addr,dec:b.dec},pool:{addr:P.addr,oracle:P.oracle,ia:a.i,ib:b.i,sa:a.s,sb:b.s,da:a.sd??a.dec,db:b.sd??b.dec},wallets:[]})};
 async function guessDec(c,addr){const ds=CH[c]?.ds;if(ds==='ton'){try{return await tonDec(addr)}catch(e){return 9}}try{if(evm(ds)&&/^0x/i.test(addr))return await edec(ds,addr)}catch(e){}return 18}
@@ -845,12 +847,12 @@ $('#madd').onclick=async()=>{const sym=$('#mn').value.trim().toUpperCase(),ca=+$
   if(!x)OD.toast('링크에 든 토큰을 읽지 못했어요','갭 찾기에서 다시 눌러 주세요');else{
   /* 같은 토큰·같은 두 체인·같은 주소면 (A·B 순서가 달라도) 이미 있는 항목을 보여 줌 */
   const key=o=>[o.A,o.B].map(s=>s.c+':'+s.addr.toLowerCase()).sort().join('|'),dup=ITEMS.find(y=>y.id===x.id||(y.sym===x.sym&&key(y)===key(x)));if(dup)x.id=dup.id;
-  if(!dup){ITEMS.push(x);OD.toast(x.sym+' 감시를 시작했어요',[x.A,x.B].map(s=>chN(s.c)+' '+short(s.addr)).join(' · '))}CUR=x.id;saveItems();LS.set('od-gap-cur',CUR);
-  if(x.A.dec==null||x.B.dec==null)Promise.all([x.A.dec??guessDec(x.A.c,x.A.addr),x.B.dec??guessDec(x.B.c,x.B.addr)]).then(([da,db])=>{const it=ITEMS.find(y=>y.id===x.id);if(!it)return;it.A.dec??=da;it.B.dec??=db;if(it.pool){it.pool.da??=it.A.dec;it.pool.db??=it.B.dec}saveItems();if(CUR===it.id){tick=0;load()}})}}}
+  if(!dup){edit(()=>ITEMS.push(x));OD.toast(x.sym+' 감시를 시작했어요',[x.A,x.B].map(s=>chN(s.c)+' '+short(s.addr)).join(' · '))}CUR=x.id;LS.set('od-gap-cur',CUR);
+  if(x.A.dec==null||x.B.dec==null)Promise.all([x.A.dec??guessDec(x.A.c,x.A.addr),x.B.dec??guessDec(x.B.c,x.B.addr)]).then(([da,db])=>{edit(()=>{const it=ITEMS.find(y=>y.id===x.id);if(!it)return;it.A.dec??=da;it.B.dec??=db;if(it.pool){it.pool.da??=it.A.dec;it.pool.db??=it.B.dec}});if(CUR===x.id){tick=0;load()}})}}}
 $('#wadd').onclick=()=>{const it=item(),ch=$('#wch').value,addr=$('#wad').value.trim(),label=$('#wlb').value.trim();
   if(ch==='host'||ch==='bsc'){if(!/^0x[0-9a-fA-F]{40}$/.test(addr)){OD.toast('0x로 시작하는 주소를 넣으세요');return}}else if(addr.length<40){OD.toast('TON 주소를 확인하세요');return}
-  it.wallets=it.wallets||[];if(!it.wallets.find(w=>w.ch===ch&&w.addr.toLowerCase()===addr.toLowerCase()))it.wallets.push({ch,addr,label});saveItems();$('#wad').value='';$('#wlb').value='';drawWallets(it);drawLp(it);loadWallets(it)};
-$('#wal').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(!b)return;const it=item();it.wallets.splice(+b.dataset.wdel,1);saveItems();drawWallets(it);drawLp(it)});
+  edit(()=>{const W=item().wallets;if(!W.some(w=>w.ch===ch&&w.addr.toLowerCase()===addr.toLowerCase()))W.push({ch,addr,label})});$('#wad').value='';$('#wlb').value='';drawWallets(item());drawLp(item());loadWallets(item())};
+$('#wal').addEventListener('click',e=>{const b=e.target.closest('[data-wdel]');if(!b)return;const d=item().wallets[+b.dataset.wdel];edit(()=>{const it=item();it.wallets=it.wallets.filter(w=>!(d&&w.ch===d.ch&&w.addr===d.addr))});drawWallets(item());drawLp(item())});
 const thIn=()=>{$('#t-arb').value=TH.arb;$('#t-rec').value=TH.rec;$('#t-win').value=TH.win;$('#t-cov').value=TH.cov;$('#cost').value=TH.cost};thIn();
 $('#cost').onchange=()=>{const v=+$('#cost').value;if(v>=0){TH.cost=v;LS.set('od-gap-th',TH);tick=0;load()}};
 $('#tsave').onclick=async()=>{TH={...TH,arb:+$('#t-arb').value||TH0.arb,rec:+$('#t-rec').value||TH0.rec,win:+$('#t-win').value||TH0.win,cov:+$('#t-cov').value||TH0.cov};LS.set('od-gap-th',TH);

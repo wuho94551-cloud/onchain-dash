@@ -11,6 +11,14 @@ document.addEventListener('error',e=>{const i=e.target;if(!i||i.tagName!=='IMG')
   else if(i.matches('.ic'))i.style.visibility='hidden'},true);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ---- 저장 공간 ----
+   브라우저는 이 주소에 5백만 글자쯤만 줘요 (차트 사이트와 나눠 써요). 꽉 차면 저장이 말없이 실패해서 기록이 사라지니, 다시 받으면 되는 저장본을 비우고 한 번 더 해 본 뒤 그래도 안 되면 알려요 ---- */
+const ROOM=/^(od-snap:|od-last:|cg:|od-gapfind-last2$|od-os-h4$|od-bin-syms$|od-unlock-sum$|od-xgap$|od-icons$|kimp-names$)/;let fullAt=0;
+{const P=Storage.prototype,put=P.setItem;P.setItem=function(k,v){try{return put.call(this,k,v)}catch(e){if(this!==localStorage||ROOM.test(k)||!/quota/i.test(e.name+e.message))throw e;
+  for(const x of Object.keys(localStorage))if(ROOM.test(x))localStorage.removeItem(x);
+  try{return put.call(this,k,v)}catch(e2){if(Date.now()-fullAt>36e5){fullAt=Date.now();toast('저장 공간이 꽉 찼어요','방금 것은 저장하지 못했어요. ⇄에서 파일로 저장해 두고 오래된 기록을 지워 주세요')}throw e2}}}}
+/* 이 기기에 남기는 기록 수. 넘으면 오래된 것부터 빠져요. 후보 기록은 하루 20~30건이라 반 년 넘게 담겨요 */
+const CAP={'od-cand-log':5000,'od-cand-xlog':5000,'od-siglog':2000,'od-os-log':2000,'od-ul-log':1000};
 /* ---- 바이낸스 요청 한도와 거절 ----
    바이낸스는 인터넷 주소 하나가 1분 동안 보낼 수 있는 양을 정해 둬요 (선물 2,400, 현물 6,000. 요청마다 무게가 달라요).
    같은 인터넷을 쓰는 모든 탭·기기·프로그램이 그 한도를 나눠 써요. 그래서:
@@ -162,7 +170,10 @@ const shcss=`.od-sync{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.4
 .od-sync header{display:flex;justify-content:space-between;align-items:center}.od-sync header b{font-size:16px}.od-sync header button{background:transparent;color:var(--ink);border:0;min-height:32px;font-size:16px}
 .od-sync p{color:var(--mute);font-size:13px;margin:8px 0}.od-sync .h{display:block;margin:12px 0 6px}
 .od-sync textarea{width:100%;font:12px/1.4 var(--mono);color:var(--ink);background:transparent;border:1px solid var(--line);padding:8px;resize:vertical;word-break:break-all}
-.od-sync button[data-copy],.od-sync button[data-apply],.od-sync button[data-fapply]{margin-top:6px;min-height:38px;padding:0 14px}
+.od-sync button[data-copy],.od-sync button[data-apply],.od-sync button[data-fapply],.od-sync button[data-aapply]{margin-top:6px;min-height:38px;padding:0 14px}
+.od-sync .au{display:flex;gap:8px;font-size:13px;margin:8px 0}.od-sync .au>i{flex:none;width:8px;height:8px;border-radius:50%;margin-top:6px}.od-sync .au>span{flex:1;min-width:0}.od-sync a{color:inherit;text-underline-offset:3px}
+.od-sync form{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}.od-sync form input{flex:1 1 150px;min-width:0;min-height:38px;padding:0 10px}.od-sync form button{min-height:38px;padding:0 14px}
+.od-sync select{width:100%;min-height:40px;margin-top:8px;font:inherit}
 .od-sync .bt{display:flex;flex-wrap:wrap;gap:8px}.od-sync .bt button,.od-sync .fb{min-height:38px;padding:0 14px}
 .od-sync .fb{display:inline-flex;align-items:center;border:1px solid var(--line);cursor:pointer;font-size:14px}.od-sync .fb:focus-within{outline:2px solid var(--ink);outline-offset:2px}.od-sync .fb input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .od-hist{position:fixed;z-index:65;top:56px;right:12px;width:min(360px,calc(100vw - 24px));max-height:min(520px,75vh);overflow:auto;background:var(--bg);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);font-family:var(--sans);font-size:13px}
@@ -253,7 +264,7 @@ function netBoot(){const before=netBad(netGet()).join();netPaint();phPaint();if(
 function shell(){const t=document.getElementById('od-tools');if(!t||t.dataset.ok)return;t.dataset.ok=1;shellStyle();
   const cur=()=>document.documentElement.dataset.theme||'';
   t.innerHTML=`<button type="button" id="od-find" title="코인 검색 ( / )" aria-label="코인 검색">🔍</button><button type="button" id="od-net"></button><button type="button" id="od-sync" title="설정 옮기기 · 백업" aria-label="설정 옮기기 · 백업">⇄</button><button type="button" id="od-theme" title="화면 테마"></button><button type="button" id="od-bell" title="알림 기록" aria-label="알림 기록">🔔</button>`;
-  t.querySelector('#od-find').onclick=()=>openSearch();t.querySelector('#od-sync').onclick=openSync;t.querySelector('#od-net').onclick=openNet;netBoot();
+  t.querySelector('#od-find').onclick=()=>openSearch();t.querySelector('#od-sync').onclick=openSync;t.querySelector('#od-net').onclick=openNet;netBoot();bkPaint();
   const tb=t.querySelector('#od-theme'),paint=()=>{const th=THEMES.find(x=>x[0]===cur())||THEMES[0];tb.textContent=th[1];tb.title='화면 테마: '+th[2]+' (누르면 바뀜)';tb.setAttribute('aria-label',tb.title)};paint();
   tb.onclick=()=>{const i=THEMES.findIndex(x=>x[0]===cur());setTheme(THEMES[(i+1)%THEMES.length][0]);paint()};
   t.querySelector('#od-bell').onclick=openHist;bellBadge();
@@ -267,31 +278,39 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
   const first=ICN[sym]||alt;
   return `<img class="od-ic" style="${s}" src="${esc(first)}" alt="" loading="lazy" data-alt="${ICN[sym]?esc(alt):''}" data-b="${esc(t)}">`}
 /* ---- 설정 옮기기 · 백업 ----
+   저절로: 기록은 한 시간에 한 번 깃허브에(sigSync), 설정까지 전부는 여섯 시간에 한 번 내 워커에(bkPush).
    파일: 설정과 기록(후보 기록·매매 일지·실전 기록) 전부. 불러오면 설정은 파일 것으로 바뀌고, 기록·관심 코인·저장 지갑은 지우지 않고 합쳐요.
    코드: 설정만 짧게. 어느 쪽에도 API 키·토큰·워커 주소는 넣지 않고, 다시 받으면 되는 저장본(캐시)도 빼요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-siglog-t$|od-fx$|od-worker$|od-circ$|od-tokmap$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-bin-syms$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-xflow$|od-xw$|od-pocket$|od-cand-fill$|od-cand-fill-at$|od-gapfind-last2$|od-gapseen-|od-gap-h:|od-gap-code$|od-gap-fired$|od-os-h4$|od-os-seen$|od-ul-(?:upk|btk|bnk|upl|at)$|od-ln-at$|od-ring-seen$|od-study-sum$|od-bk-at$)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-siglog-t$|od-fx$|od-worker$|od-circ$|od-tokmap$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-bin-syms$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-xflow$|od-xw$|od-pocket$|od-cand-fill$|od-cand-fill-at$|od-gapfind-last2$|od-gapseen-|od-gap-h:|od-gap-code$|od-gap-fired$|od-os-h4$|od-os-seen$|od-ul-(?:upk|btk|bnk|upl|at)$|od-ln-at$|od-ring-seen$|od-study-sum$|od-bk-at$|od-bk-w$|od-rec-st$|od-dev$)/;
 const MINE=/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|bt-|jr-|pu-|st-|vw-|coin$|tf$)/;
 /* 기록은 파일에만 넣어요 (코드에 넣으면 수십만 글자가 돼요) */
-const RECS=/^(od-cand-log|od-cand-xlog|od-cand-cov|od-siglog|od-siglog-clr|od-journal|od-os-log|od-ul-log|od-plan-tm)$/;
+const RECS=/^(od-cand-log|od-cand-xlog|od-cand-cov|od-cand-clr|od-siglog|od-siglog-clr|od-journal|od-os-log|od-ul-log|od-plan-tm)$/;
 function syncKeys(rec){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&MINE.test(k)&&!SKIP.test(k)&&(rec||!RECS.test(k)))o[k]=localStorage.getItem(k)}return o}
 /* 합치기: 같은 것은 내용이 더 채워진 쪽을 남겨요 */
 const mUni=(a,b,key,pick=(x,y)=>Object.keys(y).length>Object.keys(x).length?y:x)=>{const m=new Map();for(const x of [...(a||[]),...(b||[])]){if(x==null)continue;const k=key(x);m.set(k,m.has(k)?pick(m.get(k),x):x)}return[...m.values()]};
 const mNew=(x,y)=>(y.u||0)>(x.u||0)?y:x,mTop=(L,n)=>L.sort((x,y)=>(y.t||0)-(x.t||0)).slice(0,n),mRow=x=>x.id||[x.k,x.b||x.s||x.sym,x.t].join('|');
 /* 신호 기록: 같은 신호를 두 기기가 따로 적었으면(72시간 안) 이 기기 것을 남기고 빈 칸만 채워요 */
-const mSig=(near,same)=>(a,b)=>{const L=[...a];for(const x of b){const y=L.find(z=>same(z,x));if(y){for(const c in x)if(y[c]==null)y[c]=x[c]}else if(!near(L,x))L.push(x)}return mTop(L,1500)};
+const mSig=(key,near,same)=>(a,b,n=CAP[key])=>{const L=[...a],G=new Map(),of=x=>G.get(x.b)||G.set(x.b,[]).get(x.b);for(const z of L)of(z).push(z);
+  for(const x of b){const g=of(x),y=g.find(z=>same(z,x));if(y){for(const c in x)if(y[c]==null)y[c]=x[c]}else if(!near(g,x)){L.push(x);g.push(x)}}return mTop(L,n)};
 const MERGE={'od-fav':(a,b)=>[...new Set([...a,...b])],'od-wallets':(a,b)=>mUni(a,b,x=>String(x.addr).toLowerCase()),'od-gap':(a,b)=>mUni(a,b,x=>x.id),'od-lines':(a,b)=>mUni(a,b,x=>x.id||JSON.stringify(x)),
-  'od-cand-log':mSig((L,x)=>!SETUP[x.k]||candNear(L,x.b,x.k,x.t),(z,x)=>z.b===x.b&&z.k===x.k&&z.t===x.t),
-  'od-cand-xlog':mSig((L,x)=>L.some(z=>z.b===x.b&&z.r===x.r&&Math.abs(z.t-x.t)<72*36e5),(z,x)=>z.b===x.b&&z.r===x.r&&z.t===x.t),
+  'od-cand-log':mSig('od-cand-log',(L,x)=>!SETUP[x.k]||candNear(L,x.b,x.k,x.t),(z,x)=>z.b===x.b&&z.k===x.k&&z.t===x.t),
+  'od-cand-xlog':mSig('od-cand-xlog',(L,x)=>L.some(z=>z.b===x.b&&z.r===x.r&&Math.abs(z.t-x.t)<72*36e5),(z,x)=>z.b===x.b&&z.r===x.r&&z.t===x.t),
   /* 빠짐없이 적힌 기간: 두 기간이 이어지면 합치고, 떨어져 있으면 나중 것 */
   'od-cand-cov':(a,b)=>!(b.t>0)?a:!(a.t>0)?b:a.a<=b.t&&b.a<=a.t?{...a,a:Math.min(a.a,b.a),t:Math.max(a.t,b.t)}:a.t>=b.t?a:b,
+  /* 후보 기록을 지운 때 {n 지운 번째, t 이 앞의 기록은 지움}. n이 큰 쪽이 나중 일 */
+  'od-cand-clr':(a,b)=>(b.n||0)>(a.n||0)?b:a,
   'od-siglog-clr':(a,b)=>Math.max(+a||0,+b||0),'od-siglog':(a,b)=>slMerge(b,a,+localStorage.getItem('od-siglog-clr')||0),
   'od-journal':(a,b)=>({trades:mUni(a.trades,b.trades,x=>x.id,mNew),memos:mUni(a.memos,b.memos,x=>x.id,mNew)}),
-  'od-os-log':(a,b)=>mTop(mUni(a,b,mRow),500),'od-ul-log':(a,b)=>{const G=[...a];for(const e of b)ulMerge(G,e);return mTop(G,300)},'od-plan-tm':(a,b)=>mTop(mUni(a,b,mRow),20)};
+  'od-os-log':(a,b,n=CAP['od-os-log'])=>mTop(mUni(a,b,mRow),n),'od-ul-log':(a,b,n=CAP['od-ul-log'])=>{const G=[...a];for(const e of b)ulMerge(G,e);return mTop(G,n)},'od-plan-tm':(a,b)=>mTop(mUni(a,b,mRow),20)};
 const syncOk=d=>Object.keys(d||{}).filter(k=>MINE.test(k)&&!SKIP.test(k)&&typeof d[k]==='string');
+/* 파일과 코드는 남이 만든 것일 수도 있어요. 글자에 태그 모양이 섞여 있으면 태그로 읽히지 않게 '<' 뒤에 보이지 않는 글자를 넣어 둬요 */
+const noTag=s=>{if(/\\u003c/i.test(s))try{s=JSON.stringify(JSON.parse(s))}catch(e){}return s.replace(/<(?=[a-z!?\/])/gi,'<\u200b')};
 function syncPut(d){const J=s=>{try{return JSON.parse(s)}catch(e){return null}},K=syncOk(d);
   /* '기록 지우기' 시각을 먼저 맞춰야 지운 실전 기록이 되살아나지 않아요 */
-  for(const k of K.sort((x,y)=>(y==='od-siglog-clr')-(x==='od-siglog-clr'))){const M=MERGE[k],a=M&&J(localStorage.getItem(k)),b=M&&J(d[k]);let v=d[k];if(M&&a!=null&&b!=null)try{v=JSON.stringify(M(a,b))}catch(e){continue}
-    localStorage.setItem(k,v)}
+  for(const k of K.sort((x,y)=>/-clr$/.test(y)-/-clr$/.test(x))){const M=MERGE[k],a=M&&J(localStorage.getItem(k)),b=M&&J(d[k]);let v=d[k];if(M&&a!=null&&b!=null)try{v=JSON.stringify(M(a,b))}catch(e){continue}
+    localStorage.setItem(k,noTag(v))}
+  /* 지운 뒤에 후보 기록을 일부러 다시 불러왔으면 살려 둬요. 그대로 두면 다음에 깃허브와 맞출 때 또 지워져요 */
+  if(K.includes('od-cand-log')){const c=LS.get('od-cand-clr',null);if(c&&c.t&&candLog().some(x=>x.t<c.t))LS.set('od-cand-clr',{n:c.n+1,t:0})}
   return K.length}
 /* 한 번에 넘기면 스택이 넘쳐서(12만 글자 안팎) 나눠서 바꿔요 */
 const b64u8=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},u8b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -299,34 +318,73 @@ const zip=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().p
 /* OD2: 압축한 코드 · OD1: 압축을 못 하는 브라우저와 예전 코드 */
 async function syncCode(o){const u=new TextEncoder().encode(JSON.stringify(o));if(window.CompressionStream)try{return'OD2:'+b64u8(await zip(u,CompressionStream))}catch(e){}return'OD1:'+b64u8(u)}
 async function syncRead(s){s=s.replace(/\s+/g,'');const v=s.slice(0,4),u=u8b64(s.slice(4));if(v==='OD2:')return JSON.parse(new TextDecoder().decode(await zip(u,DecompressionStream)));if(v==='OD1:')return JSON.parse(new TextDecoder().decode(u));throw 0}
+/* ---- 기록 저절로 저장: 내 워커 ----
+   설정, 지갑, 알림선, 매매 일지까지 '파일로 저장'과 같은 내용을 여섯 시간에 한 번(바뀐 것이 있을 때) 폰 알림 워커의 저장소에 넣어요. 내 Cloudflare 계정 안이고 SITE_KEY가 맞아야 열려요.
+   기기마다 하루 하나씩 45일, 달마다 하나씩은 계속 남아서 지난 날로 되돌릴 수 있어요. API 키, 토큰, 워커 주소는 여기에도 넣지 않아요 ---- */
+const len=v=>Array.isArray(v)?v.length:0,bkJ=(k,d)=>{try{return JSON.parse(d?d[k]:localStorage.getItem(k))}catch(e){return null}},bkRec=d=>['od-cand-log','od-cand-xlog','od-siglog','od-os-log','od-ul-log'].reduce((s,k)=>s+len(bkJ(k,d)),0);
+const bkSum=d=>{const jr=bkJ('od-journal',d),live=a=>(a||[]).filter(x=>!x.del).length,j=jr?live(jr.trades)+live(jr.memos):0;return[`기록 ${bkRec(d).toLocaleString()}건`,j?`매매 일지 ${j}건`:'',`관심 코인 ${len(bkJ('od-fav',d))}개`,`저장 지갑 ${len(bkJ('od-wallets',d))}개`].filter(Boolean).join(' · ')};
+const bkWhen=t=>{const d=new Date(t),n=new Date(),day=x=>new Date(x).toDateString(),h=d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});return(day(d)===day(n)?'오늘':day(d)===day(n-864e5)?'어제':`${d.getMonth()+1}월 ${d.getDate()}일`)+' '+h};
+const bkName=()=>{const u=navigator.userAgent;return(/iPhone/.test(u)?'아이폰':/iPad/.test(u)?'아이패드':/Android/.test(u)?'안드로이드':/Windows/.test(u)?'윈도우 PC':/Mac/.test(u)?'맥':'PC')+' '+(/Edg/.test(u)?'엣지':/SamsungBrowser/.test(u)?'삼성 인터넷':/Whale/.test(u)?'웨일':/Firefox|FxiOS/.test(u)?'파이어폭스':/Chrome|CriOS/.test(u)?'크롬':'사파리')};
+const bkOk=h=>h&&h.ok&&h.keyOk&&h.kv&&h.v>=13;
+async function bkPush(now){const w=workerCfg(),p=LS.get('od-bk-w',{});if(!w||!now&&Date.now()-Math.max(p.t||0,(p.at||0)-5*36e5)<6*36e5)return;if(!bkOk(await workerHealth(now)))return;
+  const o=syncKeys(true),s=JSON.stringify(o);let h=0;for(let i=0;i<s.length;i++)h=h*31+s.charCodeAt(i)|0;if(!now&&p.h===h&&Date.now()-p.t<7*864e5)return;
+  let dev=localStorage.getItem('od-dev');if(!dev)localStorage.setItem('od-dev',dev='d'+Math.random().toString(36).slice(2,10));
+  LS.set('od-bk-w',{...p,at:Date.now()});await workerPut('/backup',{dev,name:bkName(),sum:bkSum(o),code:await syncCode(o)});LS.set('od-bk-w',{t:Date.now(),h})}
+/* 기록 화면에 붙이는 한 마디 */
+const recNote=()=>{const g=LS.get('od-rec-st',{});return g.t?` 깃허브에는 ${bkWhen(g.t)}에 저장했어요.`:''};
+/* 저장 공간이 모자랄 때 브라우저가 이 사이트부터 지우지 않게 부탁해 둬요. 파이어폭스는 창을 띄워 물어서 '파일로 저장'을 누를 때만 */
+const keepStore=()=>{if(navigator.storage?.persist&&!/Firefox/.test(navigator.userAgent))navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})};
+/* 이 기기의 기록이 다른 곳에도 있는지. 없으면 까닭 한 줄 */
+function bkBad(){const g=LS.get('od-rec-st',{}),D=864e5,ago=t=>Date.now()-(t||0),tok=!!localStorage.getItem('od-gh-token');if(ago(g.t)<2*D||ago(LS.get('od-bk-w',{}).t)<8*D)return'';
+  if(tok&&g.e)return'깃허브에 기록을 저장하지 못하고 있어요: '+g.e;const n=tok||ago(+localStorage.getItem('od-bk-at'))<30*D?0:bkRec();return n<30?'':`기록 ${n.toLocaleString()}건이 이 브라우저에만 있어요`}
+function bkPaint(){const b=document.getElementById('od-sync');if(!b)return;const t=bkBad();let d=b.querySelector('i');if(t&&!d){d=document.createElement('i');d.className='od-phd';d.style.cssText='display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;vertical-align:middle;background:#e0a33a';b.append(d)}else if(!t&&d)d.remove();b.title=t||'설정 옮기기 · 백업';b.setAttribute('aria-label',t?'백업 · '+t:b.title);
+  dispatchEvent(new Event('od-bk'))}
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();
-  const o=syncKeys(),J=(k,d)=>{try{return JSON.parse(d?d[k]:localStorage.getItem(k))}catch(e){return null}},len=v=>Array.isArray(v)?v.length:0,cut=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-  const sum=d=>{const jr=J('od-journal',d),live=a=>(a||[]).filter(x=>!x.del).length;return[`관심 코인 ${len(J('od-fav',d))}개`,`저장 지갑 ${len(J('od-wallets',d))}개`,`후보 기록 ${len(J('od-cand-log',d))+len(J('od-cand-xlog',d))}건`,jr?`매매 일지 ${live(jr.trades)+live(jr.memos)}건`:''].filter(Boolean).join(' · ')};
-  const at=+localStorage.getItem('od-bk-at')||0,phone=matchMedia('(hover:none)').matches,all=syncKeys(true);
+  const o=syncKeys(),phone=matchMedia('(hover:none)').matches,at=+localStorage.getItem('od-bk-at')||0;
   const p=document.createElement('div');p.className='od-sync';p.setAttribute('role','dialog');p.setAttribute('aria-label','설정 옮기기 · 백업');
   p.innerHTML=`<div class="box"><header><b>설정 옮기기 · 백업</b><button type="button" data-x aria-label="닫기">✕</button></header>
-  <p>이 기기: ${sum(all)} · 설정 ${Object.keys(o).length}개. API 키와 토큰, 워커 주소는 어느 쪽에도 넣지 않아요.</p>
-  <b class="h">1. 파일로 (설정과 기록 전부)</b><p>백업해 두거나, 다른 기기에서 불러올 때 써요. 매매 일지와 지갑 주소도 들어 있으니 남에게 보내지 마세요.${at?` 마지막 저장 ${cut(at)}.`:''}</p>
+  <p>이 기기: ${bkSum()} · 설정 ${Object.keys(o).length}개. API 키와 토큰, 워커 주소는 어디에도 넣지 않아요.</p>
+  <b class="h">1. 저절로 하는 백업</b><div data-au></div>
+  <div class="bt"><button type="button" data-now>지금 저장</button><button type="button" class="ghost" data-past hidden>지난 날로 되돌리기</button></div>
+  <select data-list aria-label="되돌릴 백업" hidden></select><p data-amsg role="status"></p><button type="button" data-aapply hidden></button>
+  <b class="h">2. 파일로 (설정과 기록 전부)</b><p>따로 보관하거나, 다른 기기에서 불러올 때 써요. 매매 일지와 지갑 주소도 들어 있으니 남에게 보내지 마세요.${at?` 마지막 저장 ${bkWhen(at)}.`:''}</p>
   <div class="bt"><button type="button" data-save>파일로 ${phone&&navigator.canShare?'보내기':'저장'}</button><label class="fb">파일 불러오기<input type="file" accept=".json,application/json" data-file></label></div>
   <p data-fmsg role="status"></p><button type="button" data-fapply hidden></button>
-  <b class="h">2. 코드로 (설정만)</b><p>메신저로 보내 폰에서 붙여넣기 좋은 짧은 글자예요. 기록은 들어 있지 않아요.</p>
+  <b class="h">3. 코드로 (설정만)</b><p>메신저로 보내 폰에서 붙여넣기 좋은 짧은 글자예요. 기록은 들어 있지 않아요.</p>
   <textarea readonly rows="3" data-code>만드는 중…</textarea><button type="button" data-copy>코드 복사</button>
   <textarea rows="2" placeholder="다른 기기에서 복사한 코드를 여기에 붙여넣으세요" aria-label="붙여넣을 코드" data-in style="margin-top:12px"></textarea><button type="button" data-apply>이 기기에 적용</button><p data-msg role="status"></p>
   <p>폰에서는 위쪽 🔔을 누르면 '⇄ 옮기기 · 백업'이 있어요.</p></div>`;
-  document.body.appendChild(p);const q=s=>p.querySelector(s);let code='',FD=null;
+  document.body.appendChild(p);const q=s=>p.querySelector(s);let code='';
   q('[data-x]').onclick=()=>p.remove();p.onclick=e=>{if(e.target===p)p.remove()};
+  const done=(n,m)=>{m.textContent=`${n}항목을 적용했어요. 새로고침할게요.`;setTimeout(()=>location.reload(),900)},fail=(e,m)=>{m.textContent=e&&/quota/i.test(e.name+e.message)?'이 브라우저의 저장 공간이 모자라서 다 넣지 못했어요.':'적용하지 못했어요: '+(e&&e.message||'알 수 없는 오류')};
+  /* 읽은 백업을 보여 주고, 누르면 합치기 */
+  const offer=(d,t,m,b)=>{m.textContent=`${bkWhen(t)}에 저장한 것이에요. ${bkSum(d)}. 설정은 그때 것으로 바뀌고, 기록·관심 코인·저장 지갑은 지금 것에 합쳐져요.`;b.hidden=false;b.textContent='이 기기에 합치기';b.onclick=()=>{try{done(syncPut(d),m)}catch(e){fail(e,m)}}};
+  /* 저절로 하는 백업: 깃허브(기록)와 내 워커(전부)의 상태 한 줄씩 */
+  const am=q('[data-amsg]'),line=(c,h)=>`<div class="au"><i style="background:${c}"></i><span>${h}</span></div>`,OKC='#1f9d63',WC='#e0a33a',NO='#9a9a9a';
+  const form=`<form data-tk><input type="password" placeholder="깃허브 토큰" aria-label="깃허브 토큰" autocomplete="off"><button type="submit">넣기</button><a href="https://github.com/settings/tokens/new?scopes=gist&description=OnchainDesk" target="_blank" rel="noopener">토큰 만들기</a></form>`;
+  const paint=()=>{if(!p.isConnected)return removeEventListener('od-bk',paint);const ti=q('[data-tk] input');if(ti&&(ti.value||ti===document.activeElement))return;const g=LS.get('od-rec-st',{}),w=LS.get('od-bk-w',{}),h=whGet(),W=workerCfg(),n=bkRec().toLocaleString(),tok=!!localStorage.getItem('od-gh-token'),A=`<b>기록 ${n}건</b> (깃허브)`,B='<b>설정·지갑·일지까지 전부</b> (내 워커)',ph=t=>`<a href="./alert.html">${t}</a>`;
+    q('[data-au]').innerHTML=(!tok?line(NO,`${A}: 토큰을 넣으면 한 시간에 한 번 내 깃허브의 비밀 gist에 저장해요. 다른 기기에 같은 토큰을 넣으면 하나로 합쳐져요.${form}`):g.e?line(WC,`${A}: 저장하지 못했어요. ${esc(g.e)}.${g.t?` 마지막 저장 ${bkWhen(g.t)}.`:''}${/토큰/.test(g.e)?form:''}`):g.t?line(OKC,`${A}: ${bkWhen(g.t)} 저장. 같은 토큰을 넣은 기기끼리 합쳐져요.`):line(NO,`${A}: 곧 처음으로 저장해요.`))+
+      (!W?line(NO,`${B}: ${ph('폰 알림')}에서 워커를 연결하면 저절로 저장해요.`):bkOk(h)?line(w.t?OKC:NO,`${B}: ${w.t?bkWhen(w.t)+' 저장. 45일 안의 날로 되돌릴 수 있어요.':'곧 처음으로 저장해요.'}`):line(WC,`${B}: ${!h||!h.ok?'워커에 연결이 안 돼요.':!h.keyOk?'SITE_KEY가 맞지 않아요.':h.v<13?`워커를 새 코드로 바꾸면 저장해요 (지금 v${esc(h.v)}).`:'워커에 저장소(STATE)가 없어요.'} ${ph('폰 알림에서 고치기')}`));
+    q('[data-past]').hidden=!W||!bkOk(h);q('[data-now]').hidden=!tok&&!(W&&bkOk(h));
+    const f=q('[data-tk]');if(f)f.onsubmit=async e=>{e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;localStorage.setItem('od-gh-token',v);const i=f.querySelector('input');i.value='';i.blur();paint();q('[data-now]').click()}};
+  addEventListener('od-bk',paint);paint();
+  q('[data-now]').onclick=async()=>{const b=q('[data-now]');b.disabled=true;am.textContent='저장하는 중…';const R=await Promise.allSettled([sigSync(),bkPush(true)]),e=R.find(x=>x.status==='rejected');bkPaint();b.disabled=false;am.textContent=e?'저장하지 못한 것이 있어요. 위 줄에서 까닭을 볼 수 있어요.':'저장했어요.';if(R[1].status==='rejected')am.textContent='내 워커에 저장하지 못했어요: '+R[1].reason.message};
+  const wget=async k=>{const w=workerCfg(),r=await tfetch(w.url.replace(/\/+$/,'')+'/backup'+(k?'?k='+encodeURIComponent(k):''),{headers:{'x-key':w.key}},20000);if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'HTTP '+r.status);return k?r.text():r.json()};
+  q('[data-past]').onclick=async()=>{const b=q('[data-past]'),s=q('[data-list]');b.disabled=true;am.textContent='백업 목록을 받는 중…';
+    try{const S=new Set(),L=(await wget()).list.filter(x=>!S.has(x.n+x.t)&&S.add(x.n+x.t));if(!L.length){am.textContent='아직 저장한 백업이 없어요.';return}
+      s.innerHTML='<option value="">되돌릴 날을 고르세요</option>'+L.map(x=>`<option value="${esc(x.k)}" data-t="${+x.t}">${esc(`${bkWhen(+x.t)} · ${x.n} · ${x.s}`)}</option>`).join('');s.hidden=false;am.textContent='';s.focus()}
+    catch(e){am.textContent='백업 목록을 받지 못했어요: '+e.message}finally{b.disabled=false}};
+  q('[data-list]').onchange=async e=>{const x=e.target.selectedOptions[0],b=q('[data-aapply]');b.hidden=true;if(!x.value){am.textContent='';return}am.textContent='백업을 받는 중…';
+    try{const d=await syncRead(await wget(x.value));if(!syncOk(d).length)throw new Error('빈 백업이에요');offer(d,+x.dataset.t,am,b)}catch(er){am.textContent='백업을 받지 못했어요: '+(er&&er.message||'읽을 수 없어요')}};
   syncCode(o).then(c=>{code=c;q('[data-code]').value=c});
   q('[data-copy]').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('코드를 복사했어요','다른 기기에서 ⇄를 눌러 붙여넣으세요')}catch(e){q('[data-code]').select();toast('복사가 막혀 있어요','선택된 글자를 직접 복사해 주세요')}};
   q('[data-save]').onclick=async()=>{const now=new Date(),z=n=>String(n).padStart(2,'0'),nm=`onchain-desk-${now.getFullYear()}${z(now.getMonth()+1)}${z(now.getDate())}-${z(now.getHours())}${z(now.getMinutes())}.json`,f=new File([JSON.stringify({app:'OnchainDesk',v:1,at:+now,keys:syncKeys(true)})],nm,{type:'application/json'});
     try{if(phone&&navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60e3)}}
     catch(e){if(e.name!=='AbortError')q('[data-fmsg]').textContent='파일을 만들지 못했어요: '+e.message;return}
-    localStorage.setItem('od-bk-at',String(+now));/* 저장 공간이 모자랄 때 브라우저가 이 사이트 기록부터 지우지 않게 부탁해 둬요 */
-    let keep=false;try{keep=await navigator.storage?.persist?.()}catch(e){}q('[data-fmsg]').textContent=`${nm} 파일로 저장했어요.${keep?' 이 기기 기록을 브라우저가 마음대로 지우지 않게도 해 뒀어요.':''}`};
+    localStorage.setItem('od-bk-at',String(+now));bkPaint();let keep=false;try{keep=await navigator.storage?.persist?.()}catch(e){}q('[data-fmsg]').textContent=`${nm} 파일로 저장했어요.${keep?' 이 기기 기록을 브라우저가 마음대로 지우지 않게도 해 뒀어요.':''}`};
   q('[data-file]').onchange=async e=>{const f=e.target.files[0],m=q('[data-fmsg]'),b=q('[data-fapply]');e.target.value='';b.hidden=true;if(!f)return;
-    try{const d=JSON.parse(await f.text());if(d.app!=='OnchainDesk'||!syncOk(d.keys).length)throw 0;FD=d.keys;m.textContent=`${cut(d.at)}에 저장한 파일이에요. ${sum(FD)}. 설정은 파일 것으로 바뀌고, 기록·관심 코인·저장 지갑은 지금 것에 합쳐져요.`;b.hidden=false;b.textContent='이 기기에 합치기'}
-    catch(x){FD=null;m.textContent='이 사이트에서 저장한 파일이 아니에요. onchain-desk로 시작하는 .json 파일을 골라 주세요.'}};
-  const done=(n,m)=>{m.textContent=`${n}항목을 적용했어요. 새로고침할게요.`;setTimeout(()=>location.reload(),900)},fail=(e,m)=>{m.textContent=e&&/quota/i.test(e.name+e.message)?'이 브라우저의 저장 공간이 모자라서 다 넣지 못했어요.':'적용하지 못했어요: '+(e&&e.message||'알 수 없는 오류')};
-  q('[data-fapply]').onclick=()=>{if(!FD)return;try{done(syncPut(FD),q('[data-fmsg]'))}catch(e){fail(e,q('[data-fmsg]'))}};
+    try{const d=JSON.parse(await f.text());if(d.app!=='OnchainDesk'||!syncOk(d.keys).length)throw 0;offer(d.keys,+d.at,m,b)}
+    catch(x){m.textContent='이 사이트에서 저장한 파일이 아니에요. onchain-desk로 시작하는 .json 파일을 골라 주세요.'}};
   q('[data-apply]').onclick=async()=>{const m=q('[data-msg]'),b=q('[data-apply]');let d;try{d=await syncRead(q('[data-in]').value);if(!syncOk(d).length)throw 0}catch(e){m.textContent='코드가 올바르지 않아요. OD1: 이나 OD2: 로 시작하는 코드 전체를 붙여넣어 주세요.';return}
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent=`한 번 더 누르면 적용 (${syncOk(d).length}항목)`;m.textContent='이 기기의 설정이 붙여넣은 내용으로 바뀌어요. 관심 코인과 저장 지갑은 합쳐져요.';return}
     try{done(syncPut(d),m)}catch(e){fail(e,m)}}}
@@ -494,15 +552,15 @@ const LEAD={spot:{n:'현물 주도',tone:'dn',tip:'현물이 끌고 간 급등: 
 const leadOf=M=>!M||!SETUP[M.k]||SETUP[M.k].fam!=='H'?null:M.spotBuy?'spot':M.fcv!=null&&M.fcv>=.02?'fut':M.fcv!=null&&M.fcv<0?'futNeg':'mix';
 const leadTag=M=>{const k=typeof M==='string'?M:leadOf(M),L=LEAD[k];return L?`<span class="tg ${L.tone}" title="${L.tip}">${L.n}</span>`:''};
 const candLast=()=>{try{const c=JSON.parse(localStorage.getItem('od-cand-last')||'null');return c&&Array.isArray(c.R)?c:null}catch(e){return null}};
-/* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn, w 워커가 적음, f 나중에 채움}. 같은 코인·같은 방향(fam)은 72시간에 한 번. 최근 1,500건까지 */
+/* 후보 기록: {b 코인,s 심볼,k 조합,t 뜬 시각,p 가격,o1,o3,mx,mn, w 워커가 적음, f 나중에 채움}. 같은 코인·같은 방향(fam)은 72시간에 한 번. 최근 CAP건까지 */
 const candLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-log')||'[]')||[]}catch(e){return[]}};
 /* 결과를 늦게 채울 때: 그 사이 새로 적힌 기록을 지우지 않게, 저장된 기록에서 같은 줄을 찾아 값만 넣어요 */
 const candPatch=(key,A,cols,id)=>{const m=new Map(A.map(x=>[id(x),x])),L=LS.get(key,[]);for(const y of L){const x=m.get(id(y));if(x)for(const c of cols)if(x[c]!==undefined)y[c]=x[c]}LS.set(key,L);return L};
-const candSave=L=>{try{localStorage.setItem('od-cand-log',JSON.stringify(L.sort((a,b)=>b.t-a.t).slice(0,1500)))}catch(e){}};
+const candSave=L=>LS.set('od-cand-log',mTop(L,CAP['od-cand-log']));
 const candNear=(L,b,k,t)=>L.some(y=>y.b===b&&SETUP[y.k]?.fam===SETUP[k].fam&&Math.abs(y.t-t)<72*3600e3);
 /* 워커가 쌓아 둔 반등 후보 기록(/candlog)을 이 기기 기록에 합침. 같은 코인·같은 방향이 72시간 안에 있으면 건너뜀 */
-function candMerge(W){try{if(!Array.isArray(W))return 0;let L=candLog(),n=0;
-    for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>0)||!(x.p>0)||candNear(L,x.b,x.k,x.t))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1,ld:x.ld||undefined});n++}
+function candMerge(W){try{if(!Array.isArray(W))return 0;let L=candLog(),n=0;const c=LS.get('od-cand-clr',{}).t||0;
+    for(const x of W){if(!x||!x.b||!SETUP[x.k]||!(x.t>c)||!(x.p>0)||candNear(L,x.b,x.k,x.t))continue;L.push({b:x.b,s:x.s,k:x.k,t:x.t,p:x.p,w:1,ld:x.ld||undefined});n++}
     if(n)candSave(L);return n}catch(e){return 0}}
 async function candPull(){const w=workerCfg();if(!w)return 0;try{const r=await fetch(w.url.replace(/\/+$/,'')+'/candlog',{headers:{'x-key':w.key}});if(!r.ok)return 0;return candMerge(await r.json())}catch(e){return 0}}
 /* 워커가 시장을 훑고 있으면(/scan 의 hb가 40분 안) 브라우저는 시장 전체를 훑지 않고, 워커가 최근 24시간에 적은 코인만 지금 값으로 다시 계산 */
@@ -526,7 +584,7 @@ function candRecord(R){const now=Date.now();let L=candLog(),ch=false;for(const r
    조건을 고정한 2026-12-03부터, 길어야 최근 30일. 차트 사이트 몫을 남기려고 1분에 한도의 4분의 1 안팎만 쓰면서 천천히.
    od-cand-cov {a 여기부터, t 여기까지 빠짐없음} · od-cand-fill {a, b, n 처음 코인 수, q 8시간 봉을 아직 안 본 심볼, L [[심볼, 볼 시각 시작, 끝]]}: 중간에 닫아도 다음에 이어서 해요 ---- */
 const LOG0=Date.UTC(2026,11,2,15),XLOG0=Date.UTC(2026,11,6,15);
-const candCov=()=>{const c=LS.get('od-cand-cov',null);if(!(c&&c.t>0))return null;const L=candLog();/* 1,500건이 차서 옛 기록이 밀려났으면 남은 기록부터 */return L.length<1500?c:{...c,a:Math.max(c.a,L.at(-1).t)}};
+const candCov=()=>{const c=LS.get('od-cand-cov',null);if(!(c&&c.t>0))return null;const L=candLog();/* 꽉 차서 옛 기록이 밀려났으면 남은 기록부터 */return L.length<CAP['od-cand-log']?c:{...c,a:Math.max(c.a,L.at(-1).t)}};
 /* 빈 시간이 몇 시간인지. 한 번도 안 채웠으면 처음부터 */
 const candGap=()=>{const c=candCov(),e=Math.floor(Date.now()/36e5)*36e5,a=Math.max(LOG0,e-30*864e5,c?c.t:0);return{a,b:e,h:Math.max(0,Math.round((e-a)/36e5)),c}};
 let FILLP=null,FILLQ=null;addEventListener('pagehide',()=>{if(FILLQ)FILLQ()});
@@ -589,7 +647,7 @@ const xRules=r=>r&&r.X&&SETUP[r.M.k]?.fam==='H'?Object.keys(XRULE).filter(k=>{tr
 const xLog=()=>{try{return JSON.parse(localStorage.getItem('od-cand-xlog')||'[]')||[]}catch(e){return[]}};
 function xRecord(R){let L=xLog(),ch=false;for(const r of R)for(const k of xRules(r)){const t=r.at||Date.now();if(L.some(x=>x.b===r.base&&x.r===k&&Math.abs(t-x.t)<72*3600e3))continue;
     L.push({b:r.base,s:r.sym,r:k,t,p:r.M.p,dv:r.X.dv,gb:r.X.gb,pr:r.X.pr,r24:r.M.r24,f:r.at?1:undefined});ch=true}
-  if(ch)try{localStorage.setItem('od-cand-xlog',JSON.stringify(L.sort((a,b)=>b.t-a.t).slice(0,1500)))}catch(e){}}
+  if(ch)LS.set('od-cand-xlog',mTop(L,CAP['od-cand-xlog']))}
 /* 바이낸스 선물 이름과 CoinGecko 심볼이 다른 코인. 같은 심볼이 여럿이어도 아래 가격 비교로 가려요 */
 const CGSYM={RAYSOL:'RAY',BEAMX:'BEAM',LUNA2:'LUNA',RONIN:'RON',SPORTFUN:'FUN',AIGENSYN:'AI',BROCCOLI714:'BROCCOLI',BROCCOLIF3B:'BROCCOLI'};
 /* 유통량(CoinGecko). 하루 한 번만 받아 이 기기에 저장. cachedOnly면 저장본만(오래됐어도).
@@ -1127,7 +1185,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=12;
+var WORKER_V=13;
 /* ---- 차트 시간: Lightweight Charts는 받은 시각을 늘 UTC로 적어서, 그대로 넣으면 한국에서는 9시간 늦게 보여요. 봉 시각(초)에 이 기기의 시차를 더해 시간 축과 십자선을
    사이트의 다른 시각과 맞춰요. 하루 봉(day)은 날짜가 밀리지 않게 그대로 ---- */
 const CHART_TZ=-new Date().getTimezoneOffset()*60,CHART_LOC={locale:'ko-KR',dateFormat:'yyyy-MM-dd'},chartT=(sec,day)=>sec+(day?0:CHART_TZ);
@@ -1154,7 +1212,7 @@ async function workerPut(path,body){const w=workerCfg();if(!w)return{skipped:tru
 function getLines(){try{return JSON.parse(localStorage.getItem('od-lines')||'[]')}catch(e){return[]}}
 async function setLines(L){localStorage.setItem('od-lines',JSON.stringify(L));window.dispatchEvent(new Event('od-lines'));try{return await workerPut('/lines',L)}catch(e){toast('폰 알림 워커에 못 올렸어요',e.message);return{error:e.message}}}
 /* 폰 알림 워커와 같이 쓰는 코드(worker/odesk-alert.js): 알림선, 새 상장, 폰 알림 미리 보기. 필요할 때만 불러와요. 파일이 바뀌면 여기 번호만 올려요 */
-let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=28').then(m=>m.default).catch(e=>{ODW=null;throw e});
+let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=29').then(m=>m.default).catch(e=>{ODW=null;throw e});
 /* 알림선은 워커와 같은 코드(lines)로 봐요. 거래소마다 이름과 묶음 단위가 다른 코인을 거기서 맞춰요. 안 보이는 탭에서도 1분마다 보고, 다른 탭이 방금 봤으면(od-ln-at) 넘어가요 */
 async function checkLinesHere(){const L=getLines();if(!L.length||Date.now()-LS.get('od-ln-at',0)<50e3)return;LS.set('od-ln-at',Date.now());try{const{hit}=await(await workerMod()).lines.check(L);if(!hit.length)return;
   const now=getLines(),had=new Set(now.map(l=>l.id));for(const{l,p}of hit)if(had.has(l.id))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym,ring:1});
@@ -1182,7 +1240,7 @@ async function listTick0(force){const now=Date.now(),A=LS.get('od-ul-at',{}),P=L
   const go=async()=>{const first=UKEY.some(k=>!localStorage.getItem('od-ul-'+k)),say=d=>{dispatchEvent(new CustomEvent('od-ul',{detail:d}));return d};if(list)LS.set('od-ul-at',{...A,t:now});
     try{const r=await(await workerMod()).listing.run({STATE:USTATE,LIST:list,GET:ulGet},{flushRisk:ulRisk()}),bad=r.errs.filter(x=>/ 목록 /.test(x));
       if(list)LS.set('od-ul-at',{t:bad.length<3?Date.now():Date.now()-(every-2)*60e3,ok:bad.length?A.ok:Date.now(),e:bad.join(' · ')||undefined});
-      if(r.ev.length){const G=LS.get('od-ul-log',[]);for(const e of r.ev)ulMerge(G,e);LS.set('od-ul-log',G.slice(0,300))}
+      if(r.ev.length){const G=LS.get('od-ul-log',[]);for(const e of r.ev)ulMerge(G,e);LS.set('od-ul-log',G.slice(0,CAP['od-ul-log']))}
       for(const o of r.out){const i=o.indexOf('\n');notify(o.slice(0,i<0?o.length:i),i<0?'':o.slice(i+1),{side:o.includes('상장 되돌림 숏 후보')?'S':'',href:'./listing.html',from:'상장 되돌림',ring:1})}
       return say({list,first,errs:r.errs,ev:r.ev.length})}
     catch(e){if(list)LS.set('od-ul-at',{t:Date.now()-(every-2)*60e3,ok:A.ok,e:e&&e.message||String(e)});return say({list,first,errs:[e&&e.message||String(e)],ev:0})}};
@@ -1196,7 +1254,9 @@ const listTag=b=>{const z=ulNew(b);return z?`<span class="tg" title="${esc(listT
 /* 진입 전 점검에서 건 제한 시간: 어느 페이지에서든 시간이 되면 한 번 알림 */
 function checkPlanTm(){try{const L=JSON.parse(localStorage.getItem('od-plan-tm')||'[]'),now=Date.now();let ch=false;for(const x of L){if(x.due<=now&&!x.done){const F=JSON.parse(localStorage.getItem('od-plan-tm')||'[]').find(y=>y.id===x.id);if(!F||F.done)continue;x.done=1;ch=true;notify(`${x.sym} ${x.side==='S'?'숏':'롱'} 제한 시간이 지났어요`,x.why?`근거가 아직 유효한가요? ${x.why}`:'내 방향으로 안 갔으면 나올지 정해요',{side:'S',href:'./plan.html',from:'진입 전 점검',ring:1})}}if(ch)localStorage.setItem('od-plan-tm',JSON.stringify(L))}catch(e){}}
 setInterval(checkPlanTm,5000);setTimeout(checkPlanTm,1500);
-setTimeout(()=>{try{const t=+localStorage.getItem('od-siglog-t')||0;if(Date.now()-t>3600e3){localStorage.setItem('od-siglog-t',Date.now());sigLogFill().catch(()=>{}).then(()=>sigSync()).catch(()=>{})}}catch(e){}},9000);
+/* 저절로 저장: 열어 두면 한 시간에 한 번 깃허브에, 여섯 시간에 한 번 내 워커에. 탭이 여러 개면 한 탭만 */
+async function saveTick(){if(Date.now()-(+localStorage.getItem('od-siglog-t')||0)>36e5){LS.set('od-siglog-t',Date.now());keepStore();await sigLogFill().catch(()=>{});await sigSync().catch(()=>{})}await bkPush().catch(()=>{});bkPaint()}
+setTimeout(saveTick,9e3);setInterval(saveTick,10*60e3);
 /* ---- 지금과 같은 청산 추정 모델 ---- */
 const LEV=[[10,.25],[20,.25],[25,.2],[50,.2],[100,.1]],MMR=.005;
 function clusters(st,cs,price){const n=cs.length,smn=new Float64Array(n+1).fill(Infinity),smx=new Float64Array(n+1).fill(-Infinity);
@@ -1374,23 +1434,34 @@ async function okxLiq(base,hours=24,maxCalls=8){return memo('okl:'+base+':'+hour
     oldest=mn;after=mn;if(mn<lo){full=true;break}}
   const from=Math.max(lo,oldest);return{rows:[...B.values()].sort((a,b)=>a.t-b.t),ev:EV,from,to:now,hours:(now-from)/H,full}})}
 /* 실전 기록: 사이트에 뜬 신호를 그때 가격과 함께 저장하고, 1·3·7일 뒤 결과를 Bybit 1시간 봉으로 채움 */
-const SLK='od-siglog';const slGet=()=>{try{return JSON.parse(localStorage.getItem(SLK)||'[]').filter(x=>!isStable(x.sym||x.base||''))}catch(e){return[]}};const slSet=L=>{try{localStorage.setItem(SLK,JSON.stringify(L.slice(-600)))}catch(e){}};
+const SLK='od-siglog';const slGet=()=>{try{return JSON.parse(localStorage.getItem(SLK)||'[]').filter(x=>!isStable(x.sym||x.base||''))}catch(e){return[]}};const slSet=L=>{try{localStorage.setItem(SLK,JSON.stringify(L.slice(-CAP[SLK])))}catch(e){}};
 function sigLogAdd(e){/* e: {kind, base, sym, p, why, dir?, tp?, sl?} 같은 종류·코인은 24시간에 한 번만 */if(isStable(e.sym||e.base||""))return;const L=slGet(),now=Date.now();
   if(L.some(x=>x.kind===e.kind&&x.base===e.base&&now-x.at<24*3600e3))return false;L.push({...e,at:now,id:now.toString(36)+Math.random().toString(36).slice(2,6)});slSet(L);return true}
 
-/* 실전 기록 PC·폰 동기화: 매매 일지에 넣은 GitHub 토큰이 있으면, 비공개 gist(onchaindesk-siglog.json)에 합쳐서 저장.
-   같은 신호(id)는 결과가 더 채워진 쪽을 씀. '기록 지우기'를 누른 시각(clr) 이전 신호는 모든 기기에서 지워짐 */
-const SIGF='onchaindesk-siglog.json';
-function slMerge(a,b,clr){const score=e=>Object.keys(e).length+(e.done?50:0),M=new Map();for(const e of [...(a||[]),...(b||[])]){if(!e||!e.id||e.at<clr)continue;const o=M.get(e.id);if(!o||score(e)>score(o))M.set(e.id,e)}return[...M.values()].sort((x,y)=>x.at-y.at).slice(-600)}
-async function sigSync(){const tok=localStorage.getItem('od-gh-token');if(!tok)return{skip:'토큰 없음'};
-  const gh=async(path,opt={})=>{const r=await fetch('https://api.github.com'+path,{...opt,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw new Error('GitHub '+r.status);return r.json()};
-  let id=localStorage.getItem('od-sig-gist');
-  if(!id){for(let p=1;p<=5&&!id;p++){const l=await gh(`/gists?per_page=100&page=${p}`);const g=l.find(x=>x.files&&x.files[SIGF]);if(g)id=g.id;if(l.length<100)break}}
-  let remote={clr:0,L:[]};
-  if(id){try{const g=await gh('/gists/'+id);const f=g.files[SIGF];if(f){let t=f.content;if(f.truncated)t=await (await fetch(f.raw_url)).text();remote=JSON.parse(t)}}catch(e){if(/404/.test(e.message))id=null;else throw e}}
-  const clr=Math.max(+localStorage.getItem('od-siglog-clr')||0,+remote.clr||0),L=slMerge(remote.L,slGet(),clr);slSet(L);localStorage.setItem('od-siglog-clr',String(clr));
-  const body=JSON.stringify({files:{[SIGF]:{content:JSON.stringify({v:1,clr,L})}}});
-  if(id)await gh('/gists/'+id,{method:'PATCH',body});else{const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'OnchainDesk 실전 기록',public:false,files:{[SIGF]:{content:JSON.stringify({v:1,clr,L})}}})});id=g.id}
+/* ---- 기록 저절로 저장: 깃허브 ----
+   GitHub 토큰(gist 권한)이 있으면 한 시간에 한 번 비밀 gist 하나와 합쳐요. 양쪽에 있는 것을 모두 남겨서, 기기를 바꾸거나 사이트 데이터를 지워도 토큰만 다시 넣으면 돌아와요. gist는 고칠 때마다 옛 모습도 남겨 둬요.
+   onchaindesk-siglog.json   실전 기록 {v, clr, L}. 같은 신호(id)는 결과가 더 채워진 쪽. '기록 지우기'를 누른 시각(clr) 이전 신호는 모든 기기에서 지워짐
+   onchaindesk-records.json  후보 기록, 새 데이터 조건, 빠짐없는 기간, 과매도 반등, 상장 되돌림 {v, keys}. 이 기기에는 CAP건까지, 여기에는 2만 건까지 둬요
+   비밀 gist는 주소를 아는 사람이면 볼 수 있어요. 그래서 매매 일지, 지갑, 알림선, 설정은 여기 넣지 않아요 (전부는 내 워커에, 일지는 일지 페이지가 암호로 잠가서) ---- */
+const SIGF='onchaindesk-siglog.json',RECF='onchaindesk-records.json',GREC=['od-cand-clr','od-cand-log','od-cand-xlog','od-cand-cov','od-os-log','od-ul-log'];
+function slMerge(a,b,clr){const score=e=>Object.keys(e).length+(e.done?50:0),M=new Map();for(const e of [...(a||[]),...(b||[])]){if(!e||!e.id||e.at<clr)continue;const o=M.get(e.id);if(!o||score(e)>score(o))M.set(e.id,e)}return[...M.values()].sort((x,y)=>x.at-y.at).slice(-CAP[SLK])}
+const ghErr=e=>{const m=e&&e.message||String(e),c=+(/^GitHub (\d+)/.exec(m)||[])[1];return e instanceof SyntaxError?'깃허브에 있는 기록 파일을 읽지 못했어요. 덮어쓰지 않으려고 멈췄어요':c===401?'토큰이 만료됐거나 맞지 않아요':c===403||c===404?'토큰에 gist 권한이 없어요':c?'깃허브가 잠시 답하지 않아요 ('+c+')':e instanceof TypeError?'인터넷이나 깃허브에 연결이 안 돼요':m};
+let recP=null;const sigSync=()=>recP||(recP=sigSync0().then(r=>{if(!r.skip)LS.set('od-rec-st',{t:Date.now()});return r},e=>{LS.set('od-rec-st',{t:LS.get('od-rec-st',{}).t,e:ghErr(e),at:Date.now()});throw e}).finally(()=>{recP=null;bkPaint()}));
+async function sigSync0(){const tok=localStorage.getItem('od-gh-token');if(!tok)return{skip:'토큰 없음'};
+  const gh=async(path,opt={})=>{const r=await fetch('https://api.github.com'+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});if(!r.ok)throw new Error('GitHub '+r.status);return r.json()};
+  let id=localStorage.getItem('od-sig-gist'),F={};
+  if(!id){for(let p=1;p<=5&&!id;p++){const l=await gh(`/gists?per_page=100&page=${p}`);const g=l.find(x=>x.files&&(x.files[SIGF]||x.files[RECF]));if(g)id=g.id;if(l.length<100)break}}
+  if(id){try{F=(await gh('/gists/'+id)).files}catch(e){if(/404/.test(e.message))id=null;else throw e}}
+  /* 1MB가 넘는 파일은 앞부분만 오니 따로 받아요 */
+  const text=async f=>!f?'':f.truncated?(await fetch(f.raw_url)).text():f.content,[s0,r0]=await Promise.all([text(F[SIGF]),text(F[RECF])]),S=s0?JSON.parse(s0):{clr:0,L:[]},R=r0&&JSON.parse(r0).keys||{};
+  /* 여기서 이 기기에 저장할 때까지는 기다리는 곳이 없어야 해요. 그 사이에 적힌 기록을 덮지 않으려고요 */
+  const clr=Math.max(+localStorage.getItem('od-siglog-clr')||0,+S.clr||0),L=slMerge(S.L,slGet(),clr);slSet(L);localStorage.setItem('od-siglog-clr',String(clr));
+  const K={};let ch=false;for(const k of GREC){const a=R[k],b=LS.get(k,null);if(a==null&&b==null)continue;let v=a==null?b:b==null?a:MERGE[k](a,b,2e4);const c=K['od-cand-clr']?.t||0;
+    if(c&&k==='od-cand-log')v=v.filter(x=>x.t>=c);if(c&&k==='od-cand-cov')v={...v,a:Math.max(v.a,c)};
+    K[k]=v;const mine=CAP[k]?v.slice(0,CAP[k]):v;if(JSON.stringify(mine)!==JSON.stringify(b)){LS.set(k,mine);ch=true}}
+  if(ch)dispatchEvent(new Event('od-rec'));
+  const files={},s1=JSON.stringify({v:1,clr,L}),r1=JSON.stringify({v:1,keys:K});if(s1!==s0)files[SIGF]={content:s1};if(r1!==r0)files[RECF]={content:r1};
+  if(!id)id=(await gh('/gists',{method:'POST',body:JSON.stringify({description:'OnchainDesk 기록',public:false,files})})).id;else if(Object.keys(files).length)await gh('/gists/'+id,{method:'PATCH',body:JSON.stringify({files})});
   localStorage.setItem('od-sig-gist',id);localStorage.setItem('od-siglog-sync',String(Date.now()));return{n:L.length}}
 async function sigLogFill(max=12){const L=slGet(),now=Date.now(),H=3600e3,D=24*H;let n=0;
   for(const e of L){if(e.done||now-e.at<D||n>=max)continue;const need=[1,3,7].filter(d=>now-e.at>=d*D&&e['r'+d]==null);if(!need.length&&!(now-e.at>=7*D&&e.hi==null))continue;n++;
@@ -1401,7 +1472,8 @@ async function sigLogFill(max=12){const L=slGet(),now=Date.now(),H=3600e3,D=24*H
       e.mu=(hi/e.p-1)*100;e.md=(lo/e.p-1)*100;e.first10=fu&&(!fd||fu<fd)?'up':fd&&(!fu||fd<fu)?'dn':null;
       if(e.dir&&e.tp){const L1=e.dir==='L',tpP=e.p*(1+(L1?e.tp:-e.tp)/100),slP=e.p*(1+(L1?-e.sl:e.sl)/100);let res=null;for(const x of W){const hs=L1?x[2]<=slP:x[1]>=slP,ht=L1?x[1]>=tpP:x[2]<=tpP;if(hs){res=-e.sl;break}if(ht){res=e.tp;break}}e.res=res}
       if(now-e.at>=7*D+H){e.hi=hi;e.done=true}}catch(err){}}
-  if(n)slSet(L);return L}
+  /* 받는 동안 다른 탭이 적은 신호를 덮지 않게, 저장된 것을 다시 읽어 결과만 넣어요 */
+  if(n){const M=new Map(L.map(x=>[x.id,x]));slSet(slGet().map(x=>({...x,...M.get(x.id)})))}return L}
 const SRCN={binance:'바이낸스 선물 체결 + 바이비트 미결제약정·계정 비율',gate:'Gate.io (바이낸스 선물에 없는 코인)',net:'Gate.io (바이낸스에 연결이 안 돼서 대신)'};
 /* 평단 나눠 보기: 바이낸스 선물 공개 통계 + 체결 샘플. 모두 추정치 */
 async function bget(u){for(let n=0;n<3;n++){try{const r=await binTry(()=>tfetch(u));if(r.ok)return r.json();if(r.status===400)return null}catch(e){if(e&&e.binBlock)return null}await new Promise(r=>setTimeout(r,1500*(n+1)))}return null}
@@ -1436,5 +1508,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;let el=e.target.closest&&e.target.closest('[title]');if(!el&&e.target.closest){const d=e.target.closest('.pt td[data-l]');el=d&&d.closest('table').tHead?.rows[0].cells[d.cellIndex]}if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={loadLWC,FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,listTag,ulOpen,ulMerge,ulRisk,ulGet,ULN,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={loadLWC,FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,listTag,ulOpen,ulMerge,ulRisk,ulGet,ULN,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,CAP,recNote,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
