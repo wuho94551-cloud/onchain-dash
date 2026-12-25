@@ -218,11 +218,11 @@ function calc(){const v=id=>{const x=$(id).value;return x===''?null:+x};const ba
 let LASTH=null;
 $('#calc').addEventListener('input',calc);$('#k-now').onclick=()=>{if(LASTP){$('#k-en').value=LASTP;calc()}};
 /* ---- 가격 알림선 ---- */
-function drawLines(){const L=OD.getLines().filter(l=>l.sym===BASE);$('#al-list').innerHTML=L.map(l=>`<span class="chip">${l.dir==='above'?'↑':'↓'} ${fp(l.price)}${l.note?' · '+esc(l.note):''}<button type="button" data-rm="${l.id}" aria-label="삭제">✕</button></span>`).join('');
+function drawLines(){const L=OD.getLines().filter(l=>l.sym===BASE);$('#al-list').innerHTML=L.map(l=>`<span class="chip">${l.dir==='above'?'↑':'↓'} ${fp(l.price)}${l.note?' · '+esc(l.note):''}<button type="button" data-rm="${esc(l.id)}" aria-label="삭제">✕</button></span>`).join('');
   if(CH&&CH.setAlerts)CH.setAlerts(L);$('#al-st').textContent=OD.workerCfg()?'폰으로도 알려요':'지금은 이 사이트가 열려 있을 때만 알려요. 폰 알림 페이지에서 워커를 연결하면 폰으로도 와요.'}
-$('#al-add').onclick=async()=>{const p=+$('#al-p').value,b=BASE,up=p>=LASTP;if(!p)return;if(!LASTP){OD.toast('지금 가격을 불러오는 중이에요','잠시 뒤에 다시 눌러 주세요');return}const L=OD.getLines();L.push({id:Date.now().toString(36),sym:b,price:p,sc:LASTSC,dir:up?'above':'below',note:$('#al-n').value.trim().slice(0,60),at:Date.now()});$('#al-p').value='';$('#al-n').value='';
-  const r=await OD.setLines(L);drawLines();if(!r.error)OD.toast(`${b} ${fp(p)} 알림선 추가`,up?'이 가격 위로 올라가면 알려요':'이 가격 아래로 내려가면 알려요')};
-$('#al-list').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;OD.setLines(OD.getLines().filter(l=>l.id!==b.dataset.rm)).then(drawLines);drawLines()};
+$('#al-add').onclick=async()=>{const p=+$('#al-p').value,b=BASE,up=p>=LASTP;if(!p)return;if(!LASTP){OD.toast('지금 가격을 불러오는 중이에요','잠시 뒤에 다시 눌러 주세요');return}const l={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),sym:b,price:p,sc:LASTSC,dir:up?'above':'below',note:$('#al-n').value.trim().slice(0,60),at:Date.now()};$('#al-p').value='';$('#al-n').value='';
+  const r=await OD.lineAdd(l);if(!r.error)OD.toast(`${b} ${fp(p)} 알림선 추가`,up?'이 가격 위로 올라가면 알려요':'이 가격 아래로 내려가면 알려요')};
+$('#al-list').onclick=e=>{const b=e.target.closest('[data-rm]');if(b)OD.lineDel(b.dataset.rm)};
 window.addEventListener('od-lines',drawLines);
 addEventListener('od-unlock',()=>{if(RR)$('#read').innerHTML=OD.readHTML(RR)});OD.unlockRefresh();
 async function open(b){BASE=b.toUpperCase();LASTP=null;localStorage.setItem('vw-last',BASE);if(location.hash.slice(1)!==BASE)history.replaceState(null,'','#'+encodeURIComponent(BASE));

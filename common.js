@@ -157,7 +157,7 @@ function sysNote(title,body,o){if(!('Notification'in window)||Notification.permi
 /* 알림 발생: 이 탭에 띄우고, 같은 사이트의 다른 열린 탭에도 전달. o.ring이면 소리와 브라우저 알림까지. 이 탭이 소리를 못 내면(rung 없음) 보이는 다른 탭이 내요 */
 function notify(title,body='',o={}){const t=Date.now(),from=o.from||document.title.split(' · ')[0];if(o.ring){o={...o,rung:canBeep()?1:0};if(o.rung)beep();sysNote(title,body,o)}
   toast(title,body,{...o,t});pushHist({title,body,side:o.side||'',href:o.href||'',from,t});try{localStorage.setItem('od-alert',JSON.stringify({title,body,o:{...o,from},t}))}catch(e){}}
-window.addEventListener('storage',e=>{if(e.key==='od-alerts')bellBadge();if(e.key==='od-fav')window.dispatchEvent(new Event('od-fav'));if(e.key!=='od-alert'||!e.newValue)return;try{const a=JSON.parse(e.newValue);if(Date.now()-a.t<10e3){toast(a.title,a.body,{...a.o,t:a.t});if(a.o.ring&&!a.o.rung&&!document.hidden&&canBeep())beep()}}catch(x){}});
+window.addEventListener('storage',e=>{if(e.key==='od-alerts')bellBadge();if(e.key==='od-fav'||e.key==='od-lines')dispatchEvent(new Event(e.key));if(e.key!=='od-alert'||!e.newValue)return;try{const a=JSON.parse(e.newValue);if(Date.now()-a.t<10e3){toast(a.title,a.body,{...a.o,t:a.t});if(a.o.ring&&!a.o.rung&&!document.hidden&&canBeep())beep()}}catch(x){}});
 
 
 
@@ -281,7 +281,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
    저절로: 기록은 한 시간에 한 번 깃허브에(sigSync), 설정까지 전부는 여섯 시간에 한 번 내 워커에(bkPush).
    파일: 설정과 기록(후보 기록·매매 일지·실전 기록) 전부. 불러오면 설정은 파일 것으로 바뀌고, 기록·관심 코인·저장 지갑은 지우지 않고 합쳐요.
    코드: 설정만 짧게. 어느 쪽에도 API 키·토큰·워커 주소는 넣지 않고, 다시 받으면 되는 저장본(캐시)도 빼요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-siglog-t$|od-fx$|od-worker$|od-circ$|od-tokmap$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-bin-syms$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-flow$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-xflow$|od-xw$|od-pocket$|od-cand-fill$|od-cand-fill-at$|od-gapfind-last2$|od-gapseen-|od-gap-h:|od-gap-code$|od-gap-fired$|od-os-h4$|od-os-seen$|od-ul-(?:upk|btk|bnk|upl|at)$|od-bu-(?:snap|at)$|od-ln-at$|od-ring-seen$|od-study-sum$|od-bk-at$|od-bk-w$|od-rec-st$|od-dev$)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-siglog-t$|od-fx$|od-worker$|od-circ$|od-tokmap$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-bin-syms$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-flow$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-xflow$|od-xw$|od-pocket$|od-cand-fill$|od-cand-fill-at$|od-gapfind-last2$|od-gapseen-|od-gap-h:|od-gap-code$|od-gap-fired$|od-os-h4$|od-os-seen$|od-ul-(?:upk|btk|bnk|upl|at|w)$|od-bu-(?:snap|at)$|od-ln-at$|od-ln-w$|od-ring-seen$|od-study-sum$|od-bk-at$|od-bk-w$|od-rec-st$|od-dev$)/;
 const MINE=/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|bt-|jr-|pu-|st-|vw-|coin$|tf$)/;
 /* 기록은 파일에만 넣어요 (코드에 넣으면 수십만 글자가 돼요) */
 const RECS=/^(od-cand-log|od-cand-xlog|od-cand-cov|od-cand-clr|od-siglog|od-siglog-clr|od-journal|od-os-log|od-ul-log|od-plan-tm)$/;
@@ -292,7 +292,7 @@ const mNew=(x,y)=>(y.u||0)>(x.u||0)?y:x,mTop=(L,n)=>L.sort((x,y)=>(y.t||0)-(x.t|
 /* 신호 기록: 같은 신호를 두 기기가 따로 적었으면(72시간 안) 이 기기 것을 남기고 빈 칸만 채워요 */
 const mSig=(key,near,same)=>(a,b,n=CAP[key])=>{const L=[...a],G=new Map(),of=x=>G.get(x.b)||G.set(x.b,[]).get(x.b);for(const z of L)of(z).push(z);
   for(const x of b){const g=of(x),y=g.find(z=>same(z,x));if(y){for(const c in x)if(y[c]==null)y[c]=x[c]}else if(!near(g,x)){L.push(x);g.push(x)}}return mTop(L,n)};
-const MERGE={'od-fav':(a,b)=>[...new Set([...a,...b])],'od-wallets':(a,b)=>mUni(a,b,x=>String(x.addr).toLowerCase()),'od-gap':(a,b)=>mUni(a,b,x=>x.id),'od-lines':(a,b)=>mUni(a,b,x=>x.id||JSON.stringify(x)),
+const MERGE={'od-fav':(a,b)=>[...new Set([...a,...b])],'od-wallets':(a,b)=>mUni(a,b,x=>String(x.addr).toLowerCase()),'od-gap':(a,b)=>mUni(a,b,x=>x.id),'od-lines':(a,b)=>lnMerge(a,b),
   'od-cand-log':mSig('od-cand-log',(L,x)=>!SETUP[x.k]||candNear(L,x.b,x.k,x.t),(z,x)=>z.b===x.b&&z.k===x.k&&z.t===x.t),
   'od-cand-xlog':mSig('od-cand-xlog',(L,x)=>L.some(z=>z.b===x.b&&z.r===x.r&&Math.abs(z.t-x.t)<72*36e5),(z,x)=>z.b===x.b&&z.r===x.r&&z.t===x.t),
   /* 빠짐없이 적힌 기간: 두 기간이 이어지면 합치고, 떨어져 있으면 나중 것 */
@@ -1205,7 +1205,7 @@ function sigText(P){const sg=v=>(v>=0?'+':'')+v;return[
 /* ---- 가격 알림선: 이 기기 저장 + (설정했으면) 알림 워커로 올림 ---- */
 function workerCfg(){try{const w=JSON.parse(localStorage.getItem('od-worker')||'null');return w&&w.url&&w.key?w:null}catch(e){return null}}
 /* ---- 폰 알림 워커 상태: /health 를 30분에 한 번 보고, 헤더 '📱 폰 알림' 옆 점으로 보여요 ---- */
-var WORKER_V=14;
+var WORKER_V=15;
 /* ---- 차트 시간: Lightweight Charts는 받은 시각을 늘 UTC로 적어서, 그대로 넣으면 한국에서는 9시간 늦게 보여요. 봉 시각(초)에 이 기기의 시차를 더해 시간 축과 십자선을
    사이트의 다른 시각과 맞춰요. 하루 봉(day)은 날짜가 밀리지 않게 그대로 ---- */
 const CHART_TZ=-new Date().getTimezoneOffset()*60,CHART_LOC={locale:'ko-KR',dateFormat:'yyyy-MM-dd'},chartT=(sec,day)=>sec+(day?0:CHART_TZ);
@@ -1229,14 +1229,25 @@ function phState(){const w=workerCfg();if(!w)return['#9a9a9a','폰 알림: 이 �
 function phPaint(){const a=document.querySelector('nav.top a.od-ph');if(!a)return;const [c,t]=phState();let d=a.querySelector('.od-phd');
   if(!d){d=document.createElement('i');d.className='od-phd';d.style.cssText='display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle';a.appendChild(d)}d.style.background=c;a.title=t;a.setAttribute('aria-label','폰 알림 · '+t)}
 async function workerPut(path,body){const w=workerCfg();if(!w)return{skipped:true};const r=await fetch(w.url.replace(/\/$/,'')+path,{method:'POST',headers:{'content-type':'application/json','x-key':w.key},body:JSON.stringify(body)});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('HTTP '+r.status));return o}
-function getLines(){try{return JSON.parse(localStorage.getItem('od-lines')||'[]')}catch(e){return[]}}
-async function setLines(L){localStorage.setItem('od-lines',JSON.stringify(L));window.dispatchEvent(new Event('od-lines'));try{return await workerPut('/lines',L)}catch(e){toast('폰 알림 워커에 못 올렸어요',e.message);return{error:e.message}}}
+/* od-lines = 선 {id, sym, price, sc, dir, note, at}. 끝난 선은 지우지 않고 x(끝난 시각)를, 가격이 닿은 것이면 h(그때 가격)도 적어서 30일 남겨 둬요. 그래야 다른 기기나 워커에 남은 옛 목록 때문에 되살아나지 않아요.
+   워커(v15부터)와는 고칠 때마다, 그리고 5분마다 맞춰요(lineSync). 5분마다는 받아 와서 합치고, 워커에 없는 것이 여기 있을 때만 올려요. od-ln-w = 맞춘 때 */
+const lnAll=()=>{const L=LS.get('od-lines',[]);return Array.isArray(L)?L:[]},getLines=()=>lnAll().filter(l=>l&&!l.x);
+/* 같은 선이면 끝난 쪽, 그중에서도 가격이 닿은 쪽을 남겨요. 워커의 lineMerge와 같은 규칙 */
+function lnMerge(...Ls){const M=new Map(),old=Date.now()-30*864e5;for(const l of Ls.flat())if(l&&l.id!=null){const o=M.get(l.id);if(!o||l.x&&!o.x||l.h!=null&&o.h==null)M.set(l.id,l)}return[...M.values()].filter(l=>!l.x||l.x>old)}
+const lnPut=L=>{LS.set('od-lines',L);dispatchEvent(new Event('od-lines'))};
+const lnRing=l=>{const m=(Date.now()-l.x)/6e4|0;notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`${m>2?m+'분 전':'지금'} ${l.h}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym,ring:m<10?1:0})};
+const lineAdd=l=>{lnPut([...lnAll(),l]);return lineSync(true)},lineDel=id=>{lnPut(lnAll().map(l=>l.id===id?{id,x:Date.now()}:l));return lineSync(true)};
+async function lineSync(now){const w=workerCfg(),v=(whGet()||{}).v>=15;if(!w||!now&&!v)return{skipped:true};if(!now&&Date.now()-LS.get('od-ln-w',0)<29e4)return{};LS.set('od-ln-w',Date.now());
+  try{const A=lnAll();let o={};if(!now){const r=await tfetch(w.url.replace(/\/+$/,'')+'/lines',{headers:{'x-key':w.key}},8000);if(!r.ok)throw new Error('HTTP '+r.status);o={lines:await r.json()}}
+    if(now||JSON.stringify(lnMerge(o.lines,A))!==JSON.stringify(o.lines))o=await workerPut('/lines',v?A:A.filter(l=>!l.x));/* 옛 워커는 합치지 못하고 끝난 선도 몰라서 살아 있는 선만 */
+    if(!Array.isArray(o.lines))return o;const B=lnAll(),on=new Set(B.filter(l=>!l.x).map(l=>l.id)),M=lnMerge(B,o.lines);if(JSON.stringify(M)!==JSON.stringify(B))lnPut(M);
+    /* 워커가 먼저 본 선이면 여기서도 알려요 */for(const l of M)if(l.h!=null&&on.has(l.id)&&Date.now()-l.x<36e5)lnRing(l);return o}
+  catch(e){if(now)toast('폰 알림 워커에 못 올렸어요',e.message+'. 5분 뒤에 다시 올려요');return{error:e.message}}}
 /* 폰 알림 워커와 같이 쓰는 코드(worker/odesk-alert.js): 알림선, 새 상장, 급등, 폰 알림 미리 보기. 필요할 때만 불러와요. 파일이 바뀌면 여기 번호만 올려요 */
-let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=30').then(m=>m.default).catch(e=>{ODW=null;throw e});
+let ODW=null;const workerMod=()=>ODW=ODW||import('./worker/odesk-alert.js?v=31').then(m=>m.default).catch(e=>{ODW=null;throw e});
 /* 알림선은 워커와 같은 코드(lines)로 봐요. 거래소마다 이름과 묶음 단위가 다른 코인을 거기서 맞춰요. 안 보이는 탭에서도 1분마다 보고, 다른 탭이 방금 봤으면(od-ln-at) 넘어가요 */
-async function checkLinesHere(){const L=getLines();if(!L.length||Date.now()-LS.get('od-ln-at',0)<50e3)return;LS.set('od-ln-at',Date.now());try{const{hit}=await(await workerMod()).lines.check(L);if(!hit.length)return;
-  const now=getLines(),had=new Set(now.map(l=>l.id));for(const{l,p}of hit)if(had.has(l.id))notify(`${l.sym} ${l.dir==='above'?'상향 돌파':'하향 이탈'} ${l.price}`,`지금 ${p}${l.note?' · '+l.note:''}`,{side:l.dir==='above'?'B':'S',href:'./view.html#'+l.sym,ring:1});
-  const done=new Set(hit.map(h=>h.l.id));setLines(now.filter(l=>!done.has(l.id)))}catch(e){}}
+async function checkLinesHere(){await lineSync();const L=getLines();if(!L.length||Date.now()-LS.get('od-ln-at',0)<50e3)return;LS.set('od-ln-at',Date.now());try{const{hit}=await(await workerMod()).lines.check(L);if(!hit.length)return;
+  const on=new Set(getLines().map(l=>l.id)),H=hit.filter(({l})=>on.has(l.id)).map(({l,p})=>({...l,x:Date.now(),h:p}));if(!H.length)return;lnPut(lnMerge(lnAll(),H));H.forEach(lnRing);lineSync(true)}catch(e){}}
 setInterval(checkLinesHere,60e3);setTimeout(checkLinesHere,5000);
 /* ---- 새 상장 되돌림: 어느 페이지를 열어 둬도 이 기기에서 확인해요 (규칙과 계산은 워커와 같은 listing) ----
    10분마다(폰과 데이터 절약은 30분) 업비트·빗썸 원화 마켓과 바이낸스 현물 목록을 지난번과 견주고, 진행 중인 상장은 1분마다 때가 된 일을 해요. 탭이 여러 개면 한 탭만.
@@ -1250,20 +1261,42 @@ const ulGet=async u=>{if(!u.startsWith('https://api.upbit.com/'))return u.includ
   await upbitSlot();const r=await tfetch(u);if(r.status===429)upbitHold(20e3);if(!r.ok)throw new Error('업비트 HTTP '+r.status);return r.json()};
 /* 1회 손실 한도: 상장 되돌림에 넣은 값(비워 두면 0), 넣은 적이 없으면 과매도 반등이나 진입 전 점검에 넣은 값 */
 const ulRisk=()=>{const r=k=>(LS.get(k,{})||{}).risk;return Math.max(0,+(r('od-ul')??(r('od-os')||r('od-plan')))||0)};
-/* 같은 신호는 하나로: 상장한 곳과 코인이 같고 신호 시각(없으면 거래 시작)이 3시간 안이면 같은 상장. 나중에 계산한 것보다 그때 잡은 것을 씀 */
+/* 같은 신호는 하나로: 상장한 곳과 코인이 같고 신호 시각(없으면 거래 시작)이 3시간 안이면 같은 상장. 폰에 보낸 값(ph 1, 결과까지면 2)이 먼저고, 그다음은 나중에 계산한 것보다 그때 잡은 것 */
 function ulMerge(G,e){const at=x=>x.ta||x.st||x.t,i=G.findIndex(x=>x.b===e.b&&(x.v||'up')===(e.v||'up')&&Math.abs(at(x)-at(e))<3*36e5),o=G[i];if(!o){G.unshift({...e});return}
-  if(e.k==='list-end'){if(o.k!=='list-end')Object.assign(o,{k:'list-end',o:e.o,pct:e.pct,R:e.R,f:e.f,h:e.h,Rh:e.Rh})}else if(e.k==='list'&&(o.k==='list-no'||(o.late&&!e.late)))G[i]={...e}}
+  const end=x=>x.k==='list-end',res=x=>({k:'list-end',o:x.o,pct:x.pct,R:x.R,f:x.f,h:x.h,Rh:x.Rh});
+  if((e.ph||0)>(o.ph||0))G[i]={...o,...e,...(end(o)&&!end(e)?res(o):{}),late:e.late};
+  else if(end(e)){if(!end(o))Object.assign(o,res(e))}else if(e.k==='list'&&(e.ph||0)===(o.ph||0)&&(o.k==='list-no'||(o.late&&!e.late)))G[i]={...e}}
+/* ---- 폰과 같은 값으로 (워커 v15부터) ----
+   폰 알림 워커는 Bybit, 이 사이트는 바이낸스 값으로 계산해서 같은 신호도 가격과 손절이 달라요. 워커가 연결돼 있으면 진행 중인 신호와 결과를 2분마다 읽어서, 폰에 보낸 신호는 그 값 그대로(ph: 1) 목록과 기록에 넣고
+   결과도 폰이 낸 것(ph: 2)을 써요. 이 기기가 아직 알리지 않은 신호면 폰과 같은 글로 알려요. 폰에 없는 신호는 때가 되고 8분(UL.PH)을 기다렸다가 여기서 계산해요.
+   이 기기 저장: od-ul-w {t 읽으려고 한 때, ok 읽은 때, s 마지막으로 받은 기록의 시각, list·burst 워커가 보고 있는지} ---- */
+const phOn=()=>{const w=workerCfg(),h=whGet();return!!(w&&h&&h.url===w.url&&h.good&&h.keyOk&&h.v>=15)};
+async function ulPull(L){const w=workerCfg(),Z=LS.get('od-ul-w',{});LS.set('od-ul-w',{...Z,t:Date.now()});
+  const r=await tfetch(w.url.replace(/\/+$/,'')+'/open?since='+Math.max(0,(Z.s||0)-6e5),{headers:{'x-key':w.key}},8000),d=r.ok&&await r.json();if(!d||!Array.isArray(d.open)||!Array.isArray(d.ev))throw new Error('HTTP '+r.status);
+  const now=Date.now(),DAY=L.UL.HOLD*36e5,was=localStorage.getItem('od-ul-upl')||'[]',P=JSON.parse(was),G=LS.get('od-ul-log',[]),g0=JSON.stringify(G),out=[],fin=Number.isFinite,near=(x,y)=>x.b===y.b&&(x.v||'up')===(y.v||'up')&&Math.abs((x.st||x.t)-(y.st||y.t))<3*36e5;
+  const O=d.open.filter(y=>y&&y.b&&y.s&&fin(y.ta)&&fin(y.e)&&fin(y.sl)&&fin(y.sp));
+  for(const y of O){const i=P.findIndex(x=>near(x,y)),x=P[i];if(x&&x.ph&&x.ta===y.ta){x.pf=y.pf;continue}
+    const{b,v,s,m,u,nb,t,st,r1,vh,f,ta,e,sl,sp,hi,fr,nf,pf,o}=y,z={b,v,s,m,u,nb,t,st,r1,vh,f,ta,e,sl,sp,hi,fr,nf,pf,o,ph:1};i<0?P.push(z):P[i]=z;ulMerge(G,{k:'list',v,b,s,p:e,sl,sp,hi,fr,st,ta,x:f,r1,vh,t:ta,ph:1});
+    if(!(x&&x.ta)&&!o&&fin(hi)&&now<st+(v==='bu'?L.BU:L.UL).LATE*6e4)out.push(L.sig(z,{flushRisk:ulRisk()}))}
+  for(const e of d.ev.filter(e=>e&&e.b&&/^list/.test(e.k)).sort((a,b)=>a.t-b.t)){const end=e.k==='list-end';ulMerge(G,{...e,ph:end?2:e.k==='list'?1:undefined});if(!end)continue;
+    /* 이 기기가 보고 있던 신호의 결과: 24시간이 지났으면 끝난 것으로(done), 펀딩비 때문에 먼저 정리한 것이면 그때까지 남겨 둠(o) */
+    const x=P.find(x=>x.ph&&x.ta===e.ta&&x.b===e.b&&!x.done&&!x.o);if(!x)continue;const live=now<x.ta+DAY;if(now<x.ta+2*DAY&&fin(e.pct)&&fin(e.R))out.push(live?L.pay(x,e,now):L.end(x,e));if(live)x.o=e.o;else x.done=1}
+  for(const y of O)if(y.o){const x=P.find(x=>x.ph&&x.ta===y.ta&&x.b===y.b);if(x)x.o=y.o}
+  const p=JSON.stringify(P),g=JSON.stringify(G.slice(0,CAP['od-ul-log'])),ch=p!==was||g!==g0;if(p!==was)LS.set('od-ul-upl',P);if(g!==g0)LS.set('od-ul-log',G.slice(0,CAP['od-ul-log']));
+  LS.set('od-ul-w',{t:now,ok:now,s:Math.max(Z.s||0,...d.ev.map(e=>+e.t||0)),list:!!d.list,burst:!!d.burst});return{out,ch}}
 /* bu = 급등 되돌림이 찾은 코인. 상장 목록은 보지 않고 계산과 기록만 해요 */
 let ULP=null;const listTick=(force,bu)=>ULP?bu?ULP.then(()=>listTick(force,bu)):force?ULP:Promise.resolve(null):ULP=listTick0(force,bu).finally(()=>{ULP=null});
 async function listTick0(force,bu){const now=Date.now(),A=LS.get('od-ul-at',{}),P=LS.get('od-ul-upl',[]),every=isPhone()?30:10;
   /* 새로 보이는데 아직 거래가 시작되지 않은 코인이 있으면 처음 3시간은 1분마다 목록을 다시 봐요 */
-  const list=!bu&&(!!force||now-(A.t||0)>=(P.some(x=>!x.st&&now-x.t<3*36e5)?1:every)*60e3);if(!list&&!P.length&&!bu)return null;
+  const list=!bu&&(!!force||now-(A.t||0)>=(P.some(x=>!x.st&&now-x.t<3*36e5)?1:every)*60e3);
+  const pull=phOn()&&now-(LS.get('od-ul-w',{}).t||0)>=(force||bu?2e4:P.some(x=>x.st&&!x.ta&&!x.done&&now>x.st)?5e4:11e4);if(!list&&!P.length&&!bu&&!pull)return null;
   const go=async()=>{const first=UKEY.some(k=>!localStorage.getItem('od-ul-'+k)),say=d=>{dispatchEvent(new CustomEvent('od-ul',{detail:d}));return d};if(list)LS.set('od-ul-at',{...A,t:now});
-    try{const r=await(await workerMod()).listing.run({STATE:USTATE,LIST:list,GET:ulGet,BU:bu},{flushRisk:ulRisk()}),bad=r.errs.filter(x=>/ 목록 /.test(x));
+    const ring=L=>{for(const o of L){const i=o.indexOf('\n'),h=o.slice(0,i<0?o.length:i),b=h.includes('급등 되돌림');notify(h,i<0?'':o.slice(i+1),{side:h.includes('되돌림 숏 후보')?'S':'',href:b?'./burst.html':'./listing.html',from:b?'급등 되돌림':'상장 되돌림',ring:1})}};
+    try{const eng=(await workerMod()).listing,W=pull&&await ulPull(eng).catch(()=>null);if(W)ring(W.out);if(!list&&!bu&&!LS.get('od-ul-upl',[]).length)return W&&W.ch?say({errs:[],ev:0}):null;
+      const Z=LS.get('od-ul-w',{}),PH=phOn()&&Date.now()-(Z.ok||0)<6e5?Z:null,r=await eng.run({STATE:USTATE,LIST:list,GET:ulGet,BU:bu,PH},{flushRisk:ulRisk()}),bad=r.errs.filter(x=>/ 목록 /.test(x));
       if(list)LS.set('od-ul-at',{t:bad.length<3?Date.now():Date.now()-(every-2)*60e3,ok:bad.length?A.ok:Date.now(),e:bad.join(' · ')||undefined});
       if(r.ev.length){const G=LS.get('od-ul-log',[]);for(const e of r.ev)ulMerge(G,e);LS.set('od-ul-log',G.slice(0,CAP['od-ul-log']))}
-      for(const o of r.out){const i=o.indexOf('\n'),h=o.slice(0,i<0?o.length:i),b=h.includes('급등 되돌림');notify(h,i<0?'':o.slice(i+1),{side:h.includes('되돌림 숏 후보')?'S':'',href:b?'./burst.html':'./listing.html',from:b?'급등 되돌림':'상장 되돌림',ring:1})}
-      return say({list,first,errs:r.errs,ev:r.ev.length})}
+      ring(r.out);return say({list,first,errs:r.errs,ev:r.ev.length})}
     catch(e){if(list)LS.set('od-ul-at',{t:Date.now()-(every-2)*60e3,ok:A.ok,e:e&&e.message||String(e)});return say({list,first,errs:[e&&e.message||String(e)],ev:0})}};
   return navigator.locks?navigator.locks.request('od-ul',{ifAvailable:!force&&!bu},l=>l?go():null):go()}
 /* ---- 급등 되돌림: 어느 페이지를 열어 둬도 한 시간에 한 번, 방금 끝난 한 시간에 거래가 터진 코인을 찾아요 (규칙은 워커와 같은 listing.buHit) ----
@@ -1284,6 +1317,8 @@ async function buScan0(full,onProg){const H=36e5,F='https://fapi.binance.com',T=
     LS.set('od-bu-at',{T,t:now,ok:full||o?now:A.ok,f:full?now:A.f});if(found.length)await listTick(false,found.sort((a,b)=>a.st-b.st));dispatchEvent(new CustomEvent('od-ul'));return{all:all.length,n:pick.length,found:found.length}};
   return navigator.locks?navigator.locks.request('od-bu',{ifAvailable:!full},l=>l?go():null):go()}
 setTimeout(()=>{const f=()=>{listTick();buScan().catch(()=>{})};f();setInterval(f,60e3)},9e3);addEventListener('storage',e=>{if(/^od-(ul-(upl|log|at)|bu-at)$/.test(e.key||''))dispatchEvent(new CustomEvent('od-ul'))});
+/* 어디 값인지: 폰에 보낸 신호와 같은 값인지, 폰에는 없던 신호인지. 워커와 연결된 기기에서만 붙여요. 바이낸스 현물 상장은 워커가 보지 않아서 늘 사이트에서만 나와요 */
+const phTag=x=>x.ph?' <span class="mu" title="폰에 보낸 알림과 같은 값이에요. Bybit 선물 가격으로 계산해요">폰 알림 값</span>':phOn()&&x.ta&&!x.late?' <span class="mu" title="폰 알림에는 없던 신호예요. 바이낸스 선물 가격으로 여기서 계산했어요">사이트에서만</span>':'';
 /* 거래가 시작된 지 7일이 안 된 코인이면 [상장한 곳, 시작 시각]. 바이낸스 선물 이름으로도 찾아요 (업비트 MEME2 = 바이낸스 MEME) */
 const ulNew=b=>{const now=Date.now(),L=[...LS.get('od-ul-upl',[]),...LS.get('od-ul-log',[])].filter(x=>x.v!=='bu'&&x.k!=='list-no'&&x.st<=now&&now-x.st<7*864e5&&(x.b===b||x.s&&symBase(x.s)===b)).sort((x,y)=>y.st-x.st)[0];return L?[L.v||'up',L.st]:null},
   ulDays=t=>Math.floor((Date.now()-t)/864e5)+1,ulWhen=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -1546,5 +1581,5 @@ async function sizeBasis(sym,spot,scale=1,win=28,big=5e4,small=1e3,prog){sym=bin
 document.addEventListener('click',e=>{const was=box;hide();if(!matchMedia('(hover:none)').matches)return;let el=e.target.closest&&e.target.closest('[title]');if(!el&&e.target.closest){const d=e.target.closest('.pt td[data-l]');el=d&&d.closest('table').tHead?.rows[0].cells[d.cellIndex]}if(!el||!el.title||el.matches('a,button,input,select,textarea,summary,label,iframe,svg')||e.target.closest('a,button,input,select,summary,label')&&!el.matches('.tg'))return;
   e.preventDefault();e.stopPropagation();box=document.createElement('div');box.className='od-tip';box.setAttribute('role','status');box.textContent=el.title;document.body.appendChild(box);tm=setTimeout(hide,9000)},true);
 addEventListener('scroll',hide,{passive:true})})();
-window.OD={loadLWC,FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,buScan,listTag,ulOpen,ulMerge,ulRisk,ulGet,ULN,flowFile,flowGet,flowLast,flowOf,flowOn,flowAt,flowDay,flowX,flowOdds,flowTxt,flowTag,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,CAP,recNote,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,setLines,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
+window.OD={loadLWC,FUND,fx:fxNow,isPhone,isNarrow,cgCirc,uBoth,uFar,uShare,uEv,listTick,buScan,listTag,ulOpen,ulMerge,phOn,phTag,ulRisk,ulGet,ULN,flowFile,flowGet,flowLast,flowOf,flowOn,flowAt,flowDay,flowX,flowOdds,flowTxt,flowTag,workerMod,noteState,binWait,binTry,binFind,binUsed,chartUrl,chartFor,CHARTTIP,phState,CHART_NAV,CHART_LOC,chartT,upbitAll,upbitAny,upbitSlot,upbitHold,upbCache,workerHealth,WORKER_V,phPaint,chartNav,XRULE,XTR,XTRD,xRules,xLog,netCheck,binBlock,navCoin,studySum,LEAD,leadOf,leadTag,setupSt,setupNow,setupTxt,setupAt,studyNow,regimeLast,REGNM,candScan,candLast,candLog,candFill,candGap,candCov,candPatch,SETUP,circMap,circIds,setupCalc,autoRead,readHTML,readLines,readRow,unlockIndex,unlockSave,unlockGet,unlockBig,unlockTxt,unlockTag,unlockRefresh,uPct,uUsd,uIn,EVM,evmRpc,evmHead,evmLogs,evmMiss,CAP,recNote,sigLog:{add:sigLogAdd,get:slGet,fill:sigLogFill,set:slSet,sync:sigSync},isStable,binSet,okxLiq,memo,symScale,symBase,binSym,byPace,flowStats,fjson,tfetch,NETMSG,SRCN,costBasis,sizeBasis,btSeries,allMask,ALLN,PUMP,getLines,lineAdd,lineDel,lineSync,workerCfg,workerPut,sigP,sigSave,sigCond,sigText,SIG_DEF,coinIcon,setIcon,picker,toast,notify,favs,isFav,toggleFav,coinLinks,setTheme,loadTypes,kindOf,KINDS,openChart,mountChart,volumeProfile};
 })();
