@@ -6,7 +6,8 @@
    - 규칙: 입금 주소는 받은 것을 자기 거래소 지갑으로만 보내요. 그래서 거래소 지갑으로 바로 보내는 주소는 그 거래소의 입금 주소이고, 그 입금 주소가 보내는 다른 곳도 그 거래소 지갑이에요.
      업비트·빗썸·크라켄은 코인마다 지갑이 따로라(코인 하나에 1~5개) 대부분 이 규칙으로 찾았어요. 이 규칙으로 찾은 뒤에 이름표가 확인된 21개는 모두 같은 거래소였어요.
      새 코인은 볼 때마다 같은 규칙으로 찾아서 이 기기에 적어 둬요
-   양이 0인 이동은 버려요. 진짜 지갑이 비슷하게 생긴 가짜 주소로 보낸 것처럼 꾸미는 기록이 아주 많아요 */
+   양이 0인 이동은 버려요. 진짜 지갑이 비슷하게 생긴 가짜 주소로 보낸 것처럼 꾸미는 기록이 아주 많아요
+   솔라나는 지갑 목록(SW, SP)도 받는 방법(solScan)도 따로예요. 하루치만 돼요 */
 (function(){
 const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* 1) 탐색기에 이름이 공개된 지갑 중 여러 코인이 드나드는 곳. 어느 코인을 볼 때나 같이 봐요 */
@@ -276,17 +277,181 @@ const O={
   "Independent Reserve":`02c6b2a3a11e95b609d0bdb4e74b04ff48dba819`,
   Ourbit:`4d59bec2b09052c60c6149c623fb3a461fb1fe74`,
   Robinhood:`9c87e5efc511e27739abc88ad2bd8db304de3e27`};
+/* 6) 솔라나 (2026-12-26). 이름표는 Solscan 검색창(거래소 이름 + Hot Wallet, Cold Wallet)과 Jupiter에서 모았고, 선물 코인을 하루 안에 옮겼는지 재서 나눴어요.
+   SW 요즘 코인을 옮기는 지갑: 어느 코인을 볼 때나 거래를 읽어요.
+   SC 이름만 쓰는 지갑(금고, 안 쓰는 지갑): 읽지 않고 이름만 알아요. 거래에 나오면 이름을 붙이고, 그때 그 지갑의 거래도 읽어요.
+   SP 코인마다 따로인 지갑(코인 주소 앞 5자리+지갑 주소): 그 코인을 볼 때만 읽어요. 업비트는 코인마다 지갑을 1~7개 써요. 이름표가 없는 것은 업비트 지갑으로만 보내는 입금 주소가 다른 코인을 어디로 보내는지 따라가서 찾았어요
+   이름표가 없어도 넣은 19곳(Bybit 금고 9, 크라켄 금고 3, 게이트·HTX·Robinhood·BtcTurk·CoinDCX·Revolut·BingX 하나씩): 첫 수수료를 그 거래소가 냈고, 그 거래소의 이름 있는 지갑과 바로 주고받고(손님 코인은 입금 주소를 거쳐요),
+   여러 코인을 들고 그 지갑하고만 주고받거나(금고) 아주 많은 주소와 주고받는(공용 지갑) 곳이에요 */
+const SW={
+  Binance:`3gd3dqgtJ4jWfBfLYTX67DALFetjc5iS72sCgRhCkW2u 8DfHuYFv7VQ6wgcGtVDN2vtFn5ezF52hHNtPWYcqm8hU 38xCLm9kSExfGU1GdyVuX4vop7SZns9kU2mQyTmmMdUP`,
+  "Binance US":`53unSgGWqEWANcPYRF35B2Bgf8BkszUtcccKiXwGGLyr`,
+  Bybit:`42brAgAVNzMBP7aaktPvAmBSPEkehnFQejiZc53EpJFd 4raqd4tCEnm2yGeUocVqPgN2MPB1W6A3EZfC8LoMChvf AC5RDfQFmDS1deWZos921JfqscXdByf8BKHs5ACWjtW2 5LZkATrLwHYCQj2YuVbjjgsDZzBk6YfL4pFQRJmtboT2 7cAui6ADtxLnpRr2wYvwJWTkzwgmVF2LYKnjKTLx4xR8
+    CMivUnnbDHxLq9ChV1bSuiQE5ycZf6JVvFFDePMHhHYK FCgSWpNqaTvYydABHVCBxs7MRpgPBemhVDEYUcudj3Zv CSSJFgoeqidqVtHKSNP7i7s6WX8APHfH2kYGdLV195Jb`,
+  OKX:`CBEADkb8TZAXHjVE3zwad4L995GZE7rJcacJ7asebkVG C68a6RCGLiPskbPYtAcsCjhG8tfTWYcoB4JjCrXFdqyo 8wM44Ryv9DFCSfkgUnPEPgnsc53arT4cnmXL6LnnC4UW 4UP7t9p3HEd9gfF9gFKkGa1ZvLXFS2naHgnxB4fwpLfS 2YxQCXt9spMwoQZiwFLwdjHtscVvXi4nmxCkQCD6Rvgg
+    3n7E2gZmCaDGpmvmHVHhHg13x7y1zG37tnEXvizxnKY1 3LzmBquLMap6ak2ofyeDbH99VhJ84k336RJzkLBwq3b1 CQ4kCD3xgJpR9jkuAuZjLCeee91cQcJzMPZfXH8SHtoE AEZoku1fLfUz5JYJ3kJ5YVdf3QT1T4RwdggGbuR8Eakd 67gLX2qjrWAedGGy9D8EwMKvTGZEeMrynJjeneQaDe3c
+    EhDyxGpEz9hryw6MwiBB7898WEzcoGTCAjVQMHbo6Q1M 9isrZBGb9CWU79466DCUxN25iH7krrLRei5niqvH5WxU 64CuV85HHCydAwxQMoXwZ9HXoyw5qE65NkiJxCtuFErF 8PFD2CYF275p8YdRmhk4C1wcNoKeRVrouYdMbZV6HwHH 22Naagq7LteEfBp1UhobKZbVn9PN6PXRfYuqoxPfFxdQ`,
+  Coinbase:`8JUEoHNMbWM4eegcMvx6ZQJt3V3fbo8JNjpWiCtJgxfF H8sMJSCQxfKiFTCfDR3DUMLPwcRbM61LGFJ8N4dK3WjS GCRJD52pGwcCSs4oswYxTBCPatxY1P6WpxCC9R9zty6r FpwQQhQQoEaVu3WU2qZMfF1hx48YyfwsLoRgXG83E99Q 2AQdpHJ2JpcEgPiATUXjQxA8QmafFegfQwSLWSprPicm
+    4NyK1AdJBNbgaJ9EsKz3J4rfeHsuYdjkTPg3JaNdLeFw 9obNtb5GyUegcs3a1CbBkLuc5hEWynWfJC6gjz5uWQkE DPqsobysNf5iA9w7zrQM8HLzCKZEDMkZsWbiidsAt1xo GJRs4FwHtemZ5ZE9x3FNvJ8TMwitKTh21yxdRPqn7npE 5g7yNHyGLJ7fiQ9SN9mf47opDnMjc585kqXWt6d7aBWs
+    D89hHJT5Aqyx1trP6EnGY9jJUB3whgnq3aUvvCqedvzf AafGzY9eiC5Ud3YFZQwkaKApp48cVBAT2kksGvEjhUvH 3vxheE5C46XzK4XftziRhwAf8QAfipD7HXXWj25mgkom`,
+  Kraken:`E2RvJg2myWpKcbkhBuF81gfhYr6KvmNcDbSmr5qnatYy EFE3j1pcSP1paUzA86zW7989ZjsFP2J7ginyUqo4ewqR 6LY1JzAFVZsP2a2xKrtU6znQMQ5h4i7tocWdgrkZzkzF AsHikgtKzo6wAmXxsQpp5KmkAy8hUChUH6xZQAYNrvEJ 9A9dUreQvTNoqNrqQC2DN1onfZWBtCBsTiuA6oGXZwc6
+    6JGvsM8dMXXLheM6td1vGtQwarCZoPCwBqVNX1W6cEGE 3xCgDJQ3PSQpoMFnijF9sQNV3J6onmQk7U3ZkxjigeAk`,
+  Bithumb:`8Mm46CsqxiyAputDUp2cXHg41HE3BfynTeMBDwzrMZQH 6MbYVZR2X2WopmEqR2cVfpPjjN86YXP4XTxCm5KY9Evd`,
+  Coinone:`8TWNcXvh9BXKdgNdRKGAfKzGUYsoVDMKUuAdbMYxCJEA`,
+  Korbit:`Cmcot2ren9ZrZuMQCUUhZAzmWXyZLVuwm8JeZQuxfmrF`,
+  Bitget:`EPxGiguU5j5tKFnMQpzMrzczEQ5NRtLWrpG9fADvtadX A77HErqtfN1hLLpvZ9pCtu66FEtM8BveoaKbbMoZ4RiR 8ZPaybdHeNwpoxmU1ALcbLoE3eK443Jq4emk82VCscag 7TWnq4WeYcwQWBCwKeEX2Q9xqVtthPGkB7adNvueuVuh`,
+  KuCoin:`FZ1t8TZtx7VSCQdBsxvFJiezj9paUBF6Ub7RKA2eTGyE BmFdpraQhkiDQE6SnfG5omcA1VwzqfXrwtNYBwWTymy6`,
+  Gate:`CLNEVwuSAiGsvPtE74yLhda4beNfd8qfZXVKkUcAJZDL BmDYcavQw3hKZAvXQt5QMkj5dBtpmhCCGJkH26SRkPxA 7yNsV3MhcvmqTfDsZ914JDPdepJCJYNm3JdEY92xEzQm AKCH7kXjw8K7MVRZN8iZdNkP8b4pTVHQypbivVhMTPsn`,
+  MEXC:`5PAhQiYdLBd6SVdjzBQDxUAEFyDdF5ExNPQfcscnPRj5 ASTyfSima4LLAdDgoFGkgqoKowG1LZFDr9fAQrg7iaJZ`,
+  HTX:`AgnaNYcNXDL5Kzjptxb4tLF4NRs1GunRh2SdVCdLST3T`,
+  "Crypto.com":`6FEVkH17P9y8Q9aCkDdPcMDjvj7SVxrTETaYEm8f51Jy 22Wnk8PwyWZV7BfkZGJEKT9jGGdtvu7xY6EXeRh7zkBa ADqZYsW9SVZ6bCSGDqfBiPkfaZuQKGg79MA357otX8Ud AobVSwdW9BbpMdJvTqeCN4hPAmh4rHm7vwLnQ5ATSyrS`,
+  Bitvavo:`2UL8hbNaoErAYNePqgQYPP9yDCDRZGWbzKW4krLqkhNL`,
+  Robinhood:`4xLpwxgYuPwPvtQjE94RLS4WZ4aD8NJYYKr2AJk99Qdg DwdrYTtTWHfnfJBiN2RH6EgPbquDQLjZTfTwpykPEq1g 6brjeZNfSpqjWoo16z1YbywKguAruXZhNz9bJMVZE8pD`,
+  Bitstamp:`9D8xSHWqF9NJWqCtn3rNxYEox63aCbWxYzTMfMur7Cc9 HBxZShcE86UMmF93KUM8eWJKqeEXi5cqWCLYLMMhqMYm`,
+  Gemini:`HFWv1riXSRJ3nVnnLZ9xi1K4r3zppRvcfVuiAGqAA8Y6`,
+  CoinSpot:`4GC3a1RkRXx5shwGP8pTY6cxXgSWkbfc66vM53a6qSKj CSEncqtqbmNRjve42sNnbs5cCSmrjUNsAEwc17XY2RCs`,
+  BtcTurk:`3B7XAQrLoEMDEGvX8569F9GRb9PcXXocJmj5wvhhei9z 9E4fv9BsJ2BwkNBXDeUgpJYtrYPheMQWYFcxGYxDFshX`,
+  Revolut:`5z7gxL5u4jCW9D6acu28LEw4RKTiBSG1EmXbtCX7efg2 AVPKzX2QZ8E23SWR728yhMTnnqr9UjAZdgemfaE3qHg5 Biw4eeaiYYYq6xSqEd7GzdwsrrndxA8mqdxfAtG3PTUU`,
+  BingX:`6xfPFKnwv48XvxpFf4athewqGFvSTKQcMmfzYapgZ2sG 4X7YTyajyAorfBz4o4piSHuXxduWB4E9WNtdcUsqZaR4`,
+  Indodax:`28RWPC6XPxSxUVjd27KiNRtcHVxKtd6cjms7eBcxiqdV EjtCjDWj3HyL1a4dRritZLTtZrwvD3E1AAzp6evMUmVB`,
+  Bitkub:`GVWeq5RBprqBDt9Enfjjv6tZWemeyyzch4GmXAuQqLwa`,
+  Uphold:`8QCVZ7KL65pBhUxbvfwbyyg4ronxNAEXbDrGLYLrRNn5 5rhms6jZQaXnQc6wbicnrxDTkKqKi4iwfWW3612r5rHb`,
+  SwissBorg:`Fe7SEekiKygziaEGKxsDsgLVzrCfNvVBvAYsaJBwFA8s DMe3ddj7awSR3LFC64rjmCPexsrSv33QAxFoJux4vGH3`,
+  LBank:`8s9j5qUtuE9PGA5s7QeAXEh5oc2UGr71pmJXgyiZMHkt`,
+  Bitrue:`7RmkMNQerKaVioRnmqZsHM5Gm8F3gngQG8umLNoK97q4`,
+  Bullish:`Bc5bth4Mn2n8DX1etZwvnq3uDEGg479s2D24TCEsnXHf`,
+  Backpack:`43DbAvKxhXh1oSxkJSqGosNw3HpBnmsWiak6tB5wpecN`,
+  "Biconomy.com":`CXcPhswmp79xs5S8AEZA5iPUo1t2gqkLRu4JRMtCLcNF`,
+  BigONE:`7BCp5XUXtKzZWYCvGR2fzFqoyKiJ7ozN8eCEHscpSMnB`,
+  Bitso:`FxVumvMfcHMR35SoRWm28RRpUebHGKUiKh7uSndQ5aKd`,
+  Bitunix:`9jA4MUtsPAXy3ZhsiQUhkSXMop2ogrCWYv7rE9xovsWp`,
+  BloFin:`3V11R3pEGSt5XeRaoLDcCdkAB8zVSaKRCm8y3uKBgnsr`,
+  Coinstore:`DVoATqaFVS98WwbGAYvBxUAX88bWTrW9Ej2mgFJ8Gm64`,
+  HitBTC:`BfP2dBiHbiqYvsmESsgHEL8wQtZt25sbDNKnwmNRB34G`,
+  Ourbit:`7UhjbynicBP8rqcobwsAJDfRMjwgHSgdxcYNJmLwxfms`,
+  Phemex:`5xYNhZRW1rEofFon3X2JgaZtrnu5vo5xXD61jHof3p37`,
+  Pionex:`DGFW1Effv88XzXkgfgyoFfmefzEU5Pp9zWJACBmCSh8K FXv8hUveo3Di254W5vycvouxrmTJG4oQ5QMm1tLhY3NF`,
+  Poloniex:`7Ci23i82UMa8RpfVbdMjTytiDi2VoZS8uLyHhZBV2Qy7`,
+  VALR:`HA9oNhHddEoPFSAEEYtGYZoXDkjky53TQ72jtpAnu81i`,
+  WEEX:`HptqceDZkTdBuErSag8pjmGb9ScozyT9nZiRWPniSDCi`,
+  "XT.com":`41uCv6a1JPwZT4pDAN4AGvPosHVx2ndkNFEFgKLzd5wx`};
+const SC={
+  Binance:`EtwjSV65xPjZxDmmoNTw78gdYxLa1ayqVo4kXGsjhMiA c5f9zfpkKMD9N8uLqJcFeJAAz7v12vDMnup9Y6EeQkk H8BgJgae6qhMtf7BM2JtddywSQt11WdxHHxkGLNX5hss G9RCBaYb8aBRxoe8QBC2ucGrVqjuZFysRhY8d56cnNT1 GK35nWN6ZHSGZrRTf8kTQd8RkFCighChPEb41XwSFVAC
+    3yFwqXBfZY4jBVUafQ1YEXw189y2dN3V5KQq9uzBDy1E HXsKP7wrBWaQ8T2Vtjry3Nj3oUgwYcqq9vrHDM12G664 GBrURzmtWujJRTA3Bkvo7ZgWuZYLMMwPCwre7BejJXnK 6QJzieMYfp7yr3EdrePaQoG3Ghxs2wM98xSLRu8Xh56U 2ojv9BAiHUrvsm9gxDe7fJSzbNZSJcxZvf8dqmWGHG8S
+    G7vNg68KfbjVLCTc8Uw9JVmaC4ZajpX97ApkToBqvviy 9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM 5tzFkiKscXHK5ZXCGbXZxdw7gTjjD1mBwuoFbhUvuAi9`,
+  Bybit:`4SQQkqaouajAj9HaALAE1GUYhrkis96AhGr4gfnSDiUA giPVBame6yenRbuYdsjXwku6TS3FaEkw7Nwy2VHiq8X F6iEboP31qwgewVfonux3bdgWonJQHLgsky5uztmHDng FeNayVKekV9FJzhD7ycTd6sbKEyzt9CRCiqxw5nr41yR 9Z7S8vCj6nDbK9t4m4AU3vZpKm4UufHAwpmRYyKgZf7r
+    CqQ6AX1fiFfHKKY3saGzT5pgbkLwfLVrrAKpFhUG38oe 32cT9eAwkEvAk631rUcUAbXVFPg21DaAXzGiz9AqHTVE Gem2VAypSg7Ai7vjDKPTtqFahpoQWkfgVkyzx3rPoTka 9ZifroknFoYu4r6DUk6nYoJiUQnEyyoUyeAwjXbPoL2x 7ReR6syi6gr7qUrKCL1FB9VFzGhVgHwLJ8wtfNtH9Mv4
+    2qo8jvuc49pFmTjmUHLiARSV6ppPTaE7gw27ZJ6DnNZy CK8i4zFXkDE2KWfyg7g9S748r6mwxajbcKcyGhQMR3qQ i9XvhQqBCTQapqaFKPDuCbtPYMCwELmX8VTCsDhRG7d BunaYnktTigcU1ovzVt9dG7NMv2gW5VX7MBfSS8J38s2 AaFm2LPX8NUKXe64JaxcRNUc8QPGYCxrPG1HjHcTTGAK
+    FQEmsV5A6jZdmb3KuP3YBLmHfFNoKuoWddBGMQuW1M9f AwJCKU4CvPFmxnVpkErZAyNraN883PwA6RE6oqVrDbMM GQp8DoVEHPcNduVstZyXDGdJziKh8Dg6pdAHtsg6ARv9 2znaJkmehDBGB5M42Tcv3hZpHLWYPsBqP9cHGa2R8qna Bcs5xTH3Fi3VkB32nJd2WdjkC41kDzuzStsBUN9D7UBd
+    iGdFcQoyR2MwbXMHQskhmNsqddZ6rinsipHc4TNSdwu 6coXmZ8FRDRcuGQnoa1wH9GTrzJ7d1cD7NhiVDdMKt7F`,
+  OKX:`5njZuDSS2WTFkvWWsgv8Q4TfQBuCASKJAztc5yF2qLWZ C1Fr2dLHvNMWKFuiM5nK5StfgWjbM6QcZcC5nkcYghkJ 8KBargHcP6pZFyWGXnn9YpL5mit4AgLkuXeMAYitjU9f CyKe1nTzB56CLtwgLiJ4WWTDvAjndwTfg4qs8j89k1NU EU3X4ihDECNrLEwrgkfgppwbGKgTdjQ1RFiEtFdVXExS
+    FxmrpAFvRUYQwY67AstmZ4oDQWLZcTDzRst4mg3xi3BQ 8wn2fZPKmUSMqNKLNsBfb3KkrVhChYYrL5Kzyfc2Dqox 92QMPBK852QdkGxyyuQZ8BmKczeQihEiGLHbFbx4tVdC Bou5nPZCcqQCNhSaKyJMLhqgoZVKBx6yoDkGEW5WY6W5 BmJ6fXE7rhitzn55W7axssBpCQ3swThEsF9YXPiPMLVW
+    FrRqBZ3cxkfE4m7yG4BNVu8wwMhBqxt5hXDZY7Cbcf4P HSxS16RkBuLEj6dAX41dXL1tmxDYobvLhrusK1pYk67g 9un5wqE3q4oCjyrDkwsdD48KteCJitQX5978Vh7KKxHo 3bwCjRXv4LASkv7DbLRJi7fDXgRRfEZhEstDVoZsjEHR 3fsEw3NcHfU1oDnZKnWcztMZWta3mnTkjZRGmHmxugQt
+    B5kYHL7ZSDUXdNmJZdkZrcnuydDb9xxqztEon5HuqGgu 9bAV2yg9oTWMc3sTdXhSeyDhuxs3iYfqvBzq1boYTLJT 3WjxkXbu9JBosUWUnJpjzec7Wa4rSkWo9khUbbLDCssk Da8RuzF4whvWoQP8DD1rZMTi2i1u2VHFcU8zFrwfdBzA is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV
+    5VCwKtCXgCJ6kit5FybXjvriW3xELsFDhYrPSqtJNmcD EkeyuVghbRfGWPyEtm3vnjKZPbUXXrPqxdar8fsEMuXd`,
+  Coinbase:`ASxNk7dTm1iptokoxV6xXh5N2C8kngCGFNfvBEP8J6LE 3v9if9DKWtddViPZzVY5JoNcjyWt5Kh1avP3HdBg1XT6 G6zmnfSdG6QJaDWYwbGQ4dpCSUC4gvjfZxYQ4ZharV7C 85cPov8nuRCkJ88VNMcHaHZ26Ux85PbSrHW4jg7izW4h VTvk7sG6QQ28iK3NEKRRD9fvPzk5pKpJL2iwgVqMFcL
+    D6gCBB3CZEMNbX1PDr3GtZAMhnebEumcgJ2yv8Etv5hF 146yGthSmnTPuCo6Zfbmr56YbAyWZ3rzAhRcT7tTF5ha GXTrXayxMJUujsRTxYjAbkdbNvs6u2KN89UpG8f6eMAg AzAvbCQsXurd2PbGLYcB61tyvE8kLDaZShE1S5Bp3WeS 3qP77PzrHxSrW1S8dH4Ss1dmpJDHpC6ATVgwy5FmXDEf
+    2PoMLnppbphUWkNReF15BJ4a6c4B348GnStSEv9tFsY1 FUKB7YPxP3vVQ4nry7LAzFcyUqPvswH6ciyRoReUYm7f 8mQnMuApYmNouGvj9wVL2Sh21DFsrzb3sbbFL3rUHXr5 BmGyWBMEcjJD7JQD1jRJ5vEt7XX2LyVvtxwtTGV4N1bp py5jDEUAynTufQHM7P6Tu9M8NUd8JYux7aMcLXcC51q
+    4pHKEisSmAr5CSump4dJnTJgG6eugmtieXcUxDBcQcG5 CKy3KzEMSL1PQV6Wppggoqi2nGA7teE4L7JipEK89yqj F4C34HorTSr8C7Zmwj8Kdrbmq5XjV9d8iJywp74L8sZf 6LzKPJ1Y6wdYTLfGDxe9WwoKpwAVMLHwXxmQpRgdD6ng GzHZpVPqDLK7sV6cFskSC4qaDzYWYryhf51VoFPtUvfz
+    DKJGJCwGDZkGkGvB955WyPXcZFBSs86X64H7dPFPASyM eynpJ4nVgJnCPMzSgJ4c5AmwstAvQRn4QqdAhGBynf2 BESeJ71U2d6V1oUEXzLmWktHWwsgvFsevYjXtYicjLhp 9W3QTgBhkU4Bwg6cwnDJo6eGZ9BtZafSdu1Lo9JmWws7 59L2oxymiQQ9Hvhh92nt8Y7nDYjsauFkdb3SybdnsG6h
+    6aDs9tUm2gErcPn2c1TZnp5cu2bQV9BzyuwW4baWQYd4 HE2REn7YRhFEghuctv3y1dUEK9aWhw8QQSUpRiHd819r CW9C7HBwAMgqNdXkNgFg9Ujr3edR2Ab9ymEuQnVacd1A FNKgX9dYUhYQFRTM9bkeKoRpsyEtZGNMxbdQLDzfqB8a EuPYwHdtee4eVRHoXcw4ZkekNt4Y2nnuxMX7WHtVxF58
+    HcTix2bYjPFCtY6bxwXPMwjnz8nNYE7zruxz2WeaAHwS`,
+  Kraken:`41Mjig92SfveWPKkqis78hF3a75cpe96n1uuVuMAdkJF 9cNE6KBg2Xmf34FPMMvzDF8yUHMrgLRzBV3vD7b1JnUS CDhUgGEiUxx1aTbnoiSAKcmBhnGUFRQ6AMzuLQRD5VFZ F7RkX6Y1qTfBqoX5oHoZEgrG1Dpy55UZ3GfWwPbM58nQ FWznbcNXWQuHTawe9RxvQ2LdCENssh12dsznf4RiouN5`,
+  Upbit:`GBmvrqu7awarRom3zYN6q2oEueqv7vFreJABEVyoEa4A GPYfKEYzwRcwbuj1GRY9Za5nMe5XGDGxz7MRTqAKJANx 8aSfERDM5J6Qz6qYLuUQPg6hpjYzM2UwPqQ9vNTCG9YX 2nE99H3e9gfbxKaGodnTwixMgZwgTtKg45aoCFwdEfJS 7mhcgF1DVsj5iv4CxZDgp51H6MBBwqamsH1KnqXhSRc5
+    FQz71kJA22skWHLkuWcdDKjRZH3sKGLtSprRMwbMfMW5 A91CNAHMvkCVUZXJSnGiaqCgoR3DeJUCMdXQjkvhK7xH G73P83eRTVKd5wBN3MLisUXbcaWDvXRSJf7zdgWNiGhY 92S3dUdzYGtwV2JarrDjoidcZipaVAQivHTWsgRdGpuS EGeF3RmFHjezgs53dD2xXFyd8ZitT7vFEqXmGYrhBn2e
+    A5QtrjyeJLZ62HqSZAmiqAboiBJZX3eQbCe4QSLBGXXN BJGyq6BDtn4KXrGr1yfBuCXyxToP6CWfA4sYRyDPSEq4 836euAuAeEWdjHFZ87vKhR6n4Vu1V22yMvj1MyzCdVU3 ExB8m6GpZ7hg8NjSDDoEsg6U4XSvWUVD3wLfTLd51xXY 2kmT6TAgwy2aPt4wtiSmmosyTZ8kVRSXwXxtbgJ8QfLM
+    WR87TKyUfMDzGojFvRxq2f1xf7Jcgkvoc7Z2tDVLHdY 8jjpnSUhm5UYghznhcdkwwEUFyke6z5TchHEtUUgW8hX 3jn81xbBK95zf5A1K4jRMzTicWxKM6X8BzYWzhPtFjuF Ahgd7ZczsP6XcWuhsF1Hn7i9W31uHMMPkmffrALL7ers FfNbZZSMzNvJTwC33NT2fi61vQJ5YUvREfukvVyYTQab
+    2YERiDP8JqbmKDDUhPQtEfWozafQm1cdwi6KrmYo2app 6VGNcrNuhwCwWZDQoA9QoyJxKtb4FEGLnieScUnLbeKJ BN67uJuFGVYBnssf8GkYLq3m7u2TbBeuBuu9Fz5YvneL 6dU9SRnreLfEKgMJUk4gXkqpUYY87VjBcHKkyRsMTiqG 6SGsWFHPDYb2CTjgteNfeif7e2gdcXk7KAmqfaPVx757
+    6aGCDGHahjF9uW9qJFJabbyMoEk8STfXgdDpptnUFUcf 9T7SXMzeNhpjehE3q83qzGctPJbf5FwQsK2e2JWwSWA9 79xFArDVvZMU7uvLgAPFKB3hT2vUCCoytmxsrxyx5oBJ EdZL7gAGy13ykLDhdqQb1EG1Xje7xVRbBGC567p9qchF 49dtr9MTGLuFJNZr5GaTfdsQ1y2VJSjhndn3xyehjMVG
+    9WjbWVgkAti9uMdvWEZmM5F7yNT5Yj6JHTRTSVLLPQHi 2zSrPoPCpJAypmdjmuSwbsx9RAqTRJCiRXCnQkUkN9rj 2kJzgtWsx34bViS1rWtNqdNqb7j91LKh7Z4UU6gU8cPr 5NwbN8fCaVED6aHUvAVm5BFi9Kapfvoemw5gvX4Y3PnG FcLjuYdbEg4FCZon6Xoo9bD5WuKu7SFbTLvmpeg3BYAp
+    FZWGCcXXvGXMCiEwPqgJ4XN8yFt4b8pByWojaiwekWv GXajYJX94KhuTbt1uorBmfAYE7qBcbsarMtTearCwQXo 6mearRPb9Bma9Ad9wCKnGtVbTeqDyZQ6PPxDRpBUNdJU`,
+  Bithumb:`CRoTEKu9bvTGFQH28nLvGsLNooKSzsBx8SuHxQmTCaxK Dj3ZPRpfTK9mpa5pCw2SpDzJfgQfADDbJvBHGyTjkidc 334hn47E98rWi2dav9csaPbmiZwJLTcF8irrpzLqVjQ9 D5LmzoS7PXmT8oMVpSY1iSk1bZD2XLsc9nE5rSmwvyuQ EqfdXQTL9r8yzjgeTx3nceJBxH3gAMBjiQrUzsf6oRhx
+    7XeWAPVUadWkswmmyumnQ5FntBFMTfDK8452ASGUeM7b 7B2dggoiypcZJAt9xTxUmQey2k7pJggi734FSgACWLkF FJxqxWAm6ebfaQ7ewns1SWVaM3Xm5FTkQz1T9aBRGuTn GkCyx6dfBqopSqEdQ6mMQH7xJtpdE1yAZEdoGpDPwN7s 7EUv2zT1gufS4R6Xz9MsSdM9zzyuPMcpoe9UwQxZgjUh
+    N6Rktaxp2dgizmRfWS3mXbS9uTuKARe6WEA85oSkKYv H13inzihSqSgfhHrGXNcrhMPzZmp73Mjs1tu8PrnFN7K GCtXCKbCKWudrAsbrHtd2ngMgrSmGZGjoaYRtzPEF3Lv ANUBao2a6xATKoNdFrnDADkjVYpcmLVcPp978RwhkJxf BKenVF6yfi2SLpz78JXWm5tv45GFt2VkvnGtQsQoGwwR
+    6yhYE7xUjy9hPeYDFqyVBYjnKHPXZZsg9LG48t3vMSSU 3RgFXirEPVEqpuoCpz4wbwc2hv2efTvQHLVddthG5n79 D8nrjrTYdU9HjkyvZdheA9sJ5qTK6mf726AGjfKc4bSb 6Nsr6vKFhiqu126FThNjAKpzvz2xMAUHHmgYLDATDkab 8vUsFSgyoDgXWdBBjST6Kny3feT2UPEMuEzY2WCRgLtE`,
+  Korbit:`5yQRg9YLvQ62mC7FvERizsKjkt7ZJdWgbwzreZsqpmpE 65DTeia6UQfkE46ZQaCXuELWHwBiky76ZnRcDSkS8VXu 8arGNba9SnxqCdprH2viFkFcK7pFMGeE4WNh9dnjaUEj 8pZJfgti6sj8tjPGagfJYwkZCz52WzTU5hQbLJM8MPen D6h9BgLQ4odChqrxjuRiifEy5mNNABzfP5BepbLYLFNr`,
+  Bitget:`4S8C1yrRZmJYPzCqzEVjZYf6qCYWFoF7hWLRzssTCotX 48Zo7g9SReCWmNtCvr2es4H9CLCRQHrSND2Wzi61sCsQ`,
+  KuCoin:`57vSaRTqN9iXaemgh4AoDsZ63mcaoshfMK8NP3Z5QNbs HVh6wHNBAsG3pq1Bj5oCzRjoWKVogEDHwUHkRz3ekFgt DBmae92YTQKLsNzXcPscxiwPqMcz9stQr2prB5ZCAHPd CAxKWUpSbsNsWu2gEFjed64jrNxiNYfRMVEMahshHotb 7gQ1CfjdysJkSEVSDXNjJHnzrqvP2zQYQDJHJP67o1bb
+    FPRFLszBJFHCThF2yWvkGkfvtwyFPRGX9MFHnDGP6UYp 6BhBoBB47wSGjK5uzcGWNcTf2oNRPQNuv6GVdkNyj9PB AGVhmrhDi3RKLu9nxnRqp3CUpaG3SVeYXWkWcygHAk8N GL8T72PKygWaYrLKtSteN9UUvYYnuC8azNDunk4eaqqQ`,
+  Gate:`HiRpdAZifEsZGdzQ5Xo5wcnaH3D2Jj9SoNsUzcYNK78J Egf5D8NKBivJavLKmCssE93J7X6fKvEPQwFTWLZUnaSN E5cXP9LM8phv6LKcw9zWqnZLWBsDepwWP4ATEN1wC6Mu u6PJ8DtQuPFnfmwHbGFULQ4u4EgjDiyYKjVEsynXq2w`,
+  HTX:`HugT8TBjgf5mxrzyEjiUNUot1EP2gh4wCJDWmyKkXM6y 8NBEbxLknGv5aRYefFrW2qFXoDZyi9fSHJNiJRvEcMBE 88xTWZMeKfiTgbfEmPLdsUCQcZinwUfk25EBQZ21XMAZ BY4StcU9Y2BpgH8quZzorg31EGE4L1rjomN8FNsCBEcx Cw32Ny2xcYdpfJmvFd7h2pRhcbcjoJFq8KrrA8YLwZeh`,
+  "Crypto.com":`9VWD3xbXWtC2aGN1mQcVFwZMRPSjJfknNYq4DqGQ7B8B`,
+  Bitvavo:`CZfdFsbycbUhf4Hf1DidAQV4v53gSp4KXNzvuvLFWmKt 8vfXiUAfrpR8N2pceMc1ttruMS6AUurcjPXJkXuuNr9c FixDET3jRBMjT9M69Wim8iRpMQiJHkSSfD7wivStuuph 9goN9WevrARGxw7vLuZn6o9ZdrZnGrMXvjL8J1De9TKZ 2h8JJq1kAsJvKYVrsEqwhQTcy99p465esHUFcJA94QY2
+    EvUMWEsN5b2zPJABjfwkMENUYJzbXvyuDGENk72Rs5zy 5BCgqYg51CANe8qUMPYWJsqRA4Y8HnyfmvkoJxcEmQfY`,
+  Robinhood:`EMXJqHznGSnSzeMyigBGQNEFw4EeaNDbj1UwaFTpp3sg 8Tp9fFkZ2KcRBLYDTUNXo98Ez6ojGb6MZEPXfGDdeBzG 9FtGm6hJULCpA8An4sFg5ysHUExDZBtMeDCxsYnTnWh5 AeBwztwXScyNNuQCEdhS54wttRQrw3Nj1UtqddzB4C7b 51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j`,
+  Bitstamp:`DTNnXBh7JcKTzfWbqcuNYaYBQXS2fWWoXEdJ5iyNwvFX DLY8RdtrGELZh7Dnmf1tm99sfcXh6KdMtgjgRD1m1uQ7`,
+  Bitfinex:`GnCRxKqUEPouYMvTb5nJMGrDB3VkTXZnDTaDuVZdnWA3 FxteHmLwG9nk1eL4pjNve3Eub2goGkkz6g6TbvdmW46a FyJBKcfcEBzGN74uNxZ95GxnCxeuJJujQCELpPv14ZfN`,
+  Gemini:`HpNqua8QWHfUmr19QbNB86zeQGoCXtioWZc4kGCXqij1 bazxfWH6Vu2FncaSKc3kkgvyCuPwyFpx4ryZPcNiG7x`,
+  BtcTurk:`BA7UdvSVywRisn8YLMpg6emrNNk3N3TFqSrKJXmTBKdt`,
+  CoinDCX:`7n84gquK7kMcvAJdSmo4M3PqTFu8nJnvrP7AwFwAeu86 DSFWxvJjgvLbVqoQ1Zwoe1iVHhwFgrfSiF3ZK1h7nd1K`,
+  BingX:`GsCY6n5RY7v3qcDAzGYcDShNzthngVs4So4b5nmVuqSN AbbnxVgv4pJmBtBXKHH33ZLghJF4h8Bp7SyLPoxJSLXk J1BDJEdvTmmcjeTMVTHLPaaNvuQ3mdxeuWEM1YyMksLy 3Ln6KEgLoMR2xFHfqtYazP7CxFQPDtUVVtwCVsLKVfmV J1BGeK3ojLF5dqaNFLg7WkQToyYisY79pWvHHscTJcpD
+    8MzxktaLy84FF5JptN26SRnzCx4AAouUKVXjLtrHFsFT EsihucMzUvGerCuAeV5vtpEPKtn5dew9kfqDqcn9WMwL 98heymfQya7PVVfykJy7BJDL7q3SLVEo9Hcajtxqxr99`,
+  Indodax:`62D255w5Bg6Puq2fcJVdb9KLXAhqDQqQdMAbBRdxobLF 4QuB7hY3H512CLG1orbVrA7HTeXbBYCPxBpNfQ6gs5ru 4QXXp184iMKjL1ZTLrGtjMFvR2n2YhpUS1WypmzGaYB3`,
+  Bitkub:`9nwRoFXAMQynz88xKQtn2Vb2ugyjbJA3NeUcYYzs2kd4 9A5eQZo6qaboCaSreGFQWyWffCGUHMLs3xQGzmG5m5dw Ba48psimqrGrD96czwctcVdcEu5UcAxYsrdtA4KEV5vr CqLu65KkFvGi3DUrR9o9aUC4LP2yUywFHZn8WoNLNVgy H13wk1NsagnoFDs3G6PiaCZCnd5k2UwsFosWXE5HUuVv
+    EwA9sKvmKwTpKr9BqYmsYi2UjKEMm3aPsihmFfT7Q9DM Hzhz8mkdrFEH8ugXGZ14ATYe7jNTyFzgD4rrMyPdzk2j 4kWjLKqR4aamruPbTAXyARHvAUAta6H9ViCfEr6TYi4q 5DtEbqCRp62HjuvAAUNR1M6znvkLgqzjUCoDme6Ne71g HiqgZRizYMASRPgbEZVscJBvZBg7uxaRi15PXpisHjbC
+    B8TpC7AaarMtrxsMMy3tE1vrvBYfHcb5e3MdaV5YHMd1 AKvLSpcGwtHjaX6pqFzNWZ8LhyXKTuMKDuG98W8i57oz AdpmsVaAjuGSrfsFpNycwb6SYHnj8FdSf1jTd7Qy1EB2 35BLqzFeEnfi3ek4DQxgKS4B8zv4bHjSAjsVimznZkqt FaRHGid5YJMEriGX4Y8tgrzwgdErr5wvV2ttMm7MquS4
+    99GQKbo1m2dU2ETGtEB1of9F6QHne5o9HHjAc7MyiVSn FEpW539FYXJLpuKxPEuFZhtBHqv3o3V5qKtQa8wxN6qQ`,
+  Uphold:`E1tkWncjvQy617vieo9EBWi6bFAFKLkeBRcJvXxTLzNx H2PVM96jQomH864kZAAxRMFBZaHbdKQG2iG21v52jRxF AwiguNn4m6Z3qeeXoiF2cMcAEqs4nu7zBU611E3iTsmH`,
+  SwissBorg:`2XxP4kS2vfkiMvpLpGNxry3fPUYimsuAmSbqL1KnuwZ8 2E1UKoiiZPwsp4vn6tUh5k61kG2UqYpT7oBrFaJUJXXd`,
+  Bitrue:`AxQyoXiqZAW2ca64CE2828pYXX7U3jXKJTNVa1hvhQzn`,
+  Bullish:`81w96XvKAZZFmmuzaohSQUyxtGnAPJmkjwoBFBmtytUj 8Vkgsarud8mSc1gkzayGA7XhNQfq4wDJRxTWDgq8RaJD 9hSUWNwzhxHAF4fRi9wCSYJJst2tw9QET8z8W1yF3Z6K`,
+  Backpack:`BbHG9GvPActFGogv3iNrpDAj4qpXr8t3jF16uGxXcKci`,
+  AscendEX:`5sbBaHUB2PVchLEbz2H8oKveB76vzcvcGczMbe7fpfQa 6iVBAsquJRaLsXbojb18kqTW1d5iVLspVjCtsReZBKhY Cv7hXMfMh5eu2WBtyZXogYDPj55Xo1Ufsuwn7oeG6Epy`,
+  BTSE:`Hn7qzjdWKpFfJNAf1CvxgfRNWST2xB42g21KpUaD7QbP`,
+  BitMEX:`47qgBcQGEBuWqNsE7QZ8NsXoe6fm5xLV94TDoYJzhgUV JnmCTvT4kewDDET2Yu3T1mJD6GAaTpmxBEPGKC7CMao`,
+  BitMart:`CgANddXc7FKSsdLSdFv67X8faZqQaRTeLMXkAVANkZD4`,
+  Bitso:`B46xaUeRM112q7EVbsBJPfWMLs2X64vtZpJVE1ofKZMY`,
+  Bitunix:`7Mz6zBhbyiAvGZ3EXbYFQJYKamd7RicXE2WTXzCq49Kv`,
+  BloFin:`E3Gd8Hd1yKdkHTQnbenNVBgV2p1MrrenQnVU4SkJD4zx DTLR1QKfH3QWLDm3wkRZqxiH1NQSH4szWxTjGqHCQQSa G2dBDN1k6EJdSQNTSeSZ9smwYkFhEgsNNG3mtRE1PVXb 94xmX5J92nZLanLvRstmxhgiS8kN8SVfFQ2zPKYB3Ynb 3oWiTmU5QpTbSuTCVULybWsXc3DVxixdABxJPerLgTai
+    2ZC474Fx1NheoK37WbQoRCKZFLCeGk2an145j2qntuup`,
+  CoinEx:`D5jx4wmxuPz18hqmgpCMLGVq3uSksCafCp5xjVe1nw8p G1d69HFvNiJc4gAJAtjv4DkePPAYv6Z3vttY5XCTq3vN`,
+  CoinW:`8JWVtS21nfQddQR5thDQ8bL5ykHKAGLcYSdR3uQqBvoG`,
+  Coinstore:`2YH3L1nAknnDC5Bu6S6Z5Dzurw2fUG63Msws96NLRpAi 27XKFUkuY8VyXLbinENSVp4aTxHSCtZcJ9poKWP4GEuj`,
+  Coinswitch:`7Z9Go8pYb6QWDaNYMV6Pm1SZV69WNR1btUCwSeHthTaf D4REhuGm9jPTEzgQP1TLfBZoBZJGUejD2j5hw5S1qYWB`,
+  Deribit:`A5ANHizfayJUDBSwV5Cm7CNXCj6E6AAda49wzzdYPons H8z2yZcrKo7ngiMz3Vsuw823nYo11qdCqs3sJDDjeTdD DL165xn6SrdupXGA2MW6woz35B3ssVqpYfwS1xAKdyx BNqPhvyoyRz4zj4Mmrc3cdqZaqXjro3RZ82dkvGec38n`,
+  HashKey:`CrK188sdwoXzMCukUhwDdZmE3fEjsMfESwz8P8o5XbgT GDui3zpJC1xdnddCM2Vjp5Hnj97pQH1gDAHctyavx5iQ HwEiRVn4ryKsTq6jECQHepLtUv2GVBfdibC4JjTDj8Su C9nsmzfv4cjkDJ8CgxSdFZnnRR1MwTyuYr6ip4nL5q3u`,
+  Hotcoin:`78TDoKGTeS7RRoqUrSijS1QVFVmxJvwE2NxYicHFHh3N`,
+  Ourbit:`3pjwKq9yuzpVYfD4h5jMZLLfV8oSd8YiwpoAaB5oZS3H`,
+  Phemex:`EWSHJzKpzjpwz9GuNKkXWMHXAiwtB7obSGhdFKu5QZku Bamf8nuqeEqtP8dL68ShsXroGx2yjQKf1C9jeFSV8qKX`,
+  ProBit:`FavWP1KXVVNZLTYjfSBWPanxbVeCW4A3pJ96hn2GRWGR BX145kKanqBmeud72ir44iMFVAfaak4y933rgbMc2H52 9iDrcj7utyYKSApadp7nAY4RHNRMJQfDQdgFwDicTids`,
+  WEEX:`J45pev29PWconn1NQoZ33W6W2UwKp2UvgGUZR7RcAHru 73BCsWDxqNbXgnjHKqZPtN5buGpzF4SNGf4ueP44D4v2 eKfAkykrMPx2CqhcbywnbTkpGAyfkppNvXQ2VPNiQWL GzeZm4Lwf2x9JPvtcDiguCJS8Vk59cxii9qs7zk7ETC5`,
+  Zoomex:`CtUBgvNmNfr42VNv4LvTyU3S3uXFQ1EZZ9PDA7H91T2P`};
+const SP={
+  Upbit:`2zMMh5PLU3MB93miiNvd1dcY6VkWSzjeGBQpssqbbBJDALrkm 2zMMhFteoL51f9VfuE1qNrbebLx97eFK4kRaKVZKqRTWv465o 2zMMhAffiKHV2UfaGNSx8hZscFA4NNqnwetJeegEJKC2QqTJg 2zMMhJ8FZWrZ9vZwkNdchpNXhbBSjGtRwWie59JvDkw1uUe44 4eDf55Hvsvk3XZdEomx14iEfSEc4pkBNXw8cb8LvutjoLn2gk
+    4k3Dy7yEJAtVPDop5P5Xgn8qkjMb3RqitpfmJwQHTbT1TBdwJ 4k3Dy2LfFdjLBZcw4JFkB1e49K9KuG53HrbeHZztyhkbE7aQQ 4k3DyEzN9S5nVtZiDup3YdebLg45BmbZy9YPiKLDcMbEJe8pY 6p6xg8N2ssXZGJbvVLszanERuCJpLZd2nuADgpZwLkDDxwNnS 6p6xg5tqc13fJCcFa8R7xTaiM6m42qiuiFRXoYWZi1RqVgmNj
+    6p6xg9r8Gp6DqVTqYuuwZE32LQrfCq7yJVt9zaDuiWN5nDN3q 6p6xg32z6hk2XkLvGypVyBowLK2zDrvYrvNDU3AdeMMJ6ccMH 6p6xg7APNRPmvbWcy2oHG6Q5waA9Fy9T5JsRdBxKemNzNyeYf 6p6xgFRnUuGin8gQaFkjH2TVDWgvVqSDDrzYPQo1dckXpWkjG 7JA5eBW8gVLMQ8zHabkLxFX44v6LQRQ2FmBtu4Ucna1dVDJ1s
+    85VBFHXkABhfePz2uYfURATEHWD97GrbnYbX3qJymmN6UozD 85VBF748xwYh3pZSCXZhzBvAGkztk6aQsiwLZjXqyHr1cu5y1 ARXwZBiNVbpJ8hzzAoVifdsQce3eD1Awb1p1zM5ho57faR5TB ARXwZ8XYpXWaEVpSUgM3wL799JKiVu8H4ZF956YHhNimTLEib ARXwZGNxkxthQxbYjXEBaCDfzymTLRTCEYadpDakhwp8scCkB
+    BZLbGDv8truCT73qKoP71c71WfE3Tsr5XQL94CTy8pnSTUZhj BZLbGEoAc4PKeULardqks9nVXAbiTgbxqkwhaPhJB7A4cRqrQ BdpN5FBhwuntP3rgcvb9U5FPxccBZbUJuwtZ6v187LX5GJj37 CARDSBxanqVXtDvjASLri1SjbH1QDGouVSSFj64eYTqFM4gGX CLoUDHHKqTjkqR6zZg5HDYstgt5FHLmKDgfaVRLp2UUFm4zFq
+    CLoUDC4zcqskHy4Xdd6bJoRVPKHA2VKd3ZXpUrSPJAvjmTNkn DvjbECiWZh3NiAAomtr8r4nZG7P4AfSRWbvcf7bXm6QsryTQ8 ED5nyFYchVwTvXSDf1mEndg8p1DvBUagYV7444VYHWq9GTxq6 ED5nyEQWLvvzWD4uPr1jE1Gz34VQ1zpfv9AEtHDPJThu9aMs5 ED5ny5H6DoDoDGdhZntjrqrW29ri3hsQ8s7mqxGQTtg1o5MDL
+    EKpQG4McnYifkqVZ1ZBF91qqnrndNGPNP1DEeSqE2P5EF6EDW EKpQG9RKVEdACrwrmJFhNVLDUmZoUpcAE3RnRTriQUP2gwXoZ FQgtf4TdAuwUBdcK9ywguqQKcZdkrgpxPFeE6wA2nppYg3NMt FQgtf66HGxFeDSbWJG6b1RxbzkZ4YguoGaXMHAc3NHUmS8Wxz G7vQW95NeynbGtEjMcaLo8igg75przKhACdGgwq38R98mRS6y
+    G7vQW3GUMHDT3sqCVEx2PGSvSzr4wKVs3Wimj7mC835DF8hf3 HZ1Jo8m5Aj17QvyLXuS747LEWMhoQ7gWrSNXia2ZfpBK4C5za J6pQQ3TfW6c781P6H63o4csMQ8tXyMUanCJNzcDwZZuBJkdNp J6pQQENNjg6tcfAmnkAKGmfyauyicCU5A7khWqCHU6mQiF3xd JUPyi27b4PRN7K37rpTywq65t29rjuNfQkYpxZUjkbtHc5VvZ
+    JUPyiCodB76BrcssjjUCztdpdZ8Cyu6suH6v5G3vA2nZRG4Uv JUPyiJ4tZeuRwKpVU2zcYNUpEY2ChAmAgSro7EAAkiSV24rqy JUPyi74Vkii2VPdDtLqBHKWcTJbdjyXDz7a72PRfCyTuHmEsV KMNo3VptcZyiqMKDrCRBnqJnFnT4vMoYeXyhhDzAmYdBoNGA KMNo3AdYesJogm9wHvaxMEQBG82nEsCPEz34YA25GpPDdChn4
+    LAYERCyog5cFHAqy7xtQTLM92L8zmdSf5iJv6J1e1Dc2VVquu LAYER3ZQJGkuP1rwytYzhZ6sMZ5PFtBf2cDkRL63KVomvUeun LAYERGFFG1B4PMYLQQGfiJMjtdxzdiQBqw9WcUVMvoLp3TQZe LAYER3kLdjgJbMbofUsyqDjbYC3UD76H4eGexRD4zdh1E5tgr MEFNB32WMXy2CjmgweedFaUuNVHj6yM3DyVWH6eLQ4g2PHzkw
+    MEFNB4omf2es6t8KGqZbsukksCoAtVufrt1iZpnoLzcnwggGT MEFNBHziDHae8Rt42uySHdL6YR4hwxCMyYVjEKMujrnCGs33F METAe4qBVk7ycy1Zt487XSn3HqsdA6HjRMLxnQp345B98Lfgq METAeEUMLKjaPzFJnpQFeHmJakPEGEf3GS8gyaoq8j3YvMfNq METAwC5aF3ttnznFuCDZao6pq6ozTxub4ZRKgzCQm6YtqEMMg
+    METAw4jKLswFZ3SW1U6xDbdkuhAFJXg3DEAiv2xTuG4rk7XgY METAwHCj9qx5cAP7NncNjhuqVPk8QLyepofAge1gQ2iJLpAmQ METvs83iHtswPYFeXnLySSeuQN3o2HTSuABpm7epRMb7W4YPR MEW1g555oNTKdRECgyLn8fBvySoN6hXMCszFq1Y4oea9p3ZFB MEW1g56bBe24J5Y3FQbUx4C7gdoVRDWBnSuG9g4jCysYmM2Y3
+    PERLE2SwU6wkLZxv3xJcQ8Y7tnRuGwajjZo3V53Jffme9SFq8 PERLEByTKxy5SwJjvYd5kYiowWLowcCBK6P2FYxb3SnGbkwhN SKRbvHr6wP4zr3xXT34RsiSXrxAENzQU7AhBuiYTZsLkpAwrj SKRbvF1ubm8zfgJio1CkpPLxWoCby9oBtNRe6pFnpmCaHDohG SLXdxF4X1RWesxM4NMhCCMRW4wFSwJaZLCP4ZUS1sFdQQciAw
+    SLXdx4PprDizH3esm3NnQ6k1a1cmSrMR8kfVLVRaAns2rJJPa SLXdxDSiRcgsa3ecwwh7DyDNUCFGD8NBzDphzVG89DhaNDDSw SONIC2WnpEL3DBcwrfLcevKGeqkVva9Hks1BEugkBc7RBnF35 WETZj7zRoQfhuvdHtQpjZAaz7rN1DAfjHyeWP2TCc8mWASTJL WETZj8XC4zALxqw5cVJxFadPDL29b4TtTVLD7Mb1DYieqaaes
+    WETZj8eqnbCoLFKFoPbdbCEbSn1SU7cRmhP3t7KFA2bGt9TsC jtojt6pVyMqt1j4Dvq9sB781Sp6uBBFzshGTgRA8K4zDPhskp jtojtBRUKFV3AWCfQp8dMHbjRGciF2zCEtz2HfnXcRaveRATB jtojt4sPqczzuf6BeR6upk5H9QyZjzW4CShHhfTNKGH1qpPLS orcaEGBXCqDbUDiNXtiZj1tTerNVqjvQSTf4KhTwi5SPnkbzL
+    orcaEybpw4LQ7udfW5fquvPE56o2brargEyh8VSU4AjDpz2i orcaE2kSo73DgEwaXvxqs6dNFNVhCftXX1kvuspjTKV2qoo7e pumpCEBWjNxKuAuimXyzYBpdhdjcpobLJKhjgNGmueoCMmj2f pumpCAciyby9aukpeYUD2ETyXFUgLZGby4EzxjizLKxUpr2f3 pumpCDLkDZH2McPeHi4G8DJryEk63WH83RePGL8uKf1yJ1vhH
+    rndri51PZFsSVorGDsWLopZvsqZ4zT1cHNzhfsL9KaJtBqZk1 rndriEvE3t5R22zMwRdVdxjk4Z9BzNHWSPZ5YXT8USg89VKa6 rndriBwo3eUBVQWkLBwDYzCtC7zX3VpnDr9HbykSXWYfa5Rgn rndriGVsxprV6pgaDqBb7LHgTZDb1w5ANTdS9soKGrARAvw1n 6p6xg9CquxxpHZakMyttrqwKPTNwRqRoJ4xNPm2ZsVwAAKYPk
+    DriFtFH9iLV5Z8EUEDMnW6CzUPkpDhWJCsHqJ5N4W23njNsUo DriFtHCNAqGtG5zLioRSWPhH9ntuA7TzHBQvpBBsC4FgmkSF2 DezXAEX2UMEmzcd8nEE2bXpcJL6G1bZez4tKyFw3cTauibrPn METvsFbitRJ1Q3bikGPJcJBjLRsQN2DSU3XfrJAYGCBhNDmQ2 HZ1Jo35sUUePGRqecR1u7zkCaMFoNx8SUhb4dtsXxN22K1kNm
+    HZ1Jo79hQAt6XwYxqyLNz6oEnoEu2YkrPJDY74pJeCyF4WPvP HZ1JoHc8kdCzAkyoYeAzoUEajVTJbg74UrcV2edG11vUZMQmj 2zMMhHX2y77oHUMhXuZSZumGUbmiuKyHUajo3tWPzSJQd6f5x`,
+  Bithumb:`HUMA18fP3kEoSS2VpWHK6YKAkZx4qKMDthFGqcBJFNtgy3ARc`};
 /* 코인마다 지갑이 따로인 거래소: 입금 주소 한 곳만 보내도 그 거래소 지갑으로 봐요. 나머지는 두 곳 이상이 보낼 때만 */
 const PER=new Set(['Upbit','Bithumb','Kraken']);
-const KO={Binance:'바이낸스',Upbit:'업비트',Bithumb:'빗썸',Coinbase:'코인베이스',Kraken:'크라켄',Gate:'게이트',Bitget:'비트겟',KuCoin:'쿠코인'},name=e=>KO[e]||e;
+const KO={Binance:'바이낸스',Upbit:'업비트',Bithumb:'빗썸',Coinbase:'코인베이스',Kraken:'크라켄',Gate:'게이트',Bitget:'비트겟',KuCoin:'쿠코인',Coinone:'코인원'},name=e=>KO[e]||e;
 /* 체인: [CoinGecko 이름, 화면 이름, 탐색기] */
-const CH={eth:['ethereum','이더리움','etherscan.io'],bsc:['binance-smart-chain','BSC','bscscan.com'],base:['base','Base','basescan.org'],arbitrum:['arbitrum-one','Arbitrum','arbiscan.io'],optimism:['optimistic-ethereum','Optimism','optimistic.etherscan.io'],polygon:['polygon-pos','Polygon','polygonscan.com'],avalanche:['avalanche','Avalanche','snowtrace.io']};
+const CH={eth:['ethereum','이더리움','etherscan.io'],bsc:['binance-smart-chain','BSC','bscscan.com'],base:['base','Base','basescan.org'],arbitrum:['arbitrum-one','Arbitrum','arbiscan.io'],optimism:['optimistic-ethereum','Optimism','optimistic.etherscan.io'],polygon:['polygon-pos','Polygon','polygonscan.com'],avalanche:['avalanche','Avalanche','snowtrace.io'],sol:['solana','솔라나','solscan.io']};
 const evmOf=p=>Object.entries(CH).map(([c,[g]])=>[c,String(p?.[g]||'').toLowerCase()]).filter(x=>/^0x[0-9a-f]{40}$/.test(x[1]));
+/* 거래소 유입·유출을 볼 수 있는 체인 전부. CoinGecko 목록에서 맨 앞이 본래 체인이라, 본래 솔라나 코인이면 솔라나를 앞에 둬요.
+   본래 체인을 못 보는 코인(ORDI 등)의 솔라나 주소는 다리로 건너온 조금이라 빼요 */
+const chainsOf=p=>{const L=evmOf(p),s=String(p?.solana||''),main=Object.keys(p||{})[0];if(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)&&Object.values(CH).some(x=>x[0]===main))L[main==='solana'?'unshift':'push'](['sol',s]);return L};
 
 const TT='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',ZERO='0x'+'0'.repeat(40),pad=a=>'0x'+'0'.repeat(24)+a.slice(2);
 const each=(M,f)=>{for(const [e,s] of Object.entries(M))for(const a of s.trim().split(/\s+/))f(a,e)};
 /* EX0 어느 토큰이든 쓰는 지갑, DEP0 입금 주소, PW 코인마다 따로인 지갑, NM 이름을 아는 지갑 전부 */
 const EX0=new Map(),DEP0=new Map(),NM=new Map(),PW=[];each(O,(a,e)=>NM.set('0x'+a,e));each(P,(a,e)=>{PW.push([a.slice(0,8),'0x'+a.slice(8),e]);NM.set('0x'+a.slice(8),e)});for(const M of [W,F])each(M,(a,e)=>{EX0.set('0x'+a,e);NM.set('0x'+a,e)});each(D,(a,e)=>DEP0.set('0x'+a,e));
+const SEX=new Map(),SPW=[],SNM=new Map();each(SW,(a,e)=>{SEX.set(a,e);SNM.set(a,e)});each(SC,(a,e)=>SNM.set(a,e));each(SP,(a,e)=>{SPW.push([a.slice(0,5),a.slice(5),e]);SNM.set(a.slice(5),e)});
 /* 이 기기에서 새로 찾은 지갑 (od-xw): [[토큰 앞 8자리, 주소, 거래소], …] */
 const mine=()=>LS.get('od-xw',[]);
 /* 이 토큰들을 볼 때 쓰는 거래소 지갑: 주소 → 거래소 */
@@ -309,7 +474,8 @@ const HD={};const head=c=>{const h=HD[c];if(h&&Date.now()-h.t<6e4)return h.p;con
 async function blockAt(H,t){let b=Math.round(H.head-(H.tH-t)/H.spb);if(b>=H.head)return H.head;b=Math.max(1,b);if(H.tH-t>6*3600)for(let n=0;n<2;n++){const d=Math.round((await H.bt(b)-t)/H.spb);b=Math.min(H.head,Math.max(1,b-d));if(Math.abs(d)*H.spb<600)break}return b}
 /* 한 체인에서 토큰 여러 개의 거래소 관련 이동을 [t0,t1](초) 동안 받아요. all이면 토큰 이동 전부.
    결과 {L:[{k 토큰,f,t,v 원래 단위,ts,b,tx}], ex 거래소 지갑, un 못 본 시간, n 받은 기록 수} */
-async function scan(c,toks,t0,t1,{prog,max=8e4,all}={}){toks=toks.map(a=>a.toLowerCase());
+async function scan(c,toks,t0,t1,{prog,max=8e4,all,stop}={}){if(c==='sol'){const p=SQ.then(()=>solScan(toks[0],t0,t1,{prog,stop}));SQ=p.catch(()=>{});return p}/* 솔라나는 한 번에 코인 하나씩, 차례로 */
+  toks=toks.map(a=>a.toLowerCase());
   const H=await head(c);t1=Math.min(t1,H.tH);const from=await blockAt(H,t0),to=await blockAt(H,t1),tsOf=b=>t0+(b-from)/Math.max(1,to-from)*(t1-t0);
   const ex=known(toks),seen=new Set(),L=[],miss=[],A=x=>[...x].map(pad);let n=0,step=0;
   const get=async topics=>{const s=++step,r=await OD.evmLogs(c,{address:toks,topics},from,to,H,(d,m)=>prog&&prog(s,d,m),6,max),N=[];miss.push(...r.miss);n+=r.logs.length;
@@ -324,27 +490,67 @@ async function scan(c,toks,t0,t1,{prog,max=8e4,all}={}){toks=toks.map(a=>a.toLow
     const M=named(await get([TT,null,A(ex.keys())]),'f');if(N.length||M.length){R=await get([TT,A([...N,...M])]);M.push(...named(R,'t'))}if(M.length)await get([TT,null,A(M)])}
   const M=OD.evmMiss(miss,H),cut=x=>M.miss.some(([a,z])=>x.b>=a&&x.b<=z);
   return{L:(M.miss.length?L.filter(x=>!cut(x)):L).sort((a,b)=>a.b-b.b),ex,un:M.unH,n}}
-const DEC={};async function decOf(c,a){const k=c+a;if(DEC[k]==null){const r=await OD.evmRpc(c)('eth_call',[{to:a,data:'0x313ce567'},'latest']),d=r&&r.length>2?Number(BigInt(r)):NaN;if(!(d>=0&&d<=36))throw new Error('토큰 소수 자리를 못 읽었어요');DEC[k]=d}return DEC[k]}
+/* ---- 솔라나: 지갑마다 코인별 계좌가 따로 있고, 계좌 주소는 지갑과 코인 주소로 계산해요(ATA). 계좌마다 하루치 거래 번호를 받고, 거래를 하나씩 받아 주인마다 앞뒤 잔액의 차이로 이동을 읽어요.
+   공개 노드가 키 없이 최근 27시간쯤만 줘서 하루치만 돼요. 1분에 600번쯤까지라 코인 하나에 몇 초에서 1분 걸려요 ---- */
+const SOLMAX=3000,B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz',P25=(1n<<255n)-19n,TKS=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'],ATP='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',PDAM=new TextEncoder().encode('ProgramDerivedAddress');
+const b58d=s=>{let n=0n;for(const c of s){const i=B58.indexOf(c);if(i<0)throw new Error('솔라나 주소가 아니에요');n=n*58n+BigInt(i)}const u=new Uint8Array(32);for(let i=31;i>=0;i--){u[i]=Number(n&255n);n>>=8n}return u};
+const b58e=u=>{let n=0n,s='';for(const b of u)n=n<<8n|BigInt(b);while(n){s=B58[Number(n%58n)]+s;n/=58n}for(const b of u){if(b)break;s='1'+s}return s};
+/* 32바이트가 ed25519 곡선 위의 점인지: (y²−1)/(dy²+1)이 제곱수인지. 계좌 주소는 곡선 밖에 있는 첫 해시예요 */
+const m25=a=>(a%P25+P25)%P25,pow25=(b,e)=>{let r=1n;b=m25(b);while(e){if(e&1n)r=r*b%P25;b=b*b%P25;e>>=1n}return r},D25=m25(-121665n*pow25(121666n,P25-2n));
+const onCurve=u=>{let y=0n;for(let i=31;i>=0;i--)y=y<<8n|BigInt(i===31?u[i]&127:u[i]);if(y>=P25)return false;const y2=y*y%P25,a=m25(y2-1n);return!a||pow25(a*m25(D25*y2+1n)%P25,(P25-1n)/2n)===1n};
+async function ataOf(own,mint,tp){const S=[own,tp,mint].map(b58d),A=b58d(ATP);for(let b=255;b>=0;b--){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array([...S.flatMap(x=>[...x]),b,...A,...PDAM])));if(!onCurve(h))return b58e(h)}throw new Error('계좌 주소를 계산하지 못했어요')}
+let SR=null,SQ=Promise.resolve();const sol=(...a)=>(SR=SR||OD.rpcAt('https://solana-rpc.publicnode.com'))(...a),packs=(L,n)=>Array.from({length:Math.ceil(L.length/n)},(_,i)=>L.slice(i*n,i*n+n));
+/* 코인 주소 → [토큰 프로그램, 소수 자리], 없는 주소면 null. 한 번 받은 거래의 이동은 STX에 두고 다시 계산할 때 새 거래만 받아요. SAC은 거래소 지갑의 계좌 중 있는 것 (30분 동안 다시 묻지 않아요) */
+const SMI={},STX={},SAC={};const solMint=a=>SMI[a]||(SMI[a]=sol('getAccountInfo',[a,{encoding:'base64',dataSlice:{offset:44,length:1}}]).then(r=>{const v=r&&r.value;return v&&TKS.includes(v.owner)?[v.owner,atob(v.data[0]).charCodeAt(0)]:null}).catch(e=>{delete SMI[a];throw e}));
+/* 노드에 남아 있는 가장 오래된 시각(초). 체인이 붐비면 짧아져서 10분마다 다시 물어요 */
+let SF=null;const solFirst=()=>{if(!SF||Date.now()-SF.t>6e5)SF={t:Date.now(),p:sol('getFirstAvailableBlock',[]).then(b=>sol('getBlockTime',[b])).catch(()=>0).then(t=>t||Date.now()/1e3-26*3600)};return SF.p};
+/* 거래 하나에서 이 코인의 이동 [[준 쪽, 받은 쪽, 양]…]. 준 쪽이 여럿이면 낸 비율대로 나눠요 */
+function solMoves(r,mint){const D=new Map();for(const [k,B] of [[-1n,r.meta.preTokenBalances],[1n,r.meta.postTokenBalances]])for(const x of B||[])if(x.mint===mint&&x.owner)D.set(x.owner,(D.get(x.owner)||0n)+k*BigInt(x.uiTokenAmount.amount));
+  const S=[...D].filter(x=>x[1]<0n),R=[...D].filter(x=>x[1]>0n),sum=S.reduce((s,x)=>s-x[1],0n),L=[];
+  if(!S.length)S.push(['',-1n]);for(const [t,v] of R)for(const [f,w] of S)L.push([f,t,Number(v)*(sum?Number(-w)/Number(sum):1)]);return L}
+/* stop이 참이면(다른 코인으로 넘어감) 그만둬요. 받아 둔 거래는 남아서 돌아오면 이어서 해요 */
+async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SNM),own=[...SEX.keys()];if(!M)return{L:[],ex,un:0,n:0};for(const [m,a] of SPW)if(mint.startsWith(m))own.push(a);
+  if(!SAC[mint]||Date.now()-SAC[mint][0]>18e5){const A=[];for(const o of own)A.push(await ataOf(o,mint,M[0]));const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],5)))).flatMap(r=>r.value);SAC[mint]=[Date.now(),A.filter((a,i)=>has[i])]}
+  const opt={limit:1000,commitment:'confirmed'},old=STX[mint]||new Map(),keep=STX[mint]=new Map(),done=new Set(),L=[],bad=[];let from=t0,n=0,d=0;
+  const read=async A=>{const S=new Map(),add=R=>{for(const s of R)if(!s.err&&s.blockTime>=from&&s.blockTime<=t1&&!done.has(s.signature))S.set(s.signature,s.blockTime)};
+    await Promise.all(packs(A,40).map(async P=>{const G=await sol(P.map(a=>['getSignaturesForAddress',[a,opt]]));
+      for(let i=0;i<P.length;i++){let R=G[i];for(add(R);R.length===1000&&R[999].blockTime>from;add(R))R=await sol('getSignaturesForAddress',[P[i],{...opt,before:R[999].signature}])}}));
+    /* 거래가 너무 많으면 최근 것부터 SOLMAX개만. 못 받은 거래가 있는 시간은 못 본 시간으로 세요 */
+    const all=[...S].sort((a,b)=>b[1]-a[1]),T=all.slice(0,SOLMAX);if(all.length>SOLMAX)from=T.at(-1)[1];let i=0;
+    n+=T.length;prog&&prog(1,d,n);await Promise.all(Array.from({length:16},async()=>{while(i<T.length){off();const [tx,ts]=T[i++];done.add(tx);let q=old.get(tx);
+      if(!q)try{const get=()=>sol('getTransaction',[tx,{encoding:'base64',maxSupportedTransactionVersion:1,commitment:'confirmed'}]);let r=await get();if(!r){await new Promise(z=>setTimeout(z,2000));r=await get()}if(!r||!r.meta)throw new Error('거래 내용을 받지 못했어요');q=[r.slot*1e4+(r.transactionIndex||0),solMoves(r,mint)]}
+        catch(e){bad.push(ts);if(bad.length>30)throw e;continue}finally{prog&&prog(1,++d,n)}
+      else prog&&prog(1,++d,n);
+      keep.set(tx,q);for(const [f,t,v] of q[1])L.push({k:mint,f,t,v,ts,b:q[0],tx})}}))};
+  await read(SAC[mint][1]);
+  /* 이름만 아는 지갑(SC)이 거래에 나오면 그 지갑의 거래도 이어서 읽어요 */
+  const seen=new Set(own);for(let r=0;r<2;r++){const V=[...new Set(L.flatMap(l=>[l.f,l.t]))].filter(a=>ex.has(a)&&!seen.has(a));if(!V.length)break;for(const a of V)seen.add(a);await read(await Promise.all(V.map(a=>ataOf(a,mint,M[0]))))}
+  return{L:L.sort((a,b)=>a.b-b.b),ex,un:Math.max(0,from-t0,first-t0)/3600+new Set(bad.map(t=>Math.floor(t/3600))).size,n}}
+const DEC={};async function decOf(c,a){if(c==='sol')return(await solMint(a)||[0,0])[1];const k=c+a;if(DEC[k]==null){const r=await OD.evmRpc(c)('eth_call',[{to:a,data:'0x313ce567'},'latest']),d=r&&r.length>2?Number(BigInt(r)):NaN;if(!(d>=0&&d<=36))throw new Error('토큰 소수 자리를 못 읽었어요');DEC[k]=d}return DEC[k]}
 
 /* ---- 나누기: i 들어옴, o 나감 (거래소 밖과), x 거래소끼리. ex[거래소]=[들어옴,나감](거래소끼리 포함), h[시간 번호]=[들어옴,나감], big 큰 이동.
    같은 거래소 안에서 옮긴 것은 빼요. 다른 거래소의 입금 주소로 보낸 것은 거래소끼리로 세고, 그 주소가 나중에 거래소로 모아 보낼 때 두 번 세지 않아요 ---- */
 const zero=()=>({i:0,o:0,x:0,ex:{},h:{},big:[],ch:[]});
-function tally(Z,S,c,k,dec,t0,t1){const q=10**dec,ex=S.ex,dep=deps(S.L,ex,k),own=new Map(),B=[];
+/* 거래소가 자기 입금 주소나 이름 모를 자기 금고로 보냈다가 되돌아온 양 (이동 → 뺄 양). 나감과 들어옴에 한 번씩 잡히지 않게 양쪽에서 빼요. 순유입은 그대로예요 */
+function backs(L,ex,dep,k,t1){const Q=new Map(),m=new Map(),put=(l,v)=>m.set(l,(m.get(l)||0)+v);for(const l of L){if(l.k!==k||l.ts>t1)continue;const a=ex.get(l.f),b=ex.get(l.t);
+  if(a&&!b&&dep.get(l.t)===a)(Q.get(l.t)||Q.set(l.t,[]).get(l.t)).push([l,l.v]);
+  else if(b&&!a&&dep.get(l.f)===b){const q=Q.get(l.f)||[];let r=l.v;while(r&&q.length){const p=Math.min(r,q[0][1]);put(q[0][0],p);put(l,p);r-=p;if(!(q[0][1]-=p))q.shift()}}}return m}
+function tally(Z,S,c,k,dec,t0,t1){const q=10**dec,ex=S.ex,dep=deps(S.L,ex,k),back=backs(S.L,ex,dep,k,t1),own=new Map(),B=[];
   const E=(e,j,v)=>{(Z.ex[e]=Z.ex[e]||[0,0])[j]+=v},H=(l,j,v)=>{const h=Math.floor(l.ts/3600);(Z.h[h]=Z.h[h]||[0,0])[j]+=v},big=(l,v,w,a,b)=>B.push([v,w,a,b,Math.round(l.ts),c,l.tx]);
-  for(const l of S.L){if(l.k!==k)continue;const v=l.v/q,a=ex.get(l.f),b=ex.get(l.t),on=l.ts>=t0&&l.ts<=t1;if(!a&&!b||a===b)continue;
+  for(const l of S.L){if(l.k!==k)continue;const v=(l.v-(back.get(l)||0))/q,a=ex.get(l.f),b=ex.get(l.t),on=l.ts>=t0&&l.ts<=t1;if(!a&&!b||a===b||v<=l.v/q*1e-9)continue;
     if(a){const d=b||dep.get(l.t);
       if(d&&d!==a){if(!b)own.set(l.t,(own.get(l.t)||0)+v);if(on){Z.x+=v;E(a,1,v);if(b)E(b,0,v);big(l,v,'x',a,d)}}
       else if(on){Z.o+=v;E(a,1,v);H(l,1,v);big(l,v,'o',a,'')}}
     else{const p=Math.min(v,own.get(l.f)||0);if(p)own.set(l.f,own.get(l.f)-p);if(on){E(b,0,v);if(v>p){Z.i+=v-p;H(l,0,v-p);big(l,v-p,'i','',b)}}}}
   Z.big=[...Z.big,...B].sort((x,y)=>y[0]-x[0]).slice(0,8);return Z}
 /* 코인 하나를 여러 체인에서. pl [[체인, 토큰 주소]…]. part는 체인 하나가 끝날 때마다 */
-async function coin(pl,h,{prog,part}={}){const t1=Math.floor(Date.now()/1e3),t0=t1-h*3600,Z=Object.assign(zero(),{t:t1*1e3,hh:h});
-  await Promise.all(pl.map(async([c,a])=>{try{const [dec,S]=await Promise.all([decOf(c,a),scan(c,[a],t0,t1,{prog:(s,d,n)=>prog&&prog(c,s,d,n)})]);tally(Z,S,c,a,dec,t0,t1);Z.ch.push([c,+S.un.toFixed(1),S.n,''])}catch(e){Z.ch.push([c,h,0,e.message])}part&&part(Z)}));
+async function coin(pl,h,{prog,part,stop}={}){const t1=Math.floor(Date.now()/1e3),t0=t1-h*3600,Z=Object.assign(zero(),{t:t1*1e3,hh:h});
+  await Promise.all(pl.map(async([c,a])=>{try{const [dec,S]=await Promise.all([decOf(c,a),scan(c,[a],t0,t1,{stop,prog:(s,d,n)=>prog&&prog(c,s,d,n)})]);tally(Z,S,c,a,dec,t0,t1);Z.ch.push([c,+S.un.toFixed(1),S.n,''])}catch(e){Z.ch.push([c,h,0,e.message])}part&&part(Z)}));
   if(Z.ch.every(x=>x[3]))throw new Error(Z.ch[0][3]);return Z}
 /* 코인 여러 개를 한 번에. C [{pl, t1 끝(초), on(결과)}…]. 체인마다 토큰을 묶어 받아요 */
 async function many(C,h,prog){const G={},t0=Math.min(...C.map(x=>x.t1))-h*3600,t1=Math.max(...C.map(x=>x.t1));
-  for(const x of C){x.Z=Object.assign(zero(),{t:x.t1*1e3,hh:h});x.left=x.pl.length;for(const [c,a] of x.pl)(G[c]=G[c]||[]).push([a,x])}
-  await Promise.all(Object.entries(G).map(async([c,L])=>{let S=null,er='';try{S=await scan(c,[...new Set(L.map(x=>x[0]))],t0,t1,{prog:(s,d,n)=>prog&&prog(c,s,d,n)});await Promise.all(L.map(x=>decOf(c,x[0]).catch(()=>{})))}catch(e){er=e.message}
+  for(const x of C){x.Z=Object.assign(zero(),{t:x.t1*1e3,hh:h});x.left=x.pl.length;for(const [c,a] of x.pl){const g=c==='sol'?c+' '+a:c;(G[g]=G[g]||[]).push([a,x])}}
+  await Promise.all(Object.entries(G).map(async([g,L])=>{const c=g.split(' ')[0];let S=null,er='';try{S=await scan(c,[...new Set(L.map(x=>x[0]))],t0,t1,{prog:(s,d,n)=>prog&&prog(c,s,d,n)});await Promise.all(L.map(x=>decOf(c,x[0]).catch(()=>{})))}catch(e){er=e.message}
     for(const [a,x] of L){let e=er;if(S)try{tally(x.Z,S,c,a,await decOf(c,a),x.t1-h*3600,x.t1)}catch(z){e=z.message}
       x.Z.ch.push([c,e?h:+S.un.toFixed(1),e?0:1,e]);if(!--x.left)x.on(x.Z)}}))}
 
@@ -355,10 +561,10 @@ function save(id,z){const S=LS.get('od-xflow',{});S[id]=z;LS.set('od-xflow',Obje
 const partial=z=>z.ch.filter(x=>x[3]||x[1]>=1);
 /* 바이낸스 선물 코인 → [CoinGecko id, [[체인, 토큰 주소]…]] (od-tokmap). 목록이 커서(3.7MB) 일주일에 한 번, 처음 보는 코인이 있으면 하루에 한 번만 받아요. 하루 안이라도 그 코인의 id를 새로 알게 됐으면 다시 받아요.
    CoinGecko는 1분에 몇 번만 받아 줘서, 유통량 목록 바로 뒤에는 막힐 수 있어요. 30초씩 쉬었다가 다시 해요 */
-async function tokMap(need){const c=LS.get('od-tokmap',null),age=c?Date.now()-c.t:1/0;let id=OD.circIds();const no=need.filter(b=>!c||!c.m[b]);if(c&&age<7*864e5&&(!no.length||age<864e5&&!no.some(b=>id&&id[b])))return c.m;
+async function tokMap(need){const c=LS.get('od-tokmap',null),age=c&&c.v===2?Date.now()-c.t:1/0;/* v 2부터 솔라나 주소도 있어요 */let id=OD.circIds();const no=need.filter(b=>!c||!c.m[b]);if(c&&age<7*864e5&&(!no.length||age<864e5&&!no.some(b=>id&&id[b])))return c.m;
   try{const nap=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();await OD.circMap();id=OD.circIds();if(!id)throw new Error('코인 목록을 받지 못했어요');if(Date.now()-t0>5e3)await nap(11e3);let A;
     for(let n=0;!A;n++)try{const r=await OD.tfetch('https://api.coingecko.com/api/v3/coins/list?include_platform=true',{},6e4);if(!r.ok)throw new Error('HTTP '+r.status);A=await r.json()}catch(e){if(n>2)throw e;await nap(3e4)}
-    const by=new Map(A.map(x=>[x.id,x])),m={};for(const [b,i] of Object.entries(id))m[b]=[i,evmOf(by.get(i)?.platforms)];LS.set('od-tokmap',{t:Date.now(),m});return m}
+    const by=new Map(A.map(x=>[x.id,x])),m={};for(const [b,i] of Object.entries(id))m[b]=[i,chainsOf(by.get(i)?.platforms)];LS.set('od-tokmap',{t:Date.now(),v:2,m});return m}
   catch(e){if(c)return c.m;throw e}}
-window.OD.CEX={name,who,CH,evmOf,known,learn,deps,scan,tally,coin,many,decOf,load,save,partial,tokMap,zero};
+window.OD.CEX={name,who,CH,evmOf,chainsOf,known,learn,deps,scan,tally,coin,many,decOf,load,save,partial,tokMap,zero};
 })();
