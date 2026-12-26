@@ -500,8 +500,8 @@ const m25=a=>(a%P25+P25)%P25,pow25=(b,e)=>{let r=1n;b=m25(b);while(e){if(e&1n)r=
 const onCurve=u=>{let y=0n;for(let i=31;i>=0;i--)y=y<<8n|BigInt(i===31?u[i]&127:u[i]);if(y>=P25)return false;const y2=y*y%P25,a=m25(y2-1n);return!a||pow25(a*m25(D25*y2+1n)%P25,(P25-1n)/2n)===1n};
 async function ataOf(own,mint,tp){const S=[own,tp,mint].map(b58d),A=b58d(ATP);for(let b=255;b>=0;b--){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new Uint8Array([...S.flatMap(x=>[...x]),b,...A,...PDAM])));if(!onCurve(h))return b58e(h)}throw new Error('계좌 주소를 계산하지 못했어요')}
 let SR=null,SQ=Promise.resolve();const sol=(...a)=>(SR=SR||OD.rpcAt('https://solana-rpc.publicnode.com'))(...a),packs=(L,n)=>Array.from({length:Math.ceil(L.length/n)},(_,i)=>L.slice(i*n,i*n+n));
-/* 코인 주소 → [토큰 프로그램, 소수 자리], 없는 주소면 null. 한 번 받은 거래의 이동은 STX에 두고 다시 계산할 때 새 거래만 받아요 */
-const SMI={},STX={};const solMint=a=>SMI[a]||(SMI[a]=sol('getAccountInfo',[a,{encoding:'base64',dataSlice:{offset:44,length:1}}]).then(r=>{const v=r&&r.value;return v&&TKS.includes(v.owner)?[v.owner,atob(v.data[0]).charCodeAt(0)]:null}).catch(e=>{delete SMI[a];throw e}));
+/* 코인 주소 → [토큰 프로그램, 소수 자리], 없는 주소면 null. 한 번 받은 거래의 이동은 STX에 두고 다시 계산할 때 새 거래만 받아요. SAC은 거래소 지갑의 계좌 중 있는 것 (30분 동안 다시 묻지 않아요) */
+const SMI={},STX={},SAC={};const solMint=a=>SMI[a]||(SMI[a]=sol('getAccountInfo',[a,{encoding:'base64',dataSlice:{offset:44,length:1}}]).then(r=>{const v=r&&r.value;return v&&TKS.includes(v.owner)?[v.owner,atob(v.data[0]).charCodeAt(0)]:null}).catch(e=>{delete SMI[a];throw e}));
 /* 노드에 남아 있는 가장 오래된 시각(초). 체인이 붐비면 짧아져서 10분마다 다시 물어요 */
 let SF=null;const solFirst=()=>{if(!SF||Date.now()-SF.t>6e5)SF={t:Date.now(),p:sol('getFirstAvailableBlock',[]).then(b=>sol('getBlockTime',[b])).catch(()=>0).then(t=>t||Date.now()/1e3-26*3600)};return SF.p};
 /* 거래 하나에서 이 코인의 이동 [[준 쪽, 받은 쪽, 양]…]. 준 쪽이 여럿이면 낸 비율대로 나눠요 */
@@ -509,9 +509,9 @@ function solMoves(r,mint){const D=new Map();for(const [k,B] of [[-1n,r.meta.preT
   const S=[...D].filter(x=>x[1]<0n),R=[...D].filter(x=>x[1]>0n),sum=S.reduce((s,x)=>s-x[1],0n),L=[];
   if(!S.length)S.push(['',-1n]);for(const [t,v] of R)for(const [f,w] of S)L.push([f,t,Number(v)*(sum?Number(-w)/Number(sum):1)]);return L}
 /* stop이 참이면(다른 코인으로 넘어감) 그만둬요. 받아 둔 거래는 남아서 돌아오면 이어서 해요 */
-async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SNM),own=[...SEX.keys()],A=[];if(!M)return{L:[],ex,un:0,n:0};
-  for(const [m,a] of SPW)if(mint.startsWith(m))own.push(a);for(const o of own)A.push(await ataOf(o,mint,M[0]));
-  const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],5)))).flatMap(r=>r.value),opt={limit:1000,commitment:'confirmed'},old=STX[mint]||new Map(),keep=STX[mint]=new Map(),done=new Set(),L=[],bad=[];let from=t0,n=0,d=0;
+async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SNM),own=[...SEX.keys()];if(!M)return{L:[],ex,un:0,n:0};for(const [m,a] of SPW)if(mint.startsWith(m))own.push(a);
+  if(!SAC[mint]||Date.now()-SAC[mint][0]>18e5){const A=[];for(const o of own)A.push(await ataOf(o,mint,M[0]));const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],5)))).flatMap(r=>r.value);SAC[mint]=[Date.now(),A.filter((a,i)=>has[i])]}
+  const opt={limit:1000,commitment:'confirmed'},old=STX[mint]||new Map(),keep=STX[mint]=new Map(),done=new Set(),L=[],bad=[];let from=t0,n=0,d=0;
   const read=async A=>{const S=new Map(),add=R=>{for(const s of R)if(!s.err&&s.blockTime>=from&&s.blockTime<=t1&&!done.has(s.signature))S.set(s.signature,s.blockTime)};
     await Promise.all(packs(A,40).map(async P=>{const G=await sol(P.map(a=>['getSignaturesForAddress',[a,opt]]));
       for(let i=0;i<P.length;i++){let R=G[i];for(add(R);R.length===1000&&R[999].blockTime>from;add(R))R=await sol('getSignaturesForAddress',[P[i],{...opt,before:R[999].signature}])}}));
@@ -522,7 +522,7 @@ async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())th
         catch(e){bad.push(ts);if(bad.length>30)throw e;continue}finally{prog&&prog(1,++d,n)}
       else prog&&prog(1,++d,n);
       keep.set(tx,q);for(const [f,t,v] of q[1])L.push({k:mint,f,t,v,ts,b:q[0],tx})}}))};
-  await read(A.filter((a,i)=>has[i]));
+  await read(SAC[mint][1]);
   /* 이름만 아는 지갑(SC)이 거래에 나오면 그 지갑의 거래도 이어서 읽어요 */
   const seen=new Set(own);for(let r=0;r<2;r++){const V=[...new Set(L.flatMap(l=>[l.f,l.t]))].filter(a=>ex.has(a)&&!seen.has(a));if(!V.length)break;for(const a of V)seen.add(a);await read(await Promise.all(V.map(a=>ataOf(a,mint,M[0]))))}
   return{L:L.sort((a,b)=>a.b-b.b),ex,un:Math.max(0,from-t0,first-t0)/3600+new Set(bad.map(t=>Math.floor(t/3600))).size,n}}
