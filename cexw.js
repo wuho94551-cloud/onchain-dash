@@ -681,11 +681,12 @@ const mine=()=>LS.get('od-xw',[]);
 function known(toks){const k=new Set(toks.map(a=>a.slice(2,10))),ex=new Map(EX0);for(const [t,a,e] of [...PW,...mine()])if(k.has(t))ex.set(a,e);return ex}
 /* 화면에 붙일 이름: 이름을 아는 지갑 전부와 입금 주소까지. 거래소가 아니면 '' */
 function who(a,ex=EX0){a=String(a||'').toLowerCase();const e=ex.get(a)||NM.get(a),d=e?'':DEP0.get(a);return e?name(e):d?name(d)+' 입금 주소':''}
+const keep=N=>LS.set('od-xw',[...N,...mine()].filter((x,i,A)=>A.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i).slice(0,400));
 /* 입금 주소가 보낸 곳에서 새 지갑을 찾아 ex에 더해요 */
 function learn(L,ex){const C=new Map();
   for(const l of L){const e=DEP0.get(l.f);if(!e||ex.has(l.t)||DEP0.has(l.t)||FM.has(l.t)||l.t===ZERO||l.t===l.k)continue;const q=C.get(l.t)||C.set(l.t,{e:new Set(),s:new Set(),k:l.k}).get(l.t);q.e.add(e);q.s.add(l.f)}
   const N=[...C].filter(([,q])=>q.e.size===1&&(q.s.size>1||PER.has([...q.e][0]))).map(([a,q])=>[q.k.slice(2,10),a,[...q.e][0]]);
-  if(N.length){for(const [,a,e] of N)ex.set(a,e);LS.set('od-xw',[...N,...mine()].filter((x,i,A)=>A.findIndex(y=>y[0]===x[0]&&y[1]===x[1])===i).slice(0,400))}
+  if(N.length){for(const [,a,e] of N)ex.set(a,e);keep(N)}
   return N.map(x=>x[1])}
 /* 거래소 한 곳의 지갑으로만 바로 보내는 주소 = 그 거래소의 입금 주소. 이름을 아는 회사의 지갑은 빼요 (수탁 지갑은 남의 코인을 거래소와 주고받는 곳이라 입금 주소처럼 봐요) */
 function deps(L,ex,k){const S=new Map(),m=new Map(DEP0);for(const l of L){if(l.k!==k||l.f===ZERO||ex.has(l.f)||(firm(l.f)||[0,'cust'])[1]!=='cust')continue;const e=ex.get(l.t);if(e)(S.get(l.f)||S.set(l.f,new Set()).get(l.f)).add(e)}
@@ -753,9 +754,13 @@ const DEC={};async function decOf(c,a){if(c==='sol')return(await solMint(a)||[0,
 
 /* ---- 나누기: i 들어옴, o 나감 (거래소 밖과), x 거래소끼리. ex[거래소]=[들어옴,나감](거래소끼리 포함), h[시간 번호]=[들어옴,나감], mm[회사]=[거래소에 넣음,뺌](마켓 메이커와 펀드만).
    big 큰 이동 [양, 'i'|'o'|'x', 보낸 쪽, 받은 쪽, 시각, 체인, 거래, 거래소 밖 주소, 그 주소의 종류, 블록]. 보낸 쪽과 받은 쪽은 이름이고 모르면 ''.
-   종류는 이름을 모를 때만 써요: d 누가 넣었는지 아직 모르는 입금 주소, e 거래소와만 주고받는 보관 지갑, p DEX 풀, s 멀티시그, c 다른 컨트랙트, '' 개인 지갑.
+   종류: d 누가 넣었는지 아직 모르는 입금 주소, e 거래소 보관 지갑, pool·safe·ct처럼 coin.html의 HKN에 있는 것, '' 개인 지갑이거나 이름만으로 되는 곳. lb는 이름까지 찾아봤으면 1.
    같은 거래소 안에서 옮긴 것은 빼요. 다른 거래소의 입금 주소로 보낸 것은 거래소끼리로 세고, 그 주소가 나중에 거래소로 모아 보낼 때 두 번 세지 않아요 ---- */
 const zero=()=>({i:0,o:0,x:0,ex:{},h:{},big:[],mm:{},ch:[]});
+/* 보여 줄 큰 이동: 거래소 밖과 오간 것 n개, 거래소끼리 4개까지. 거래소끼리가 많은 코인에서 나머지가 밀려나지 않게 따로 골라요 */
+const top=(B,n=8)=>{const by=(x,y)=>y[0]-x[0],L=[...B].sort(by);return[...L.filter(r=>r[1]!=='x').slice(0,n),...L.filter(r=>r[1]==='x').slice(0,4)].sort(by)};
+/* 거래소 한 곳하고만 주고받는 지갑은 그 거래소의 금고나 입금 주소라 거래소 안으로 봐요. 코인베이스는 그런 지갑이 거의 다 기관이 맡겨 둔 곳(Coinbase Prime 수탁)이라 들어오고 나간 것으로 세요 */
+const CUST=new Set(['Coinbase']);
 /* 거래소가 자기 입금 주소나 이름 모를 자기 금고로 보냈다가 되돌아온 양 (이동 → 뺄 양). 나감과 들어옴에 한 번씩 잡히지 않게 양쪽에서 빼요. 순유입은 그대로예요 */
 function backs(L,ex,dep,k,t1){const Q=new Map(),m=new Map(),put=(l,v)=>m.set(l,(m.get(l)||0)+v);for(const l of L){if(l.k!==k||l.ts>t1)continue;const a=ex.get(l.f),b=ex.get(l.t);
   if(a&&!b&&dep.get(l.t)===a)(Q.get(l.t)||Q.set(l.t,[]).get(l.t)).push([l,l.v]);
@@ -767,31 +772,46 @@ function tally(Z,S,c,k,dec,t0,t1){const q=10**dec,ex=S.ex,dep=deps(S.L,ex,k),bac
     if(a===b||v<=l.v/q*1e-9)continue;
     if(a){const d=b||dep.get(l.t);
       if(d&&d!==a){if(!b)own.set(l.t,(own.get(l.t)||0)+v);if(on){Z.x+=v;E(a,1,v);if(b)E(b,0,v);big(l,v,'x',a,d)}}
-      else if(on){Z.o+=v;E(a,1,v);H(l,1,v);mmAdd(Z,l.t,1,v);big(l,v,'o',a,firmNm(l.t),l.t,d&&!firm(l.t)?'e':'')}}
+      else if(on&&(!d||CUST.has(a)||firm(l.t))){Z.o+=v;E(a,1,v);H(l,1,v);mmAdd(Z,l.t,1,v);big(l,v,'o',a,firmNm(l.t),l.t,d&&!firm(l.t)?'e':'')}}
     else{const p=Math.min(v,own.get(l.f)||0),u=v-p,T=new Map(),Q=src.get(l.f)||[];if(p)own.set(l.f,own.get(l.f)-p);
       /* 모아 간 양을 그 입금 주소에 넣은 차례대로 나눠요. 이름을 아는 지갑이 거래소로 바로 보냈으면 그 지갑이에요 */
       if(firm(l.f))T.set(l.f,u);else for(let r=u;r>0&&Q.length;){const m=Math.min(r,Q[0][1]);T.set(Q[0][0],(T.get(Q[0][0])||0)+m);r-=m;if(!(Q[0][1]-=m))Q.shift()}
       if(on){E(b,0,v);if(u>0){const [w,m]=[...T].sort((x,y)=>y[1]-x[1])[0]||['',0],f=m>=u/2?w:dep.has(l.f)&&c!=='sol'?'':l.f;
         Z.i+=u;H(l,0,u);for(const [x,y] of T)mmAdd(Z,x,0,y);big(l,u,'i',firmNm(f),b,f||l.f,f?'':'d')}}}}
-  Z.big=[...Z.big,...B].sort((x,y)=>y[0]-x[0]).slice(0,8);return Z}
+  Z.big=top([...Z.big,...B],12);return Z}
 function mmAdd(Z,a,j,v){const n=firm(a);if(n&&n[1]==='fund')(Z.mm[n[0]]=Z.mm[n[0]]||[0,0])[j]+=v}
-/* 큰 이동에서 이름을 모르는 쪽을 더 알아봐요. 저장된 결과에도 돼요. 입금 주소면 거기에 코인을 넣은 지갑을 찾고, 그래도 이름이 없으면 컨트랙트인지 봐요. 못 찾아도 숫자는 그대로예요.
-   찾아보는 시간은 거래소가 모아 가기 전 DBACK시간. 이더리움은 노드가 한 번에 주는 32시간 안에서 보고, BSC는 오래된 기록을 천천히 줘서 1시간만 봐요.
-   솔라나는 입금 주소 없이 바로 넣는 거래소도 있어서, 넣은 지갑이 이름을 아는 회사일 때만 바꿔요 */
-const DBACK={base:24,bsc:1};
-async function label(Z,pl){await Promise.all(pl.map(async([c,k])=>{const R=Z.big.filter(r=>r[5]===c&&r[7]&&!r[r[1]==='i'?2:3]),I=R.filter(r=>r[1]==='i');if(!R.length)return;
-  /* 넣은 양의 절반이 넘는 한 곳. 아주 작은 이동은 가짜 기록일 수 있어서 빼요 */
-  const payer=(r,q,L)=>{const T=new Map();let s=0;for(const [f,v] of L)if(v>=r[0]*q/50){T.set(f,(T.get(f)||0)+v);s+=v}const [f,v]=[...T].sort((x,y)=>y[1]-x[1])[0]||['',0];return v>=s/2?f:''},put=(r,f,e)=>{r[2]=e||firmNm(f);r[7]=f;r[8]=''};
-  if(c==='sol'){const [tp,dec]=await solMint(k);await Promise.all(I.map(async r=>{try{const L=[],S=await sol('getSignaturesForAddress',[await ataOf(r[7],k,tp),{limit:5,before:r[6],commitment:'confirmed'}]);
-      for(const s of S.filter(x=>!x.err).slice(0,3)){const t=await sol('getTransaction',[s.signature,{encoding:'base64',maxSupportedTransactionVersion:1,commitment:'confirmed'}]);if(t&&t.meta)L.push(...solMoves(t,k).filter(x=>x[1]===r[7]).map(x=>[x[0],x[2]]))}
-      const f=payer(r,10**dec,L);if(firm(f)){put(r,f);mmAdd(Z,f,0,r[0])}}catch(e){}}));return}
-  k=k.toLowerCase();const H=await head(c),q=10**await decOf(c,k),ex=known([k]),rpc=OD.evmRpc(c);
-  await Promise.all(I.filter(r=>r[8]==='d').map(async r=>{const h=c==='eth'?Math.max(3,Math.min(24,32-(H.head-r[9])*H.spb/3600)):DBACK[c]||6;
-    try{const g=await OD.evmLogs(c,{address:k,topics:[TT,null,pad(r[7])]},Math.max(1,r[9]-Math.round(h*3600/H.spb)),r[9],H,null,2,5e3),f=payer(r,q,g.logs.filter(x=>x.data.length>2).map(x=>['0x'+x.topics[1].slice(26),Number(BigInt(x.data.slice(0,66)))])),e=ex.get(f);
-      if(e===r[3])r[8]='e';else if(f&&f!==ZERO)put(r,f,e)}catch(e){}}));
-  await Promise.all(R.filter(r=>!r[8]&&!r[r[1]==='i'?2:3]).map(async r=>{try{const code=await rpc('eth_getCode',[r[7],'latest']);if(!code||code==='0x'||code.startsWith('0xef0100'))return;/* ef0100은 일반 지갑에 기능을 붙인 것 */
-      const t=await rpc('eth_call',[{to:r[7],data:'0x0dfe1681'},'latest']).catch(()=>'');r[8]=t&&t.length===66&&BigInt(t)?'p':code.includes('a619486e')?'s':'c'}catch(e){}}))}).map(p=>p.catch(()=>{})));
-  Z.lb=1;return Z}
+/* 이름 없는 주소 하나를 더 알아봐요 → [이름, 주소, 종류]. 입금 주소(d)면 거기에 코인을 넣은 지갑을 찾아요. bs는 Blockscout에 묻는 함수(SCOUT 체인만. 오래된 이동과 이름표까지 줘요), tag는 그 답에서 [종류, 이름]을 고르는 함수.
+   Blockscout가 없는 체인이나 답이 없을 때는 노드에서 거래소가 모아 가기 전 몇 시간을 봐요: 이더리움은 노드가 한 번에 주는 32시간 안에서, BSC는 오래된 기록을 천천히 줘서 1시간.
+   그 거래소 지갑한테서만 받고 그 거래소 지갑으로만 바로 보내는 곳은 그 거래소의 보관 지갑(e)이에요 */
+const SCOUT=/^(eth|base|arbitrum|optimism|polygon)$/,DBACK={base:24,bsc:1};
+async function seek(r,k,{bs,tag}){const [v,w,,,,c,,a,kind,blk]=r,me=w==='i'?r[3]:r[2],ex=known([k]),low=x=>x.hash.toLowerCase(),sum=L=>L.reduce((n,x)=>n+x[1],0),all=L=>sum(L.filter(x=>ex.get(x[0])===me))>=.9*sum(L);let A=a,ob=null;
+  const ask=bs&&SCOUT.test(c)?async q=>(await bs(c,`/addresses/${a}/token-transfers?type=ERC-20&token=${k}${q}`)).items:null;
+  if(kind==='d'){let L=null;/* 받은 이동 [보낸 쪽, 양, 그 주소의 정보], 최근 것부터 */
+    if(ask)try{L=(await ask(`&filter=to&block_number=${blk+1}&index=0`)).map(x=>[low(x.from),Number(x.total.value),x.from])}catch(e){}
+    if(!L){const H=await head(c),h=c==='eth'?Math.max(3,Math.min(24,32-(H.head-blk)*H.spb/3600)):DBACK[c]||6,g=await OD.evmLogs(c,{address:k,topics:[TT,null,pad(a)]},Math.max(1,blk-Math.round(h*3600/H.spb)),blk,H,null,2,5e3);
+      L=g.logs.filter(x=>x.data.length>2).sort((x,y)=>parseInt(y.blockNumber,16)-parseInt(x.blockNumber,16)).map(x=>['0x'+x.topics[1].slice(26),Number(BigInt(x.data.slice(0,66)))])}
+    if(L.length>1&&all(L))return['',a,'e'];
+    /* 모아 간 양이 채워질 때까지 거슬러 가며 가장 많이 넣은 곳. 모아 간 양의 절반도 설명하지 못하면 모르는 것으로 둬요 */
+    const q=v*10**await decOf(c,k),T=new Map();let s=0;for(const [f,u,x] of L){const t=T.get(f)||[0,x];t[0]+=u;T.set(f,t);s+=u;if(s>=q*.999)break}
+    const [f,[u,x]]=[...T].sort((x,y)=>y[1][0]-x[1][0])[0]||['',[0]],e=ex.get(f);if(s<q/2||u<s/2||f===ZERO||e===me)return['',a,'d'];if(e)return[e,f,''];A=f;ob=x}
+  else if(w==='o'&&ask)try{const L=await ask(''),I=L.filter(x=>low(x.to)===a),O=L.filter(x=>low(x.from)===a),val=x=>Number(x.total.value);ob=(I[0]||{}).to;
+    if(I.length>1&&O.length&&all(I.map(x=>[low(x.from),val(x)]))&&all(O.map(x=>[low(x.to),val(x)])))return['',a,'e']}catch(e){}
+  const f=firm(A);if(f)return[f[0],A,''];if(!ob&&ask)ob=await bs(c,'/addresses/'+A).catch(()=>null);if(ob&&tag){const [t,n]=tag(ob);return[String(n).slice(0,40),A,t]}
+  const rpc=OD.evmRpc(c),code=await rpc('eth_getCode',[A,'latest']);if(!code||code==='0x'||code.startsWith('0xef0100'))return['',A,''];/* ef0100은 일반 지갑에 기능을 붙인 것 */
+  const t=await rpc('eth_call',[{to:A,data:'0x0dfe1681'},'latest']).catch(()=>'');return['',A,t&&t.length===66&&BigInt(t)?'pool':code.includes('a619486e')?'safe':'ct']}
+/* 큰 이동에서 이름을 모르는 쪽을 찾아 채워요. 저장된 결과에도 돼요. 못 찾아도 숫자는 그대로예요.
+   거래소의 보관 지갑으로 밝혀지면 거래소 안에서 옮긴 것이라 숫자에서도 빼고, 다음부터 바로 알아보게 적어 둬요(od-xw). 빠진 자리에 올라온 이동도 이어서 찾아요 */
+async function label(Z,pl,{bs,tag}={}){const K=new Map(pl.map(([c,k])=>[c,c==='sol'?k:k.toLowerCase()])),done=new Set();let bad=0;
+  const o={tag,bs:bs&&(async(c,p)=>{if(bad>1)throw new Error('Blockscout 쉼');try{return await bs(c,p)}catch(e){bad++;throw e}})};/* 두 번 실패하면 더 묻지 않고 노드로 */
+  for(let n=0;n<3;n++){const V=new Map(),R=top(Z.big).filter(r=>r[7]&&r[5]!=='sol'&&K.has(r[5])&&!r[r[1]==='i'?2:3]&&!done.has(r));if(!R.length)break;
+    await Promise.all([0,1,2].map(async()=>{while(R.length){const r=R.shift(),j=r[1]==='i'?2:3,k=K.get(r[5]);done.add(r);try{const q=await seek(r,k,o);[r[j],r[7],r[8]]=q}catch(e){}if(r[8]==='e'&&!CUST.has(r[5-j]))V.set(r[5]+r[7],[k.slice(2,10),r[7],r[5-j]])}}));
+    if(V.size)keep([...V.values()]);
+    Z.big=Z.big.filter(r=>{if(!V.has(r[5]+r[7]))return true;const j=r[1]==='i'?0:1,sub=(q,i)=>{if(q)q[i]=Math.max(0,q[i]-r[0])};sub(Z,r[1]);sub(Z.ex[r[3-j]],j);sub(Z.h[Math.floor(r[4]/3600)],j)})}
+  /* 솔라나는 입금 주소 없이 바로 넣는 거래소도 있어서, 앞서 코인을 넣은 지갑이 이름을 아는 회사일 때만 바꿔요 */
+  if(K.has('sol'))try{const k=K.get('sol'),M=await solMint(k);await Promise.all(top(Z.big).filter(r=>r[5]==='sol'&&r[1]==='i'&&!r[2]&&r[7]).map(async r=>{try{const T=new Map(),S=await sol('getSignaturesForAddress',[await ataOf(r[7],k,M[0]),{limit:5,before:r[6],commitment:'confirmed'}]);let s=0;
+      for(const x of S.filter(x=>!x.err).slice(0,3)){const t=await sol('getTransaction',[x.signature,{encoding:'base64',maxSupportedTransactionVersion:1,commitment:'confirmed'}]);if(t&&t.meta)for(const [f,to,v] of solMoves(t,k))if(to===r[7]){T.set(f,(T.get(f)||0)+v);s+=v}}
+      const [f,v]=[...T].sort((x,y)=>y[1]-x[1])[0]||['',0];if(v>=s/2&&firm(f)){r[2]=firmNm(f);r[7]=f;mmAdd(Z,f,0,r[0])}}catch(e){}}))}catch(e){}
+  Z.big=top(Z.big);Z.lb=1;return Z}
 /* 코인 하나를 여러 체인에서. pl [[체인, 토큰 주소]…]. part는 체인 하나가 끝날 때마다 */
 async function coin(pl,h,{prog,part,stop}={}){const t1=Math.floor(Date.now()/1e3),t0=t1-h*3600,Z=Object.assign(zero(),{t:t1*1e3,hh:h});
   await Promise.all(pl.map(async([c,a])=>{try{const [dec,S]=await Promise.all([decOf(c,a),scan(c,[a],t0,t1,{stop,prog:(s,d,n)=>prog&&prog(c,s,d,n)})]);tally(Z,S,c,a,dec,t0,t1);Z.ch.push([c,+S.un.toFixed(1),S.n,''])}catch(e){Z.ch.push([c,h,0,e.message])}part&&part(Z)}));
@@ -815,5 +835,5 @@ async function tokMap(need){const c=LS.get('od-tokmap',null),age=c&&c.v===2?Date
     for(let n=0;!A;n++)try{const r=await OD.tfetch('https://api.coingecko.com/api/v3/coins/list?include_platform=true',{},6e4);if(!r.ok)throw new Error('HTTP '+r.status);A=await r.json()}catch(e){if(n>2)throw e;await nap(3e4)}
     const by=new Map(A.map(x=>[x.id,x])),m={};for(const [b,i] of Object.entries(id))m[b]=[i,chainsOf(by.get(i)?.platforms)];LS.set('od-tokmap',{t:Date.now(),v:2,m});return m}
   catch(e){if(c)return c.m;throw e}}
-window.OD.CEX={name,who,firm,label,CH,evmOf,chainsOf,known,learn,deps,scan,tally,coin,many,decOf,load,save,partial,tokMap,zero};
+window.OD.CEX={name,who,firm,label,top,CH,evmOf,chainsOf,known,learn,deps,scan,tally,coin,many,decOf,load,save,partial,tokMap,zero};
 })();

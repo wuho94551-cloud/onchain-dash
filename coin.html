@@ -575,13 +575,15 @@ async function loadXf(force){const my=++XRUN,co=C,box=$('#xf'),h=XH,pl=xfPl(co,h
     if(h===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z);xfNames(z,pl)}
   catch(e){if(my!==XRUN)return;box.innerHTML=`<div class="empty">계산하지 못했어요: ${esc(e.message)} <button type="button" class="small ghost" id="xf-go">다시 하기</button></div>`;$('#xf-go').onclick=()=>loadXf(true)}}
 /* 큰 이동에서 이름을 모르는 쪽을 더 알아보고 다시 그려요 (CX.label). 숫자를 먼저 보여 주고 이름은 뒤에 채워요 */
-async function xfNames(z,pl){if(z.lb||!z.mm)return;const my=XRUN,co=C;await CX.label(z,pl);if(z.hh===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN&&C===co)drawXf(z)}
-const XKN={d:'입금 주소',p:'DEX 풀',s:'멀티시그 지갑',c:'컨트랙트'};
+async function xfNames(z,pl){if(z.lb||!z.mm)return;const my=XRUN,co=C,el=$('#xf-st');if(el&&z.big.length)el.textContent='큰 이동의 지갑 이름을 찾는 중이에요';
+  await CX.label(z,pl,{bs:(c,p)=>bj(`https://${c}.blockscout.com/api/v2${p}`,10000,1),tag:a=>holdWho({address:a})});if(z.hh===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN&&C===co)drawXf(z)}
+/* 큰 이동에서 쓰는 말. 이름이 있어도 종류를 같이 적는 것은 XKP */
+const XKN={...HKN,'':'개인 지갑',d:'입금 주소',ct:'컨트랙트',pool:'DEX 풀'},XKP=/^(br|st|lock|dao|lend|pool|safe|drop)$/;
 function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=v=>circ?(v/circ*100).toFixed(Math.abs(v/circ)<.001?3:2)+'%':'',ud=v=>px?usd(v*px):'',sg=v=>(v>=0?'+':'−')+num(Math.abs(v));
-  const at=t=>dfmt(t)+' '+new Date(t).toTimeString().slice(0,5),sub=v=>[pcv(v)&&`<span title="유통량 대비">${pcv(v)}</span>`,ud(v)].filter(Boolean).join(' · '),N=x=>esc(CX.name(x)),
+  const at=t=>dfmt(t)+' '+new Date(t).toTimeString().slice(0,5),sub=v=>[pcv(v)&&`<span title="유통량 대비">${pcv(v)}</span>`,ud(v)].filter(Boolean).join(' · '),N=x=>esc(CX.name(x)),big=CX.top(z.big),
     /* 큰 이동의 한쪽. 거래소 밖이면 탐색기의 그 주소로 이어요. j 2 보낸 쪽, 3 받은 쪽 */
-    side=(r,j)=>{const [,w,,,,c,,p,k]=r,x=r[j],nm=x?N(x):k==='e'?N(r[5-j])+' 보관 지갑':XKN[k]||'개인 지갑';if(!p||w!==(j===2?'i':'o'))return nm;
-      return`<a href="https://${CX.CH[c][2]}/${c==='sol'?'account':'address'}/${encodeURIComponent(p)}" target="_blank" rel="noopener" style="color:var(--ink)">${x?`<b>${nm}</b>`:`${nm} <small>${esc(p.slice(0,6))}…${esc(p.slice(-4))}</small>`}</a>`};
+    side=(r,j)=>{const [,w,,,,c,,p,k]=r,x=r[j];if(w!==(j===2?'i':'o'))return N(x);const t=k==='e'?N(r[5-j])+' 보관 지갑':!x||XKP.test(k)?XKN[k]||'개인 지갑':'',nm=[t,x&&`<b>${N(x)}</b>`].filter(Boolean).join(' ');if(!p)return nm;
+      return`<a href="https://${CX.CH[c][2]}/${c==='sol'?'account':'address'}/${encodeURIComponent(p)}" target="_blank" rel="noopener" style="color:var(--ink)">${nm}${x?'':` <small>${esc(p.slice(0,6))}…${esc(p.slice(-4))}</small>`}</a>`};
   const hrs=z.hh>24?3:1,h1=Math.floor(z.t/36e5),h0=h1-z.hh,pts=[[],[]];for(let h=h0-(h0%hrs+hrs)%hrs;h<=h1;h+=hrs){let a=0,b=0;for(let k=0;k<hrs;k++){const q=z.h[h+k];if(q){a+=q[0];b+=q[1]}}pts[0].push([h*36e5,a]);pts[1].push([h*36e5,-b])}
   const E=Object.entries(z.ex).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]),bad=CX.partial(z),any=z.i||z.o||z.x,F=Object.entries(z.mm||{}).filter(([,v])=>!px||(v[0]+v[1])*px>=1e3).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).slice(0,8);
   $('#xf').innerHTML=`${any?`<div class="kpis" style="margin-top:0">
@@ -594,7 +596,7 @@ function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=
     <div class="scroll"><table><thead><tr><th class="l">거래소</th><th>들어옴</th><th>나감</th><th title="거래소끼리 옮긴 것도 들어 있어요">순유입</th></tr></thead><tbody>${E.slice(0,10).map(([n,v])=>`<tr><td class="l">${N(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
     ${F.length?`<h3 style="font-size:16px;margin:14px 0 4px">마켓 메이커·트레이딩 회사</h3><div class="scroll"><table><thead><tr><th class="l">회사</th><th>거래소에 넣음</th><th>거래소에서 뺌</th><th>순유입</th></tr></thead><tbody>${F.map(([n,v])=>`<tr><td class="l">${esc(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
     <p class="src" style="margin-top:6px">지갑이 알려진 회사만 세요. 물량을 맞추려고 자주 옮기는 곳이라, 거래소에 넣었다고 곧 판다는 뜻은 아니에요.${z.ch.some(x=>x[0]==='sol')?' 솔라나에서 넣은 것은 아래 큰 이동에 나온 것만 세요.':''}</p>`:''}
-    ${z.big.length?`<h3 style="font-size:16px;margin:14px 0 4px">큰 이동</h3><ul class="ev">${z.big.map(r=>{const [v,,,,ts,c,tx]=r;return`<li><time>${at(ts*1e3)}</time><span>${side(r,2)} → ${side(r,3)} <a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a> <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`}).join('')}</ul>`:''}`
+    ${big.length?`<h3 style="font-size:16px;margin:14px 0 4px" title="거래소 밖과 오간 것 8건, 거래소끼리 옮긴 것 4건까지 나와요">큰 이동</h3><ul class="ev">${big.map(r=>{const [v,,,,ts,c,tx]=r;return`<li><time>${at(ts*1e3)}</time><span>${side(r,2)} → ${side(r,3)} <a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a> <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`}).join('')}</ul>`:''}`
       :`<div class="empty">최근 ${z.hh}시간 동안 아는 거래소 지갑과 오간 ${esc(sym)}이(가) 없어요.</div>`}
     ${bad.length?`<p class="err" style="margin:10px 0 0">${bad.map(([c,un,,er])=>`${CX.CH[c][1]}: ${er?'못 봤어요 ('+esc(er)+')':`${un.toFixed(un<10?1:0)}시간은 ${c==='sol'?'이동이 너무 많거나 ':''}무료 노드가 주지 않아 빠졌어요`}`).join(' · ')}</p>`:''}
     <p class="src" id="xf-st" role="status"></p>
