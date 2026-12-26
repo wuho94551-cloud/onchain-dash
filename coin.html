@@ -205,7 +205,7 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=75"></script>
+<script src="./common.js?v=76"></script>
 <script src="./cexw.js?v=3"></script>
 <script>
 {
@@ -403,7 +403,7 @@ async function loadUnlock(){
   }catch(er){empty('#unlock','언락 데이터를 불러오지 못했어요: '+esc(OD.errKo(er)))}
 }
 
-/* ---- 주요 보유자 ---- Blockscout가 상위 보유자와 이름표(거래소·펀드 등), 컨트랙트 이름을 키 없이 같이 줘요. 못 받으면 이더리움 토큰은 Ethplorer로 대신하고, 그때는 거래소 이름만 붙어요.
+/* ---- 주요 보유자 ---- Blockscout가 상위 보유자와 이름표(거래소·펀드 등), 컨트랙트 이름을 키 없이 같이 줘요. 못 받으면 이더리움 토큰은 Ethplorer로 대신하고, 그때는 cexw.js에 있는 이름만 붙어요.
    HOLD {tok 토큰 주소, ch 체인, dec 소수 자릿수, sup 그 체인에 있는 물량, hs 상위 20}: 아래 '상위 지갑 분산 흔적'도 같이 써요 */
 const CX=OD.CEX;let HOLD=null;
 const BSCH=[['ethereum','eth','이더리움'],['base','base','Base'],['arbitrum-one','arbitrum','Arbitrum'],['optimistic-ethereum','optimism','Optimism'],['polygon-pos','polygon','Polygon']],bsApi=ch=>`https://${ch[1]}.blockscout.com/api/v2`;
@@ -598,7 +598,7 @@ function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=
     <div class="fig sm" id="f-xf"></div>
     <div class="scroll"><table><thead><tr><th class="l">거래소</th><th>들어옴</th><th>나감</th><th title="거래소끼리 옮긴 것도 들어 있어요">순유입</th></tr></thead><tbody>${E.slice(0,10).map(([n,v])=>`<tr><td class="l">${N(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
     ${F.length?`<h3 style="font-size:16px;margin:14px 0 4px">마켓 메이커·트레이딩 회사</h3><div class="scroll"><table><thead><tr><th class="l">회사</th><th>거래소에 넣음</th><th>거래소에서 뺌</th><th>순유입</th></tr></thead><tbody>${F.map(([n,v])=>`<tr><td class="l">${esc(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${Math.abs(v[0]-v[1])<(v[0]+v[1])*1e-6?0:sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
-    <p class="src" style="margin-top:6px">지갑이 알려진 회사만 세요. 물량을 맞추려고 자주 옮기는 곳이라, 거래소에 넣었다고 곧 판다는 뜻은 아니에요.${z.ch.some(x=>x[0]==='sol')?' 솔라나에서 넣은 것은 아래 큰 이동에 나온 것만 세요.':''}</p>`:''}
+    <p class="src" style="margin-top:6px">지갑이 알려진 회사만 세요. 물량을 맞추려고 자주 옮기는 곳이라, 거래소에 넣었다고 곧 판다는 뜻은 아니에요.${z.ch.some(x=>x[0]==='sol')?' 솔라나에서 넣은 양은 Wintermute와 GSR만 다 세고, 다른 회사는 아래 큰 이동에 나온 것만 세요.':''}</p>`:''}
     ${big.length?`<h3 style="font-size:16px;margin:14px 0 4px" title="거래소 밖과 오간 것 8건, 거래소끼리 옮긴 것 4건까지 나와요">큰 이동</h3><ul class="ev">${big.map(r=>{const [v,,,,ts,c,tx]=r;return`<li><time>${at(ts*1e3)}</time><span>${side(r,2)} → ${side(r,3)} <a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a> <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`}).join('')}</ul>`:''}`
       :`<div class="empty">최근 ${z.hh}시간 동안 아는 거래소 지갑과 오간 ${esc(sym)}이(가) 없어요.</div>`}
     ${bad.length?`<p class="err" style="margin:10px 0 0">${bad.map(([c,un,,er])=>`${CX.CH[c][1]}: ${er?'못 봤어요 ('+esc(er)+')':`${un.toFixed(un<10?1:0)}시간은 ${c==='sol'?'이동이 너무 많거나 ':''}무료 노드가 주지 않아 빠졌어요`}`).join(' · ')}</p>`:''}
