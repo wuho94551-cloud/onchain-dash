@@ -799,19 +799,20 @@ async function seek(r,k,{bs,tag}){const [v,w,,,,c,,a,kind,blk]=r,me=w==='i'?r[3]
   const f=firm(A);if(f)return[f[0],A,''];if(!ob&&ask)ob=await bs(c,'/addresses/'+A).catch(()=>null);if(ob&&tag){const [t,n]=tag(ob);return[String(n).slice(0,40),A,t]}
   const rpc=OD.evmRpc(c),code=await rpc('eth_getCode',[A,'latest']);if(!code||code==='0x'||code.startsWith('0xef0100'))return['',A,''];/* ef0100은 일반 지갑에 기능을 붙인 것 */
   const t=await rpc('eth_call',[{to:A,data:'0x0dfe1681'},'latest']).catch(()=>'');return['',A,t&&t.length===66&&BigInt(t)?'pool':code.includes('a619486e')?'safe':'ct']}
-/* 큰 이동에서 이름을 모르는 쪽을 찾아 채워요. 저장된 결과에도 돼요. 못 찾아도 숫자는 그대로예요.
+/* 큰 이동에서 이름을 모르는 쪽을 찾아 채워요. 저장된 결과에도 돼요. 못 찾아도 숫자는 그대로예요. 체인이 다 끝나기 전에 불러도 되고, 한 번 찾아본 이동(ASKED)은 다시 묻지 않아요.
    거래소의 보관 지갑으로 밝혀지면 거래소 안에서 옮긴 것이라 숫자에서도 빼고, 다음부터 바로 알아보게 적어 둬요(od-xw). 빠진 자리에 올라온 이동도 이어서 찾아요 */
-async function label(Z,pl,{bs,tag}={}){const K=new Map(pl.map(([c,k])=>[c,c==='sol'?k:k.toLowerCase()])),done=new Set();let bad=0;
+const ASKED=new WeakSet();
+async function label(Z,pl,{bs,tag}={}){const K=new Map(pl.map(([c,k])=>[c,c==='sol'?k:k.toLowerCase()]));let bad=0;
   const o={tag,bs:bs&&(async(c,p)=>{if(bad>1)throw new Error('Blockscout 쉼');try{return await bs(c,p)}catch(e){bad++;throw e}})};/* 두 번 실패하면 더 묻지 않고 노드로 */
-  for(let n=0;n<3;n++){const V=new Map(),R=top(Z.big).filter(r=>r[7]&&r[5]!=='sol'&&K.has(r[5])&&!r[r[1]==='i'?2:3]&&!done.has(r));if(!R.length)break;
-    await Promise.all([0,1,2].map(async()=>{while(R.length){const r=R.shift(),j=r[1]==='i'?2:3,k=K.get(r[5]);done.add(r);try{const q=await seek(r,k,o);[r[j],r[7],r[8]]=q}catch(e){}if(r[8]==='e'&&!CUST.has(r[5-j]))V.set(r[5]+r[7],[k.slice(2,10),r[7],r[5-j]])}}));
+  for(let n=0;n<3;n++){const V=new Map(),R=top(Z.big).filter(r=>r[7]&&r[5]!=='sol'&&K.has(r[5])&&!r[r[1]==='i'?2:3]&&!ASKED.has(r));if(!R.length)break;
+    await Promise.all([0,1,2].map(async()=>{while(R.length){const r=R.shift(),j=r[1]==='i'?2:3,k=K.get(r[5]);ASKED.add(r);try{const q=await seek(r,k,o);[r[j],r[7],r[8]]=q}catch(e){}if(r[8]==='e'&&!CUST.has(r[5-j]))V.set(r[5]+r[7],[k.slice(2,10),r[7],r[5-j]])}}));
     if(V.size)keep([...V.values()]);
     Z.big=Z.big.filter(r=>{if(!V.has(r[5]+r[7]))return true;const j=r[1]==='i'?0:1,sub=(q,i)=>{if(q)q[i]=Math.max(0,q[i]-r[0])};sub(Z,r[1]);sub(Z.ex[r[3-j]],j);sub(Z.h[Math.floor(r[4]/3600)],j)})}
   /* 솔라나는 입금 주소 없이 바로 넣는 거래소도 있어서, 앞서 코인을 넣은 지갑이 이름을 아는 회사일 때만 바꿔요 */
-  if(K.has('sol'))try{const k=K.get('sol'),M=await solMint(k);await Promise.all(top(Z.big).filter(r=>r[5]==='sol'&&r[1]==='i'&&!r[2]&&r[7]).map(async r=>{try{const T=new Map(),S=await sol('getSignaturesForAddress',[await ataOf(r[7],k,M[0]),{limit:5,before:r[6],commitment:'confirmed'}]);let s=0;
+  if(K.has('sol'))try{const k=K.get('sol'),M=await solMint(k);await Promise.all(top(Z.big).filter(r=>r[5]==='sol'&&r[1]==='i'&&!r[2]&&r[7]&&!ASKED.has(r)).map(async r=>{ASKED.add(r);try{const T=new Map(),S=await sol('getSignaturesForAddress',[await ataOf(r[7],k,M[0]),{limit:5,before:r[6],commitment:'confirmed'}]);let s=0;
       for(const x of S.filter(x=>!x.err).slice(0,3)){const t=await sol('getTransaction',[x.signature,{encoding:'base64',maxSupportedTransactionVersion:1,commitment:'confirmed'}]);if(t&&t.meta)for(const [f,to,v] of solMoves(t,k))if(to===r[7]){T.set(f,(T.get(f)||0)+v);s+=v}}
       const [f,v]=[...T].sort((x,y)=>y[1]-x[1])[0]||['',0];if(v>=s/2&&firm(f)){r[2]=firmNm(f);r[7]=f;mmAdd(Z,f,0,r[0])}}catch(e){}}))}catch(e){}
-  Z.big=top(Z.big);Z.lb=1;return Z}
+  if(Z.ch.length>=pl.length){Z.big=top(Z.big);Z.lb=1}return Z}
 /* 코인 하나를 여러 체인에서. pl [[체인, 토큰 주소]…]. part는 체인 하나가 끝날 때마다 */
 async function coin(pl,h,{prog,part,stop}={}){const t1=Math.floor(Date.now()/1e3),t0=t1-h*3600,Z=Object.assign(zero(),{t:t1*1e3,hh:h});
   await Promise.all(pl.map(async([c,a])=>{try{const [dec,S]=await Promise.all([decOf(c,a),scan(c,[a],t0,t1,{stop,prog:(s,d,n)=>prog&&prog(c,s,d,n)})]);tally(Z,S,c,a,dec,t0,t1);Z.ch.push([c,+S.un.toFixed(1),S.n,''])}catch(e){Z.ch.push([c,h,0,e.message])}part&&part(Z)}));

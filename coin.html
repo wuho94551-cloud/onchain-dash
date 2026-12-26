@@ -567,16 +567,19 @@ function xfStart(){XRUN++;XH=24;XD=0;xfHseg();yrInit();const box=$('#xf'),pl=xfP
   xfSeen=new IntersectionObserver(E=>{if(E.some(e=>e.isIntersecting)){xfSeen.disconnect();loadXf()}},{rootMargin:'500px'});xfSeen.observe(box)}
 async function loadXf(force){const my=++XRUN,co=C,box=$('#xf'),h=XH,pl=xfPl(co,h),old=h===24&&CX.load(co.id);
   if(old&&!force&&Date.now()-old.t<XFRESH){drawXf(old);xfNames(old,pl);return}
-  const P=Object.fromEntries(pl.map(([c])=>[c,'기다리는 중']));let last=null;
+  const P=Object.fromEntries(pl.map(([c])=>[c,'기다리는 중']));let last=null,early=null;
   const line=()=>{if(my!==XRUN)return;const sn=+String(P.sol).split('/')[1]||0,t=pl.map(([c])=>`${CX.CH[c][1]} ${P[c]}`).join(' · '),slow=pl.some(x=>x[0]==='bsc')&&P.bsc!=='끝'?` · BSC는 무료 노드가 천천히 줘서 ${h>24?'몇 분':'1분 안팎'} 걸려요`:pl.some(x=>x[0]==='sol')&&P.sol!=='끝'?` · 솔라나는 거래를 하나씩 받아서 ${sn>800?Math.round((sn-350)/480)+'분쯤':'1분 안팎'} 걸려요`:'';
     if(last||old){const el=$('#xf-st');if(el)el.textContent='새로 계산하는 중: '+t+slow}else box.innerHTML=`<div class="empty">토큰 이동 기록을 받는 중… ${t}${slow}</div>`};
   if(old)drawXf(old);line();
-  try{const z=await CX.coin(pl,h,{stop:()=>C!==co,prog:(c,s,d,n)=>{P[c]=`${d}/${n}`;line()},part:z=>{for(const x of z.ch)P[x[0]]=x[3]?'실패':'끝';if(my!==XRUN)return;if(!old&&z.ch.length<pl.length&&(z.i||z.o||z.x)){last=z;drawXf(z)}line()}});
-    if(h===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z);xfNames(z,pl)}
+  try{const z=await CX.coin(pl,h,{stop:()=>C!==co,prog:(c,s,d,n)=>{P[c]=`${d}/${n}`;line()},part:z=>{for(const x of z.ch)P[x[0]]=x[3]?'실패':'끝';if(my!==XRUN)return;if(!old&&z.ch.length<pl.length&&(z.i||z.o||z.x)){last=z;drawXf(z);
+        /* 느린 체인(BSC, 솔라나)만 남았으면 먼저 끝난 체인의 이름부터 찾아요 */
+        if(!early&&pl.every(([c])=>c==='bsc'||c==='sol'||z.ch.some(x=>x[0]===c)))early=xfAsk(z,pl).then(()=>{if(my===XRUN&&z.ch.length<pl.length){drawXf(z);line()}})}line()}});
+    if(h===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z);await early;xfNames(z,pl,my)}
   catch(e){if(my!==XRUN)return;box.innerHTML=`<div class="empty">계산하지 못했어요: ${esc(e.message)} <button type="button" class="small ghost" id="xf-go">다시 하기</button></div>`;$('#xf-go').onclick=()=>loadXf(true)}}
 /* 큰 이동에서 이름을 모르는 쪽을 더 알아보고 다시 그려요 (CX.label). 숫자를 먼저 보여 주고 이름은 뒤에 채워요 */
-async function xfNames(z,pl){if(z.lb||!z.mm)return;const my=XRUN,co=C,el=$('#xf-st');if(el&&z.big.length)el.textContent='큰 이동의 지갑 이름을 찾는 중이에요';
-  await CX.label(z,pl,{bs:(c,p)=>bj(`https://${c}.blockscout.com/api/v2${p}`,10000,1),tag:a=>holdWho({address:a})});if(z.hh===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN&&C===co)drawXf(z)}
+const xfAsk=(z,pl)=>CX.label(z,pl,{bs:(c,p)=>bj(`https://${c}.blockscout.com/api/v2${p}`,10000,1),tag:a=>holdWho({address:a})});
+async function xfNames(z,pl,my=XRUN){if(z.lb||!z.mm)return;const co=C,el=$('#xf-st');if(my===XRUN&&el&&z.big.length)el.textContent='큰 이동의 지갑 이름을 찾는 중이에요';
+  await xfAsk(z,pl);if(C!==co)return;if(z.hh===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z)}
 /* 큰 이동에서 쓰는 말. 이름이 있어도 종류를 같이 적는 것은 XKP */
 const XKN={...HKN,'':'개인 지갑',d:'입금 주소',ct:'컨트랙트',pool:'DEX 풀'},XKP=/^(br|st|lock|dao|lend|pool|safe|drop)$/;
 function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=v=>circ?(v/circ*100).toFixed(Math.abs(v/circ)<.001?3:2)+'%':'',ud=v=>px?usd(v*px):'',sg=v=>(v>=0?'+':'−')+num(Math.abs(v));
@@ -594,7 +597,7 @@ function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=
     <div class="legend" style="margin-top:10px"><span><i style="background:var(--xin)"></i>들어옴</span><span><i style="background:var(--acc)"></i>나감</span><span>${hrs>1?'3시간':'1시간'}씩, 거래소끼리 옮긴 것은 뺌</span></div>
     <div class="fig sm" id="f-xf"></div>
     <div class="scroll"><table><thead><tr><th class="l">거래소</th><th>들어옴</th><th>나감</th><th title="거래소끼리 옮긴 것도 들어 있어요">순유입</th></tr></thead><tbody>${E.slice(0,10).map(([n,v])=>`<tr><td class="l">${N(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
-    ${F.length?`<h3 style="font-size:16px;margin:14px 0 4px">마켓 메이커·트레이딩 회사</h3><div class="scroll"><table><thead><tr><th class="l">회사</th><th>거래소에 넣음</th><th>거래소에서 뺌</th><th>순유입</th></tr></thead><tbody>${F.map(([n,v])=>`<tr><td class="l">${esc(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
+    ${F.length?`<h3 style="font-size:16px;margin:14px 0 4px">마켓 메이커·트레이딩 회사</h3><div class="scroll"><table><thead><tr><th class="l">회사</th><th>거래소에 넣음</th><th>거래소에서 뺌</th><th>순유입</th></tr></thead><tbody>${F.map(([n,v])=>`<tr><td class="l">${esc(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${Math.abs(v[0]-v[1])<(v[0]+v[1])*1e-6?0:sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
     <p class="src" style="margin-top:6px">지갑이 알려진 회사만 세요. 물량을 맞추려고 자주 옮기는 곳이라, 거래소에 넣었다고 곧 판다는 뜻은 아니에요.${z.ch.some(x=>x[0]==='sol')?' 솔라나에서 넣은 것은 아래 큰 이동에 나온 것만 세요.':''}</p>`:''}
     ${big.length?`<h3 style="font-size:16px;margin:14px 0 4px" title="거래소 밖과 오간 것 8건, 거래소끼리 옮긴 것 4건까지 나와요">큰 이동</h3><ul class="ev">${big.map(r=>{const [v,,,,ts,c,tx]=r;return`<li><time>${at(ts*1e3)}</time><span>${side(r,2)} → ${side(r,3)} <a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a> <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`}).join('')}</ul>`:''}`
       :`<div class="empty">최근 ${z.hh}시간 동안 아는 거래소 지갑과 오간 ${esc(sym)}이(가) 없어요.</div>`}
