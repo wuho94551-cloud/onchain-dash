@@ -791,9 +791,9 @@ async function seek(r,k,{bs,tag}){const [v,w,,,,c,,a,kind,blk]=r,me=w==='i'?r[3]
     if(!L){const H=await head(c),h=c==='eth'?Math.max(3,Math.min(24,32-(H.head-blk)*H.spb/3600)):DBACK[c]||6,g=await OD.evmLogs(c,{address:k,topics:[TT,null,pad(a)]},Math.max(1,blk-Math.round(h*3600/H.spb)),blk,H,null,2,5e3);
       L=g.logs.filter(x=>x.data.length>2).sort((x,y)=>parseInt(y.blockNumber,16)-parseInt(x.blockNumber,16)).map(x=>['0x'+x.topics[1].slice(26),Number(BigInt(x.data.slice(0,66)))])}
     if(L.length>1&&all(L))return['',a,'e'];
-    /* 모아 간 양이 채워질 때까지 거슬러 가며 가장 많이 넣은 곳. 모아 간 양의 절반도 설명하지 못하면 모르는 것으로 둬요 */
-    const q=v*10**await decOf(c,k),T=new Map();let s=0;for(const [f,u,x] of L){const t=T.get(f)||[0,x];t[0]+=u;T.set(f,t);s+=u;if(s>=q*.999)break}
-    const [f,[u,x]]=[...T].sort((x,y)=>y[1][0]-x[1][0])[0]||['',[0]],e=ex.get(f);if(s<q/2||u<s/2||f===ZERO||e===me)return['',a,'d'];if(e)return[e,f,''];A=f;ob=x}
+    /* 모아 간 양이 채워질 때까지 거슬러 가며 가장 많이 넣은 곳. 그 거래소가 넣은 것은 양쪽에서 뺀 것이라 건너뛰어요. 모아 간 양의 절반도 설명하지 못하면 모르는 것으로 둬요 */
+    const q=v*10**await decOf(c,k),T=new Map();let s=0;for(const [f,u,x] of L){if(ex.get(f)===me)continue;const t=T.get(f)||[0,x];t[0]+=u;T.set(f,t);s+=u;if(s>=q*.999)break}
+    const [f,[u,x]]=[...T].sort((x,y)=>y[1][0]-x[1][0])[0]||['',[0]],e=ex.get(f);if(s<q/2||u<s/2||!f||f===ZERO)return['',a,'d'];if(e)return[e,f,''];A=f;ob=x}
   else if(w==='o'&&ask)try{const L=await ask(''),I=L.filter(x=>low(x.to)===a),O=L.filter(x=>low(x.from)===a),val=x=>Number(x.total.value);ob=(I[0]||{}).to;
     if(I.length>1&&O.length&&all(I.map(x=>[low(x.from),val(x)]))&&all(O.map(x=>[low(x.to),val(x)])))return['',a,'e']}catch(e){}
   const f=firm(A);if(f)return[f[0],A,''];if(!ob&&ask)ob=await bs(c,'/addresses/'+A).catch(()=>null);if(ob&&tag){const [t,n]=tag(ob);return[String(n).slice(0,40),A,t]}
