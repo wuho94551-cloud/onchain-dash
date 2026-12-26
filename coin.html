@@ -205,8 +205,8 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=76"></script>
-<script src="./cexw.js?v=3"></script>
+<script src="./common.js?v=77"></script>
+<script src="./cexw.js?v=4"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -568,7 +568,7 @@ function xfStart(){XRUN++;XH=24;XD=0;xfHseg();yrInit();const box=$('#xf'),pl=xfP
 async function loadXf(force){const my=++XRUN,co=C,box=$('#xf'),h=XH,pl=xfPl(co,h),old=h===24&&CX.load(co.id);
   if(old&&!force&&Date.now()-old.t<XFRESH){drawXf(old);xfNames(old,pl);return}
   const P=Object.fromEntries(pl.map(([c])=>[c,'기다리는 중']));let last=null,early=null;
-  const line=()=>{if(my!==XRUN)return;const sn=+String(P.sol).split('/')[1]||0,t=pl.map(([c])=>`${CX.CH[c][1]} ${P[c]}`).join(' · '),slow=pl.some(x=>x[0]==='bsc')&&P.bsc!=='끝'?` · BSC는 무료 노드가 천천히 줘서 ${h>24?'몇 분':'1분 안팎'} 걸려요`:pl.some(x=>x[0]==='sol')&&P.sol!=='끝'?` · 솔라나는 거래를 하나씩 받아서 ${sn>800?Math.round((sn-350)/480)+'분쯤':'1분 안팎'} 걸려요`:'';
+  const line=()=>{if(my!==XRUN)return;const sn=+String(P.sol).split('/')[1]||0,t=pl.map(([c])=>`${CX.CH[c][1]} ${P[c]}`).join(' · '),slow=pl.some(x=>x[0]==='bsc')&&P.bsc!=='끝'?` · BSC는 무료 노드가 천천히 줘서 ${h>24?'5분 안팎':'1~3분'} 걸려요`:pl.some(x=>x[0]==='sol')&&P.sol!=='끝'?` · 솔라나는 거래를 하나씩 받아서 ${sn>800?Math.round((sn-350)/480)+'분쯤':'1분 안팎'} 걸려요`:'';
     if(last||old){const el=$('#xf-st');if(el)el.textContent='새로 계산하는 중: '+t+slow}else box.innerHTML=`<div class="empty">토큰 이동 기록을 받는 중… ${t}${slow}</div>`};
   if(old)drawXf(old);line();
   try{const z=await CX.coin(pl,h,{stop:()=>C!==co,prog:(c,s,d,n)=>{P[c]=`${d}/${n}`;line()},part:z=>{for(const x of z.ch)P[x[0]]=x[3]?'실패':'끝';if(my!==XRUN)return;if(!old&&z.ch.length<pl.length&&(z.i||z.o||z.x)){last=z;drawXf(z);

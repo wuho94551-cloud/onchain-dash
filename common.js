@@ -1395,11 +1395,12 @@ const symScale=s=>{const m=String(s).match(/^(1000000|10000|1000)(?=[A-Z])|(1000
 const symBase=s=>String(s).replace(/USDT$/,'').replace(/^(1000000|10000|1000)|(1000000|10000|1000)$/g,'');
 const BIN_ALIAS={PUMPFUNUSDT:'PUMPUSDT'};/* 이름이 다른 코인 */
 /* ---- EVM 체인 원본 기록(공개 RPC). 무료 노드마다 기록을 남겨두는 기간과 한 번에 주는 양이 달라요 (2026-12-23 다시 확인)
-   publicnode: 이더리움·BSC는 최근 1만 블록만(약 33시간 · 75분). 그보다 오래되면 '개인 토큰이 필요하다'는 오류. Base·Polygon·Avalanche는 7일 넘게. 토큰 주소는 한 번에 10개까지
-   Pocket Network(키 없음): 7일 넘게. 1분에 80번쯤까지 부르면 안 막혀요. 안에서 여러 노드로 나눠 보내서 '최대 500블록' 오류가 가끔 나는데, 다시 부르면 돼요
+   publicnode: 이더리움·BSC는 최근 1만 블록만(약 33시간 · 75분). 그보다 오래되면 '개인 토큰이 필요하다'는 오류. Base·Polygon·Avalanche는 7일 넘게. 토큰 주소는 한 번에 10개까지.
+     BSC는 이동이 많은 토큰이면 2,900블록에 20초가 걸리고 30초를 넘기면 답이 없어서 2,000블록씩 (2026-12-26)
+   Pocket Network(키 없음): 7일 넘게. 1분에 80번쯤까지 부르면 안 막혀요. 부를 때마다 다른 노드가 답하는데, 한 번에 500블록만 주는 노드가 때에 따라 셋에 하나에서 열에 아홉까지 섞여 있어요. 다시 부르면 돼요
    Arbitrum publicnode는 로그를 안 줘서 공식 RPC. 어느 노드도 못 버티는 구간은 '못 본 구간'으로 돌려줘요
    lg: [노드, 한 번에 볼 블록 수, 몇 시간 전까지, 한 번에 볼 토큰 수] ---- */
-const EVM={bsc:{st:'https://bsc-rpc.publicnode.com',lg:[['https://bsc-rpc.publicnode.com',9000,1.1,10],['https://bsc.api.pocket.network',5000,168,50]]},
+const EVM={bsc:{st:'https://bsc-rpc.publicnode.com',lg:[['https://bsc-rpc.publicnode.com',2000,1,10],['https://bsc.api.pocket.network',5000,168,50]]},
   eth:{st:'https://ethereum-rpc.publicnode.com',lg:[['https://ethereum-rpc.publicnode.com',9800,32.5,10],['https://eth.api.pocket.network',1000,168,50]]},
   base:{st:'https://base-rpc.publicnode.com',lg:[['https://base-rpc.publicnode.com',50000,1e6,10]]},
   arbitrum:{st:'https://arb1.arbitrum.io/rpc',lg:[['https://arb1.arbitrum.io/rpc',50000,1e6,30]]},
@@ -1414,13 +1415,13 @@ async function rpcSlot(U,back,use=1){const [k,cap,rate,tabs]=RLIM(new URL(U).hos
     const now=Date.now();b.n=Math.min(cap,b.n+Math.max(0,now-b.t)/1e3*rate);b.t=now;if(back)b.n=Math.min(b.n,-back*rate);else b.n-=use;
     if(sh)try{localStorage.setItem(k,JSON.stringify(b))}catch(e){}return back||b.n>=0?0:-b.n/rate*1e3};
   const w=sh?await navigator.locks.request(k,take):take();if(w)await new Promise(r=>setTimeout(r,w))}
-/* 연결 오류는 4번까지, 요청 제한은 쉬었다가 7번까지 다시 해요. m이 [[메서드, 값]…]이면 묶어서 한 번에 보내고 답도 그 차례로 줘요 */
+/* 연결 오류는 4번까지, 요청 제한은 쉬었다가 7번까지 다시 해요. 로그 요청이 30초를 넘기면 다시 해도 같아서 바로 알려요(slow). m이 [[메서드, 값]…]이면 묶어서 한 번에 보내고 답도 그 차례로 줘요 */
 function rpcAt(U){let id=0;const one=([method,params])=>({jsonrpc:'2.0',id:++id,method,params});return async(m,p,use)=>{const L=Array.isArray(m)&&m;for(let n=0;;n++){await rpcSlot(U,0,use||L.length);let lim=false;
   try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000),Q=L?L.map(one):one([m,p]);let r,d;
     try{r=await fetch(U,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},body:JSON.stringify(Q)});lim=r.status===429;if(lim||r.status>=500)throw new Error('HTTP '+r.status);d=await r.json()}finally{clearTimeout(tm)}
     const er=(Array.isArray(d)?d.find(x=>x.error)||{}:d).error;if(er){const e=new Error((typeof er==='string'?er:er.message)||'RPC 오류');lim=/rate limit|too many requests/i.test(e.message);e.rpc=!lim;throw e}
     if(!L)return d.result;const by=new Map(d.map(x=>[x.id,x.result]));return Q.map(x=>by.get(x.id))}
-  catch(e){if(e.rpc)throw e;if(n>=(lim?6:3))throw new Error(e.name==='AbortError'?'응답이 너무 늦어요':lim?'요청 제한에 걸렸어요':e instanceof TypeError?NETMSG:e.message);if(lim)await rpcSlot(U,4+2*n);else await new Promise(r=>setTimeout(r,1500*(n+1)))}}}}
+  catch(e){if(e.rpc)throw e;if(e.name==='AbortError'&&m==='eth_getLogs')throw Object.assign(new Error('응답이 너무 늦어요'),{slow:true});if(n>=(lim?6:3))throw new Error(e.name==='AbortError'?'응답이 너무 늦어요':lim?'요청 제한에 걸렸어요':e instanceof TypeError?NETMSG:e.message);if(lim)await rpcSlot(U,4+2*n);else await new Promise(r=>setTimeout(r,1500*(n+1)))}}}}
 const evmRpc=c=>rpcAt(EVM[c].st);
 /* 블록 기준: 지금 블록·시각·블록 간격(초) */
 async function evmHead(c){const r=evmRpc(c),hx=n=>'0x'+n.toString(16);const head=parseInt(await r('eth_blockNumber',[]),16),bt=async n=>parseInt((await r('eth_getBlockByNumber',[hx(n),false])).timestamp,16);const back=Math.min(head-1,200000);const [tH,tB]=await Promise.all([bt(head),bt(head-back)]);return{head,tH,spb:(tH-tB)/back,bt}}
@@ -1435,11 +1436,16 @@ async function evmLogs(c,flt,from,to,H,onProg,par=6,soft){const E=EVM[c],hx=n=>'
   const {topicSets,...F0}=flt,TS=Array.isArray(topicSets)?topicSets:[null],AD=Array.isArray(F0.address)?F0.address:null;
   const J=rng.reverse().flatMap(([a,b,ep])=>{const G=[];if(AD)for(let i=0;i<AD.length;i+=ep[3])G.push(AD.slice(i,i+ep[3]));else G.push(null);return G.flatMap(ad=>TS.map(tp=>[a,b,ep[0],{...F0,...(ad?{address:ad}:{}),...(tp?{topics:tp}:{})}]))});
   const R=new Map(E.lg.map(x=>[x[0],rpcAt(x[0])])),out=[],bad=[];let dn=0,i=0,err=null;
-  const get=async(a,b,u,f)=>{for(let n=0;;n++)try{return await R.get(u)('eth_getLogs',[{...f,fromBlock:hx(a),toBlock:hx(b)}])}catch(e){if(!e.rpc)throw e;
-      /* Pocket 안의 한 노드만 못 주는 것이면 그대로 다시. 그래도 안 되거나 양이 많다는 오류면 반으로 나눠서 */
-      if(/pocket/.test(u)&&n<5&&/block range|server limit|beyond|unavailable|not found|missing|archive|state/i.test(e.message))continue;
-      if(b>a&&/range|limit|too many|exceed|large|size|10000|5000/i.test(e.message)){const m=Math.floor((a+b)/2);return[...await get(a,m,u,f),...await get(m+1,b,u,f)]}throw e}};
-  await Promise.all(Array.from({length:Math.min(par,J.length)},async()=>{while(i<J.length){const [a,b,u,f]=J[i++];
+  const get=async(a,b,u,f,k=0)=>{const cut=async(z,k)=>{const L=[];for(let x=a;x<=b;x+=z)for(const l of await get(x,Math.min(b,x+z-1),u,f,k))L.push(l);return L},half=Math.ceil((b-a+1)/2);
+    for(let n=0;;n++)try{return await R.get(u)('eth_getLogs',[{...f,fromBlock:hx(a),toBlock:hx(b)}])}catch(e){
+      /* 30초 안에 답이 없으면 읽을 것이 많은 구간이라 반으로 나눠서 (두 번까지) */
+      if(e.slow&&k<2&&b>a)return cut(half,k+1);if(!e.rpc)throw e;
+      /* Pocket 안의 한 노드만 못 주는 것이면 그대로 다시. 500블록만 주는 노드에 여덟 번 걸리면 500블록씩 나눠서. 양이 많다는 오류면 반으로 */
+      if(/pocket/.test(u)&&/block range|server limit|beyond|unavailable|not found|missing|archive|state/i.test(e.message)){if(n<7)continue;const z=+(e.message.match(/maximum (\d{3,})/)||[])[1];if(z<=b-a)return cut(z,k)}
+      if(b>a&&/range|limit|too many|exceed|large|size|10000|5000/i.test(e.message))return cut(half,k);throw e}};
+  /* 노드가 둘이면 가까운 구간(publicnode)은 한꺼번에 시작하고, 나머지를 par줄로 받아요. 서로 기다리지 않게 */
+  const near=Math.max(0,J.findIndex(x=>x[2]!==J[0][2]));
+  await Promise.all(Array.from({length:Math.min(par+near,J.length)},async()=>{while(i<J.length){const [a,b,u,f]=J[i++];
     if(soft&&out.length>soft)bad.push([a,b]);else try{for(const l of await get(a,b,u,f))out.push(l)}catch(e){if(!soft)throw e;err=e;bad.push([a,b])}
     dn++;onProg&&onProg(dn,J.length,out.length)}}));
   if(err&&bad.length===J.length)throw err;

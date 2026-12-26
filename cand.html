@@ -102,8 +102,8 @@ details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
     <li>'맞았나'는 반등 후보면 3일 뒤 가격이 올랐는지, 과열 주의면 내렸는지예요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=76"></script>
-<script src="./cexw.js?v=3"></script>
+<script src="./common.js?v=77"></script>
+<script src="./cexw.js?v=4"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -222,7 +222,8 @@ function xfNote(t){const el=$('#xfs'),has=document.querySelector('[data-xf]');el
   const sol=LC?LC[0].filter(r=>OD.SETUP[r.M.k]&&r.M.k!=='vol'&&((TM&&TM[r.base]||[])[1]||[]).some(c=>c[0]==='sol')).length:0;/* 솔라나 코인은 하나에 2MB쯤 */
   el.innerHTML=`<button type="button" class="ghost" id="xfgo" style="min-height:32px;font-size:13px">거래소 순유입도 보기 (데이터 ${3+sol*2}MB쯤)</button>`;$('#xfgo').onclick=()=>{xfAsk=true;xflow()}}
 async function xflow(){if(xfRun||PHONE&&!xfAsk||!LC)return;const R=LC[0].filter(r=>OD.SETUP[r.M.k]&&r.M.k!=='vol');xfRun=1;xfErr='';
-  try{if(R.length){xfPaint();if(!TM)xfNote('토큰 주소 목록을 받는 중… 처음 한 번만 3분쯤 걸려요');TM=await CX.tokMap(R.map(r=>r.base))||TM||{};CIRC=await OD.circMap(true);xfPaint();
+  try{if(R.length){xfPaint();const nt=setTimeout(t=>xfNote(t),TM?2500:0,`토큰 주소 목록을 ${TM?'새로 받는 중… 일주일에 한 번만':'받는 중… 처음 한 번만'} 3분쯤 걸려요`);
+      try{TM=await CX.tokMap(R.map(r=>r.base))||TM||{};CIRC=await OD.circMap(true)}finally{clearTimeout(nt)}xfPaint();
       const now=Math.floor(Date.now()/1e3),C=R.filter(r=>{const q=TM[r.base],z=q&&q[1].length&&CX.load(q[0]);return q&&q[1].length&&(!z||Date.now()-z.t>XOLD||CX.partial(z).length)}).map(r=>({pl:TM[r.base][1],t1:now,on:z=>{if(!z.ch.every(x=>x[3]))CX.save(TM[r.base][0],z);xfPaint()}}));
       if(C.length){const P={};await CX.many(C,24,(c,s,d,n)=>{P[c]=`${CX.CH[c][1]} ${d}/${n}`;xfNote(`거래소 순유입을 계산하는 중… 코인 ${C.length}개 · ${Object.values(P).join(' · ')}`)})}}
     xfRun=2;xfPaint();await xfLog()}

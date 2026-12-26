@@ -755,7 +755,7 @@ async function scan(c,toks,t0,t1,{prog,max=8e4,all,stop}={}){if(c==='sol'){const
     for(const l of r.logs){const id=l.blockNumber+l.logIndex;if(seen.has(id)||l.topics.length!==3||l.data.length<3)continue;seen.add(id);const v=Number(BigInt(l.data.slice(0,66)));if(!v)continue;
       const b=parseInt(l.blockNumber,16),x={k:l.address.toLowerCase(),f:'0x'+l.topics[1].slice(26),t:'0x'+l.topics[2].slice(26),v,b,ts:parseInt(l.blockTimestamp||'0',16)||tsOf(b),tx:l.transactionHash};L.push(x);N.push(x)}return N};
   /* BSC의 오래된 구간은 1분에 80번쯤만 부를 수 있어서, 이동이 적은 토큰은 한 번에 다 받는 편이 두 배 빨라요 */
-  if(!all&&c==='bsc'&&toks.length===1&&to-from>2e4){const r=await OD.evmLogs(c,{address:toks,topics:[TT]},to-8000,to,H,null,1,max).catch(()=>null);all=!!r&&!r.miss.length&&r.logs.length/8000*(to-from)<2e4}
+  if(!all&&c==='bsc'&&toks.length===1&&to-from>2e4){const r=await OD.evmLogs(c,{address:toks,topics:[TT]},to-6000,to,H,null,3,max).catch(()=>null);all=!!r&&!r.miss.length&&r.logs.length/6000*(to-from)<2e4}
   /* 아는 지갑과 주고받은 곳이 이름을 아는 다른 지갑(평소에는 다른 코인을 두는 금고 등)이면 그 지갑도 넣어요 */
   const named=(R,j)=>{const N=[];for(const l of R){const e=NM.get(l[j]);if(e&&!ex.has(l[j])){ex.set(l[j],e);N.push(l[j])}}return N};
   if(all){const R=await get([TT]);learn(R,ex);for(let k=0;k<2;k++)for(const l of R){const a=ex.has(l.f),b=ex.has(l.t);if(a!==b)named([l],a?'t':'f')}}
