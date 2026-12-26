@@ -205,8 +205,8 @@ tr.mu td{color:var(--mute)}
   </details>
 </section>
 
-<script src="./common.js?v=75"></script>
-<script src="./cexw.js?v=2"></script>
+<script src="./common.js?v=76"></script>
+<script src="./cexw.js?v=3"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -403,7 +403,7 @@ async function loadUnlock(){
   }catch(er){empty('#unlock','언락 데이터를 불러오지 못했어요: '+esc(OD.errKo(er)))}
 }
 
-/* ---- 주요 보유자 ---- Blockscout가 상위 보유자와 이름표(거래소·펀드 등), 컨트랙트 이름을 키 없이 같이 줘요. 못 받으면 이더리움 토큰은 Ethplorer로 대신하고, 그때는 거래소 이름만 붙어요.
+/* ---- 주요 보유자 ---- Blockscout가 상위 보유자와 이름표(거래소·펀드 등), 컨트랙트 이름을 키 없이 같이 줘요. 못 받으면 이더리움 토큰은 Ethplorer로 대신하고, 그때는 cexw.js에 있는 이름만 붙어요.
    HOLD {tok 토큰 주소, ch 체인, dec 소수 자릿수, sup 그 체인에 있는 물량, hs 상위 20}: 아래 '상위 지갑 분산 흔적'도 같이 써요 */
 const CX=OD.CEX;let HOLD=null;
 const BSCH=[['ethereum','eth','이더리움'],['base','base','Base'],['arbitrum-one','arbitrum','Arbitrum'],['optimistic-ethereum','optimism','Optimism'],['polygon-pos','polygon','Polygon']],bsApi=ch=>`https://${ch[1]}.blockscout.com/api/v2`;
@@ -413,13 +413,13 @@ async function holdGet(co,ch,tries){const tok=String(co.platforms[ch[0]]).toLowe
   const [t,d]=await Promise.all([bj(U,12000,tries),bj(U+'/holders',12000,tries)]),dec=t.decimals==null?18:+t.decimals,hs=(d.items||[]).slice(0,20);if(!hs.length)throw new Error('보유자 없음');
   const H={tok,ch,dec,sup:Number(t.total_supply||0)/10**dec,hs};if(C===co)HOLD=H;return H}
 /* 누구 지갑인지: 거래소는 cexw.js의 목록과 이름표로, 컨트랙트는 이름으로 나눠요. 이름이 겹치는 것이 있어서(LockRelease는 브릿지, VotingEscrow는 스테이킹) 위에 있는 것이 먼저예요. 코인 51개의 상위 20곳을 보고 맞췄어요 (2026-12-26) */
-const HKN={ex:'거래소',cust:'수탁 업체',burn:'소각 주소',fund:'펀드·마켓메이커',br:'브릿지',st:'스테이킹',lock:'락업·베스팅',dao:'재단·DAO',lend:'대출 프로토콜',pool:'유동성 풀',safe:'멀티시그',drop:'배분 계약',ct:'그 밖의 컨트랙트',nm:'그 밖에 이름이 있는 지갑','':'이름 없는 지갑'};
+const HKN={ex:'거래소',cust:'수탁 업체',burn:'소각 주소',fund:'펀드·마켓메이커',br:'브릿지',st:'스테이킹',lock:'락업·베스팅',dao:'재단·DAO',lend:'대출 프로토콜',pool:'유동성 풀',safe:'멀티시그',drop:'배분 계약',hack:'해킹 지갑',ct:'그 밖의 컨트랙트',nm:'그 밖에 이름이 있는 지갑','':'이름 없는 지갑'};
 const HKR=[['br',/bridge|gateway|adapter|ccip|lockrelease|token ?pool|onramp|portal|l1 ?escrow|wormhole|layer ?zero/i],['st',/stak|voting ?escrow|gauge/i],
   ['lock',/[Vv]esting|[Vv]ester|Vest|[Tt]oken ?[Tt]ime ?[Ll]ock|(?:^|[^bBeE])[Ll]ock|[Cc]liff|[Ss]low(?:er)?Wallet|[Ss]ablier|[Ee]scrow/],['dao',/govern|treasury|foundation|timelock|pause ?proxy|ecosystem ?reserve|\bdao\b/i],
   ['lend',/aave|compound|morpho|fluid|lend/i],['pool',/pool|uniswap|pancake|sushi|curve|balancer|bancor|liquidity|\bpair\b|\bDVM\b|\bDPP/i],['safe',/\bsafe|safe\b|gnosis|multi ?sig|walletsimple/i],['drop',/airdrop|distribut|merkle|claim|reward/i]];
 const HPLAIN=/^(transparent\w*|erc1967|beacon|upgradeable|admin\w*|initializable\w*|(gnosis)?safe)?_?proxy$|^(gnosis)?safe(l2)?$|^multisigwallet|^walletsimple$|^vyper_contract$|^vesting(wallet)?$|^hotwallet$/i;
 /* [종류, 이름]. eip7702는 일반 지갑에 기능을 붙인 것이라 컨트랙트로 세지 않아요 */
-function holdWho(x,ex){const a=x.address,my=CX.who(a.hash,ex);if(my)return['ex',my];
+function holdWho(x,ex){const a=x.address,my=CX.who(a.hash,ex),fm=CX.firm(a.hash);if(my)return['ex',my];if(fm)return[fm[1],fm[0].replace(/ (수탁|브릿지|해킹 지갑)$/,'')];
   const T=(a.metadata&&a.metadata.tags)||[],ct=!!a.is_contract&&a.proxy_type!=='eip7702',cn=ct?[...(a.implementations||[]).map(z=>z.name),a.name].filter(Boolean):[],
     nms=T.filter(t=>t.tagType==='name').map(t=>String(t.name||'').replace(/\s*:\s*0x[\da-f.…]+$/i,'').trim()).filter(Boolean),all=T.map(t=>String(t.name||'')).join(' · '),
     is=(re,o)=>T.some(t=>(!o||t.tagType!=='name')&&re.test(t.name||'')),nm=nms.find(n=>!cn.some(c=>c.toLowerCase()===n.toLowerCase())&&!HPLAIN.test(n))||cn.find(n=>!HPLAIN.test(n))||a.ens_domain_name||'',s=[...cn,all].join(' · ');
@@ -435,7 +435,7 @@ async function loadHolders(){const co=C,ch=BSCH.find(([k])=>co.platforms[k]),put
   try{const H=await holdGet(co,ch,2);L=H.hs.map(x=>{const v=Number(x.value)/10**H.dec;return{a:x.address.hash.toLowerCase(),v,p:H.sup?v/H.sup*100:null,w:holdWho(x,ex)}})}catch(e){er0=e.message}
   if(!L&&ch[0]==='ethereum'){const key=store.get('k-ethp')||'freekey';
     try{const d=await j(`https://api.ethplorer.io/getTopTokenHolders/${encodeURIComponent(co.eth)}?apiKey=${encodeURIComponent(key)}&limit=20`);alt=true;
-      L=(d.holders||[]).map(h=>{const a=String(h.address).toLowerCase(),n=CX.who(a,ex);return{a,v:Number(h.rawBalance||h.balance)/10**co.decimals,p:Number(h.share),w:n?['ex',n]:['','']}})}catch(e){er0+=' · Ethplorer: '+OD.errKo(e)}}
+      L=(d.holders||[]).map(h=>{const a=String(h.address).toLowerCase();return{a,v:Number(h.rawBalance||h.balance)/10**co.decimals,p:Number(h.share),w:holdWho({address:{hash:a}},ex)}})}catch(e){er0+=' · Ethplorer: '+OD.errKo(e)}}
   if(!L||!L.length){say('보유자를 불러오지 못했어요: '+esc(er0||'보유자 없음'));return}
   const mx=L[0].p||1,G=new Map();for(const x of L)if(x.p!=null)G.set(x.w[0],(G.get(x.w[0])||0)+x.p);const p1=v=>v.toFixed(v<1?2:1)+'%',tot=[...G.values()].reduce((s,v)=>s+v,0),
     K=[...G].sort((x,y)=>y[1]-x[1]),top=K.filter(([k,v],i)=>i<5&&v>=.5&&k!=='ct'&&k!=='nm'),rest=tot-top.reduce((s,[,v])=>s+v,0),parts=[...top.map(([k,v])=>`${HKN[k]} <b>${p1(v)}</b>`),...(rest>=.05?[`나머지 ${p1(rest)}`]:[])];/* 큰 종류 다섯까지만 적고 나머지는 합쳐요 */
@@ -465,7 +465,7 @@ async function wdOne(box,CK,tok,H){const [,chn,scanU]=CX.CH[CK],msg=t=>box.inner
     const addrs=[...new Set(L.flatMap(l=>[l.f,l.t]))].filter(a=>!ex.has(a)&&!dep.has(a)).slice(0,120),AI=new Map();let ai=0;
     await pool(addrs,4,async a=>{const [n,code,gas,bal]=await Promise.all([rpc('eth_getTransactionCount',[a,'latest']),rpc('eth_getCode',[a,'latest']),rpc('eth_getBalance',[a,'latest']),rpc('eth_call',[{to:tok,data:'0x70a08231'+pad(a).slice(2)},'latest'])]);
       AI.set(a,{n:parseInt(n,16),ct:code&&code!=='0x',gas:Number(big(gas))/1e18,bal:toN(big(bal))});ai++;msg(`주소 확인 중… ${ai}/${addrs.length}`)});
-    const hot=a=>{const x=AI.get(a);return ex.has(a)||!!x&&!x.ct&&x.n>=WHOT};
+    const hot=a=>{const x=AI.get(a);return ex.has(a)||!CX.firm(a)&&!!x&&!x.ct&&x.n>=WHOT};
     /* 출금 = 거래소 지갑 → 거래소 지갑도 입금 주소도 아닌 EOA. 나머지는 거래소 안에서 옮긴 것과 다른 거래소로 보낸 것 */
     const out=L.filter(l=>hot(l.f)),W=out.filter(l=>!hot(l.t)&&!dep.has(l.t)&&!AI.get(l.t)?.ct);const recvSum=new Map();for(const l of W)recvSum.set(l.t,(recvSum.get(l.t)||0)+l.v);
     const mv=out.filter(l=>hot(l.t)||dep.has(l.t)),toEx=l=>ex.get(l.t)||dep.get(l.t),inn=mv.filter(l=>ex.has(l.f)&&toEx(l)===ex.get(l.f)),x2=mv.filter(l=>!inn.includes(l));
@@ -481,14 +481,14 @@ async function wdOne(box,CK,tok,H){const [,chn,scanU]=CX.CH[CK],msg=t=>box.inner
     const pk=sup?newAmt/sup*100:0,lvl=pk>=1?'눈에 띔':pk>=.3?'약간':'뚜렷하지 않음';
     const exIn=sumV(L.filter(l=>hot(l.t)&&!hot(l.f)&&(dep.has(l.f)||!AI.get(l.f)?.ct)));
     const nmOf=a=>{const n=AI.get(a)?.n||0;return`<a class="addr" href="https://${scanU}/address/${a}" target="_blank" rel="noopener" title="탐색기에서 이름 확인">`+(ex.has(a)?esc(CX.name(ex.get(a))):`거래소급 <small>${n>=1e6?(n/1e6).toFixed(1)+'M':Math.round(n/1e3)+'K'}건</small>`)+'</a>'};
-    const ad=a=>`<a class="addr" href="https://${scanU}/address/${a}" target="_blank" rel="noopener">${a.slice(0,6)}…${a.slice(-4)}</a>`;
+    const ad=a=>{const f=CX.firm(a);return`${f?`<b>${esc(f[0])}</b> `:''}<a class="addr" href="https://${scanU}/address/${a}" target="_blank" rel="noopener">${a.slice(0,6)}…${a.slice(-4)}</a>`};
     const skip=[inn.length?`같은 거래소 안에서 옮긴 것 ${num(sumV(inn))}${sp(sumV(inn))}`:'',x2.length?`다른 거래소로 보낸 것 ${num(sumV(x2))}${sp(sumV(x2))}`:''].filter(Boolean).join(', ');
     const rows=W.slice().sort((x,y)=>y.v-x.v).slice(0,40);
     box.innerHTML=`<p style="margin:6px 0 10px;font-size:15px"><b>새 지갑으로 출금 후 보관: ${lvl}</b> <small title="새 지갑이 그대로 들고 있는 양이 공급량 1% 이상이면 눈에 띔, 0.3% 이상이면 약간">(공급량 대비)</small> · ${esc(chn)} · 최근 ${H}시간 거래소 지갑에서 개인 지갑으로 큰 출금 ${W.length}건, 합계 <b>${num(tot)} ${esc(C.sym)}</b>${sp(tot)}${ud(tot)} · 그중 받은 지갑이 아직 그대로 들고 있는 양 <b>${num(keepAmt)}</b>${sp(keepAmt)}${ud(keepAmt)} (${nKeep}곳) · 그중 한 번도 보낸 적 없는 새 지갑 ${nNew?`<b>${num(newAmt)}</b>${sp(newAmt)} (${nNew}곳)`:'없음'}${grp.size?` · 몇 분~1시간 안에 새 지갑 여러 곳으로 나눠 뺀 묶음 ${grp.size}곳`:''} · 반대로 거래소로 들어온 큰 입금 ${exIn?num(exIn)+sp(exIn)+ud(exIn):'없음'}</p>
     ${skip?`<p class="sub" style="margin:0 0 10px">출금으로 세지 않은 것: ${skip}</p>`:''}
     ${W.length?`<div class="scroll"><table><thead><tr><th class="l">시각</th><th class="l">보낸 곳</th><th class="l">받은 지갑</th><th>양</th><th>받은 지갑 지금 보유</th><th class="l">상태</th></tr></thead><tbody>${rows.map(l=>{const x=AI.get(l.t),s=S.get(l.t);
       return`<tr${['new','hold'].includes(s.k)?'':' class="mu"'}><td class="l"><a href="https://${scanU}/tx/${l.tx}" target="_blank" rel="noopener">${dfmt(l.ts*1000,true)}</a></td><td class="l">${nmOf(l.f)}</td><td class="l">${ad(l.t)}${grp.has(l.t)?' <span class="kb">묶음</span>':''} <a class="wdl" href="./wallet.html#flow=${CK}:${tok}:${l.t}" title="이 지갑의 잔고를 가격과 겹쳐 보기">잔고 흐름</a></td><td>${num(l.v)}${sp(l.v)}${ud(l.v)}</td><td>${x?num(x.bal):'–'}</td><td class="l">${s.t}</td></tr>`}).join('')}</tbody></table></div>`:''}
-    <p class="src">공개 노드 원본 기록${gapTxt} · 토큰 이동 ${logs.length.toLocaleString()}건 중 공급량 0.2% 또는 $50K 넘는 ${L.length}건 확인 · 누가 출금했는지(팀·마켓메이커·고래)는 체인으로는 알 수 없고, 이름이 없는 거래소 콜드월렛이 개인 지갑처럼 보일 수도 있어요</p>`;
+    <p class="src">공개 노드 원본 기록${gapTxt} · 토큰 이동 ${logs.length.toLocaleString()}건 중 공급량 0.2% 또는 $50K 넘는 ${L.length}건 확인 · 이름이 공개된 마켓 메이커와 수탁 지갑에는 이름을 붙였어요. 그 밖의 지갑이 팀인지 고래인지는 체인으로는 알 수 없고, 이름이 없는 거래소 콜드월렛이 개인 지갑처럼 보일 수도 있어요</p>`;
   }catch(er){msg('점검 실패: '+esc(er.message))}}
 $('#wd-go').onclick=loadWd;
 
@@ -509,9 +509,9 @@ async function loadSpread(){const box=$('#spread');const pf=C.platforms||{};cons
       try{OPS[i]=await getOps(a)}catch(e){OPS[i]={err:e.message}}
       done++;box.innerHTML=`<div class="empty">지갑 이동 받는 중… ${done}/${hs.length}</div>`}}));
     const recv=new Map();hs.forEach((h,i)=>{const a=h.address.hash.toLowerCase();if(!Array.isArray(OPS[i]))return;for(const o of OPS[i]){if(now-+o.timeStamp>7*86400)continue;const t=String(o.to).toLowerCase();if(String(o.from).toLowerCase()===a&&!top.has(t))recv.set(t,(recv.get(t)||0)+Number(o.value)/10**dec)}});
-    const EXW=CX.known([tok]),labOf=(a,o)=>{const nm=CX.who(a,EXW);return nm?{nm,ex:true,pr:false}:bsLabel(o)},labTop=h=>{const [k,n]=holdWho(h,EXW),b=bsLabel(h.address);return{nm:[k&&k!=='nm'&&k!=='ct'?HKN[k]:'',n].filter(Boolean).join(' '),ex:k==='ex',pr:k!=='ex'&&(b.pr||['br','st','pool','lend'].includes(k))}};
+    const EXW=CX.known([tok]),labOf=a=>{const ex=CX.who(a,EXW),f=CX.firm(a);return ex||f?{nm:ex||f[0],ex:!!ex,pr:!ex&&f[1]==='br'}:null},labTop=h=>{const [k,n]=holdWho(h,EXW),b=bsLabel(h.address);return{nm:[k&&k!=='nm'&&k!=='ct'?HKN[k]:'',n].filter(Boolean).join(' '),ex:k==='ex',pr:k!=='ex'&&(b.pr||['br','st','pool','lend'].includes(k))}};
     const LAB=new Map(hs.map(h=>[h.address.hash.toLowerCase(),labTop(h)]));const cand=[...recv.entries()].sort((x,y)=>y[1]-x[1]).slice(0,15).map(x=>x[0]);let li=0,ld=0;
-    await Promise.all([0,1,2].map(async()=>{while(li<cand.length){const t=cand[li++];try{LAB.set(t,CX.who(t,EXW)?labOf(t):bsLabel(await bj(`${API}/addresses/${t}`,12000)))}catch(e){}ld++;box.innerHTML=`<div class="empty">받는 주소 라벨 확인 중… ${ld}/${cand.length}</div>`}}));
+    await Promise.all([0,1,2].map(async()=>{while(li<cand.length){const t=cand[li++];try{LAB.set(t,labOf(t)||bsLabel(await bj(`${API}/addresses/${t}`,12000)))}catch(e){}ld++;box.innerHTML=`<div class="empty">받는 주소 라벨 확인 중… ${ld}/${cand.length}</div>`}}));
     const isEx=t=>LAB.get(t)?.ex||false;
     for(let i=0;i<hs.length;i++){const h=hs[i],a=h.address.hash.toLowerCase(),lb=LAB.get(a);
       if(!Array.isArray(OPS[i])){R.push({a,h,lb,err:OPS[i]?.err||'실패'});continue}const ops=OPS[i];
@@ -560,24 +560,35 @@ async function loadYr(){const my=++XRUN,b=YB,d=XD,box=$('#xf');box.innerHTML='<d
 function xfStart(){XRUN++;XH=24;XD=0;xfHseg();yrInit();const box=$('#xf'),pl=xfPl(C,24);if(xfSeen)xfSeen.disconnect();$('#xf-h').hidden=$('#xf-h [data-h="72"]').hidden=!xfPl(C,72).length;
   if(!pl.length){box.innerHTML=`<div class="empty">${esc(C.sym)}은(는) 솔라나나 이더리움 계열 체인(이더리움·BSC·Base·Arbitrum·Optimism·Polygon·Avalanche)의 토큰이 아니라서 볼 수 없어요. BTC·ETH·SOL처럼 토큰이 아닌 코인은 아직 안 돼요.</div>`;return}
   const wait=t=>{box.innerHTML=`<div class="empty">${t} <button type="button" class="small ghost" id="xf-go">계산하기</button></div>`;$('#xf-go').onclick=()=>loadXf(true)};
-  const z=CX.load(C.id);if(z){drawXf(z);if(Date.now()-z.t<XFRESH)return}
+  const z=CX.load(C.id);if(z){drawXf(z);if(Date.now()-z.t<XFRESH){xfNames(z,pl);return}}
   if(OD.isStable(C.sym)){wait('스테이블코인은 이동이 아주 많아서 자동으로 계산하지 않아요.');return}
   if(navigator.connection&&navigator.connection.saveData){if(!z)wait('데이터 절약 모드라 자동으로 계산하지 않아요.');return}
   if(!z)box.innerHTML='<div class="empty">최근 24시간 거래소로 들어온 양과 나간 양을 계산해요…</div>';
   xfSeen=new IntersectionObserver(E=>{if(E.some(e=>e.isIntersecting)){xfSeen.disconnect();loadXf()}},{rootMargin:'500px'});xfSeen.observe(box)}
 async function loadXf(force){const my=++XRUN,co=C,box=$('#xf'),h=XH,pl=xfPl(co,h),old=h===24&&CX.load(co.id);
-  if(old&&!force&&Date.now()-old.t<XFRESH){drawXf(old);return}
-  const P=Object.fromEntries(pl.map(([c])=>[c,'기다리는 중']));let last=null;
+  if(old&&!force&&Date.now()-old.t<XFRESH){drawXf(old);xfNames(old,pl);return}
+  const P=Object.fromEntries(pl.map(([c])=>[c,'기다리는 중']));let last=null,early=null;
   const line=()=>{if(my!==XRUN)return;const sn=+String(P.sol).split('/')[1]||0,t=pl.map(([c])=>`${CX.CH[c][1]} ${P[c]}`).join(' · '),slow=pl.some(x=>x[0]==='bsc')&&P.bsc!=='끝'?` · BSC는 무료 노드가 천천히 줘서 ${h>24?'몇 분':'1분 안팎'} 걸려요`:pl.some(x=>x[0]==='sol')&&P.sol!=='끝'?` · 솔라나는 거래를 하나씩 받아서 ${sn>800?Math.round((sn-350)/480)+'분쯤':'1분 안팎'} 걸려요`:'';
     if(last||old){const el=$('#xf-st');if(el)el.textContent='새로 계산하는 중: '+t+slow}else box.innerHTML=`<div class="empty">토큰 이동 기록을 받는 중… ${t}${slow}</div>`};
   if(old)drawXf(old);line();
-  try{const z=await CX.coin(pl,h,{stop:()=>C!==co,prog:(c,s,d,n)=>{P[c]=`${d}/${n}`;line()},part:z=>{for(const x of z.ch)P[x[0]]=x[3]?'실패':'끝';if(my!==XRUN)return;if(!old&&z.ch.length<pl.length&&(z.i||z.o||z.x)){last=z;drawXf(z)}line()}});
-    if(h===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z,true)}
+  try{const z=await CX.coin(pl,h,{stop:()=>C!==co,prog:(c,s,d,n)=>{P[c]=`${d}/${n}`;line()},part:z=>{for(const x of z.ch)P[x[0]]=x[3]?'실패':'끝';if(my!==XRUN)return;if(!old&&z.ch.length<pl.length&&(z.i||z.o||z.x)){last=z;drawXf(z);
+        /* 느린 체인(BSC, 솔라나)만 남았으면 먼저 끝난 체인의 이름부터 찾아요 */
+        if(!early&&pl.every(([c])=>c==='bsc'||c==='sol'||z.ch.some(x=>x[0]===c)))early=xfAsk(z,pl).then(()=>{if(my===XRUN&&z.ch.length<pl.length){drawXf(z);line()}})}line()}});
+    if(h===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z);await early;xfNames(z,pl,my)}
   catch(e){if(my!==XRUN)return;box.innerHTML=`<div class="empty">계산하지 못했어요: ${esc(e.message)} <button type="button" class="small ghost" id="xf-go">다시 하기</button></div>`;$('#xf-go').onclick=()=>loadXf(true)}}
+/* 큰 이동에서 이름을 모르는 쪽을 더 알아보고 다시 그려요 (CX.label). 숫자를 먼저 보여 주고 이름은 뒤에 채워요 */
+const xfAsk=(z,pl)=>CX.label(z,pl,{bs:(c,p)=>bj(`https://${c}.blockscout.com/api/v2${p}`,10000,1),tag:a=>holdWho({address:a})});
+async function xfNames(z,pl,my=XRUN){if(z.lb||!z.mm)return;const co=C,el=$('#xf-st');if(my===XRUN&&el&&z.big.length)el.textContent='큰 이동의 지갑 이름을 찾는 중이에요';
+  await xfAsk(z,pl);if(C!==co)return;if(z.hh===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z)}
+/* 큰 이동에서 쓰는 말. 이름이 있어도 종류를 같이 적는 것은 XKP */
+const XKN={...HKN,'':'개인 지갑',d:'입금 주소',ct:'컨트랙트',pool:'DEX 풀'},XKP=/^(br|st|lock|dao|lend|pool|safe|drop)$/;
 function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=v=>circ?(v/circ*100).toFixed(Math.abs(v/circ)<.001?3:2)+'%':'',ud=v=>px?usd(v*px):'',sg=v=>(v>=0?'+':'−')+num(Math.abs(v));
-  const at=t=>dfmt(t)+' '+new Date(t).toTimeString().slice(0,5),sub=v=>[pcv(v)&&`<span title="유통량 대비">${pcv(v)}</span>`,ud(v)].filter(Boolean).join(' · '),N=x=>x===''?'개인 지갑':esc(CX.name(x));
+  const at=t=>dfmt(t)+' '+new Date(t).toTimeString().slice(0,5),sub=v=>[pcv(v)&&`<span title="유통량 대비">${pcv(v)}</span>`,ud(v)].filter(Boolean).join(' · '),N=x=>esc(CX.name(x)),big=CX.top(z.big),
+    /* 큰 이동의 한쪽. 거래소 밖이면 탐색기의 그 주소로 이어요. j 2 보낸 쪽, 3 받은 쪽 */
+    side=(r,j)=>{const [,w,,,,c,,p,k]=r,x=r[j];if(w!==(j===2?'i':'o'))return N(x);const t=k==='e'?N(r[5-j])+' 수탁':!x||XKP.test(k)?XKN[k]||'개인 지갑':'',nm=[t,x&&`<b>${N(x)}</b>`].filter(Boolean).join(' ');if(!p)return nm;
+      return`<a href="https://${CX.CH[c][2]}/${c==='sol'?'account':'address'}/${encodeURIComponent(p)}" target="_blank" rel="noopener" style="color:var(--ink)">${nm}${x?'':` <small>${esc(p.slice(0,6))}…${esc(p.slice(-4))}</small>`}</a>`};
   const hrs=z.hh>24?3:1,h1=Math.floor(z.t/36e5),h0=h1-z.hh,pts=[[],[]];for(let h=h0-(h0%hrs+hrs)%hrs;h<=h1;h+=hrs){let a=0,b=0;for(let k=0;k<hrs;k++){const q=z.h[h+k];if(q){a+=q[0];b+=q[1]}}pts[0].push([h*36e5,a]);pts[1].push([h*36e5,-b])}
-  const E=Object.entries(z.ex).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]),bad=CX.partial(z),any=z.i||z.o||z.x;
+  const E=Object.entries(z.ex).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]),bad=CX.partial(z),any=z.i||z.o||z.x,F=Object.entries(z.mm||{}).filter(([,v])=>!px||(v[0]+v[1])*px>=1e3).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).slice(0,8);
   $('#xf').innerHTML=`${any?`<div class="kpis" style="margin-top:0">
       <div class="kpi"><div class="l" title="들어온 양 − 나간 양. 하루치가 플러스인지 마이너스인지는 그 뒤 가격과 관계가 없었어요 (1년 시험)">순유입</div><div class="v">${sg(net)}</div><div class="sub">${sub(net)}</div></div>
       <div class="kpi"><div class="l">거래소로 들어옴</div><div class="v">${num(z.i)}</div><div class="sub">${sub(z.i)}</div></div>
@@ -586,7 +597,9 @@ function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=
     <div class="legend" style="margin-top:10px"><span><i style="background:var(--xin)"></i>들어옴</span><span><i style="background:var(--acc)"></i>나감</span><span>${hrs>1?'3시간':'1시간'}씩, 거래소끼리 옮긴 것은 뺌</span></div>
     <div class="fig sm" id="f-xf"></div>
     <div class="scroll"><table><thead><tr><th class="l">거래소</th><th>들어옴</th><th>나감</th><th title="거래소끼리 옮긴 것도 들어 있어요">순유입</th></tr></thead><tbody>${E.slice(0,10).map(([n,v])=>`<tr><td class="l">${N(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
-    ${z.big.length?`<h3 style="font-size:16px;margin:14px 0 4px">큰 이동</h3><ul class="ev">${z.big.map(([v,w,a,b,ts,c,tx])=>`<li><time>${at(ts*1e3)}</time><span>${N(a)} → ${N(b)} <a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a> <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`).join('')}</ul>`:''}`
+    ${F.length?`<h3 style="font-size:16px;margin:14px 0 4px">마켓 메이커·트레이딩 회사</h3><div class="scroll"><table><thead><tr><th class="l">회사</th><th>거래소에 넣음</th><th>거래소에서 뺌</th><th>순유입</th></tr></thead><tbody>${F.map(([n,v])=>`<tr><td class="l">${esc(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${Math.abs(v[0]-v[1])<(v[0]+v[1])*1e-6?0:sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
+    <p class="src" style="margin-top:6px">지갑이 알려진 회사만 세요. 물량을 맞추려고 자주 옮기는 곳이라, 거래소에 넣었다고 곧 판다는 뜻은 아니에요.${z.ch.some(x=>x[0]==='sol')?' 솔라나에서 넣은 양은 Wintermute와 GSR만 다 세고, 다른 회사는 아래 큰 이동에 나온 것만 세요.':''}</p>`:''}
+    ${big.length?`<h3 style="font-size:16px;margin:14px 0 4px" title="거래소 밖과 오간 것 8건, 거래소끼리 옮긴 것 4건까지 나와요">큰 이동</h3><ul class="ev">${big.map(r=>{const [v,,,,ts,c,tx]=r;return`<li><time>${at(ts*1e3)}</time><span>${side(r,2)} → ${side(r,3)} <a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a> <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`}).join('')}</ul>`:''}`
       :`<div class="empty">최근 ${z.hh}시간 동안 아는 거래소 지갑과 오간 ${esc(sym)}이(가) 없어요.</div>`}
     ${bad.length?`<p class="err" style="margin:10px 0 0">${bad.map(([c,un,,er])=>`${CX.CH[c][1]}: ${er?'못 봤어요 ('+esc(er)+')':`${un.toFixed(un<10?1:0)}시간은 ${c==='sol'?'이동이 너무 많거나 ':''}무료 노드가 주지 않아 빠졌어요`}`).join(' · ')}</p>`:''}
     <p class="src" id="xf-st" role="status"></p>
