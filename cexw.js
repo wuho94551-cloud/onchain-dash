@@ -602,7 +602,7 @@ const SP={
     jtojt6sMLp1VwW2HR9oq17kfpatM9YF1RGFxpvE2aAqnbAaMF 5MAYDDLMwFVrJTMwHTBA3gnKugUw3U4YSucqETm7Tp3CPt7UD 8f62N4GibzHjHqSfrEiixzC2zmSRzguoXi6exbzZKLyeAw9Rg DBRiD2r7DmREyWtWizsELon3aCnQuzD9KbZjcqRSUY4Dikd7Z
     KMNo3EZyfU5EWpjFBihmEb6Jd8JBZjVkEwyaJa3oi9XAzVPf9 7JA5e9aRFAgcavZGmEhJxE1WksAaSUWESGnM8rvE6Nbw3efMg`};
 /* 7) 거래소가 아닌 이름. 큰 이동, 주요 보유자, 대량 출금, 지갑에 붙여요 (firm).
-   fund 마켓 메이커·트레이딩 회사·펀드, cust 남의 코인을 맡아 두는 곳, dao 재단, br 브릿지, hack 해킹 지갑, nm 그 밖.
+   fund 마켓 메이커·트레이딩 회사·펀드, cust 남의 코인을 맡아 두는 곳, dao 재단, br 브릿지, hack 해킹 지갑, nm 그 밖, dep 그 회사가 쓰는 거래소 입금 주소(솔라나만. 이더리움 계열은 볼 때마다 넣은 지갑을 찾아요).
    이더스캔·Blockscout·Solscan에 이름이 공개된 지갑에, 그 회사와 같은 거래소 입금 주소를 쓰거나 첫 수수료를 그 회사 지갑이 낸 지갑을 더했어요 (2026-12-26).
    "이름 모를"이 붙은 곳은 지갑 여러 개가 같은 입금 주소를 써서 한 회사인 것은 알지만 이름은 공개되지 않은 곳이에요 */
 const NX={
@@ -657,12 +657,20 @@ const NX={
     "MEV 봇":`bdb3ba9ffe392549e1f8658dd2630c141fdf47b6 eff6cb8b614999d130e537751ee99724d01aa167`}};
 const SX={
   fund:{Wintermute:`44P5Ct5JkPz76Rs2K6juC65zXMpFRDrHatxcASJ4Dyra MfDuWeqSHEqTFVYZ7LoexgAK9dxk7cy4DFJWjWMGVWa GKybPT5ZzV5NgkXy1Pa8Bnu14MS7euEtK8j9zWHzYJpx 7sMiW38oLg5q9SKNoyPaH2Ee1VhpGdMCDrC4Lo4uLBBE
-    5sTQ5ih7xtctBhMXHr3f1aWdaXazWrWfoehqWdqWnTFP`,
+    5sTQ5ih7xtctBhMXHr3f1aWdaXazWrWfoehqWdqWnTFP 6axDmpKaRVJ2xANdeyLoZ1cokTQ43HU6xPMWZCnoyLF3`,
     "Jump Trading":`GtxgnRiSfBzahR9xb7hvYbWq3Uzez7hpCz2BJbCLxKdq AhFjTUE2DgNFnAfRtFLUmLTLYyhxzz7j1cvKbvP18tg9`,
     GSR:`8XczZeEmUpyvbYF6mbzFX2kTreAu9zLxygRqX4hCUBRv GNjGny5vm8GoEfceXs56fcqgZwZ3B29iiAN9kjP4iBW4`,
     FalconX:`AgsYPSd9jQZEpbTMsvBWKdiAux3eyghdSY355QVHH9Hs 9CKnC2kmqG9ZBtQXDfxR5H7Av7X878geV367DdYtybT4 32ke3uf1qL3xLqbwzU76T2sbG2XaJrGuSCNdUnien3zm 3RggvFekGUt5d4DifV6RdFp29JaMQsFfnMjAFvuX4gso`,
     "DWF Labs":`CJjALV6hNErCH67LGctBzFGVnJDLMtN669WW2jirzkV4 F6dcpc4YG6MTPPcyw68gqvxXV1Kk2awC3NBHu1GCGxsx`,
-    "Galaxy Digital":`88sbgBRQJ6yjXhGvQm5DC2AQvvqG4QuKLwTNXtsRxcbC 88ao9M7PuNoyubW575bhUM6S6wbrVPUwUxsvy8EXBxtH 5nfpsKkmELsYfDMiKAeEsyT1wB92w6WqPiEfWXtcdMKJ`}};
+    "Galaxy Digital":`88sbgBRQJ6yjXhGvQm5DC2AQvvqG4QuKLwTNXtsRxcbC 88ao9M7PuNoyubW575bhUM6S6wbrVPUwUxsvy8EXBxtH 5nfpsKkmELsYfDMiKAeEsyT1wB92w6WqPiEfWXtcdMKJ`},
+  dep:{Wintermute:`3ADzk5YDP9sgorvPSs9YPxigJiSqhgddpwHwwPwmEFib 77DXFZnMebramt4dXfdwem1AjnfNnVnG8FkcVWpSwdjB FEL9sGsyvniZnu1ayC1mZXaHrYteSikAyVi4ugLj6FiH 4DTTpRo9BtATsVgxtiLtnFRLxiYGhCtuXrJ2njs2tgJC
+    8CAAyVNz1a3MFJ7qQ6HwqSHoNnWpwTuGbbctwGCXbvwj 4C8W4jwEHQBpWgn8r9Jmcz97rcnFKtyXFqpUfPGXsyxc 53AXjkQHZQEbHZvV55VHtcZtFzBzArLZZG5AF4ufkRhv HamG8Lt2X8m98V7VC8vyBV3VL38v3RWkPvSHVdsg6e8Y
+    BUSfrCBiVPVkSGAZmV1fGPLeug2g98JHEzY32zuM6mFN 4RCrZix8DFR5zTWmtByr1v8cgK9szTQP6pTN2BiXfvqg CCuzGurRFFPsyRLJXw5in61MXxf98wXQQrFzpCoCp3aM HxvWgXxkmYjvEVMz2KkWYgAHq2v69Twhay2zMeVJUaUH
+    ARojubiPTmbHstC7W752Am9hsm2jjoRkHxViRxZ4eXro 8Xkyjc9t1YVMY2rMeeQsNU4bEVt5jHasgF6bQiDNZrdc`,
+    GSR:`28aqPqh9V8VK8w37dk5E6XCcn1ckXpik9DUZur3RnC3X 5zEQT34Sc3RVV3K3bUXLHN9dnj76Bez44o5AMpiPnxxF AoP4M7WSCs8GssUoZgvr4imvCKWus97RAqtc54xsno5C EKZEP6eZodx42jTdUWLq21qVMRjEoJPiCdCoN19P6KJ4
+    GBPHnuZ74XJnW72icVuKskg7HQhDYiqbNkPx8NHDzV9T GXEbZeLCVN5WaPt7AFm3s3trofZDpdWrQ11ydSdHM5V8 21tYVRxjJJwuQjaLMNBf7MBYB4PnY4KeUpS8Uu143BPr EFyRFL5Xy1juB4ahQmWYCxiJear591euzeoMWu5zr4fz
+    Cnx9rRNKJu4kUpDAsrpv5B8asznefmT6SFd7yy6EdG8i HY4AydMir2g2jKaBPxXKDTo2VJDH2p3xxReEavYoQM2D G1Zqo24MXYqyqf5vebQRthSE5CS59Jx8QNQJtPGACS8N Eoa3dPBRwxVzFC3bUuRDV1q2CvbM2oxfarz1BdFCPTFc
+    Fu8AFqSJ16d2Bt6LcvJz4tbH37ukCXN5fTUvWtMEDsME Enexygz3j54LXfaniXweb4kzxWZiSuNeQ6rBbQcGfUKa HVLzdZZGG5Gx1E3Y3YSL77oWhQAJU3WTw731AYMw6Nbp`}};
 /* 코인마다 지갑이 따로인 거래소: 입금 주소 한 곳만 보내도 그 거래소 지갑으로 봐요. 나머지는 두 곳 이상이 보낼 때만 */
 const PER=new Set(['Upbit','Bithumb','Kraken']);
 const KO={Binance:'바이낸스',Upbit:'업비트',Bithumb:'빗썸',Coinbase:'코인베이스',Kraken:'크라켄',Gate:'게이트',Bitget:'비트겟',KuCoin:'쿠코인',Coinone:'코인원'},name=e=>KO[e]||e;
@@ -680,7 +688,7 @@ const EX0=new Map(),DEP0=new Map(),NM=new Map(),PW=[];each(O,(a,e)=>NM.set('0x'+
 const SEX=new Map(),SPW=[],SNM=new Map();each(SW,(a,e)=>{SEX.set(a,e);SNM.set(a,e)});each(SC,(a,e)=>SNM.set(a,e));each(SP,(a,e)=>{SPW.push([a.slice(0,5),a.slice(5),e]);SNM.set(a.slice(5),e)});
 /* 거래소가 아닌 이름: 주소 → [이름, 종류]. MMW 마켓 메이커와 펀드의 지갑 (이더리움 계열) */
 const FM=new Map();for(const [M,p] of [[NX,'0x'],[SX,'']])for(const [k,T] of Object.entries(M))each(T,(a,e)=>FM.set(p+a,[e,k]));
-const firm=a=>FM.get(/^0x/i.test(a)?a.toLowerCase():a)||null,firmNm=a=>(firm(a)||[''])[0],MMW=[...FM].filter(([a,x])=>x[1]==='fund'&&a.startsWith('0x')).map(x=>x[0]);
+const firm=a=>FM.get(/^0x/i.test(a)?a.toLowerCase():a)||null,firmNm=a=>(firm(a)||[''])[0],isFirm=a=>{const x=firm(a);return!!x&&x[1]!=='dep'},MMW=[...FM].filter(([a,x])=>x[1]==='fund'&&a.startsWith('0x')).map(x=>x[0]);
 /* 이 기기에서 새로 찾은 지갑 (od-xw): [[토큰 앞 8자리(솔라나는 앞 5자리), 주소, 거래소], …] */
 const mine=()=>LS.get('od-xw',[]);
 /* 이 토큰들을 볼 때 쓰는 거래소 지갑: 주소 → 거래소 */
@@ -695,7 +703,7 @@ function learn(L,ex){const C=new Map();
   if(N.length){for(const [,a,e] of N)ex.set(a,e);keep(N)}
   return N.map(x=>x[1])}
 /* 거래소 한 곳의 지갑으로만 바로 보내는 주소 = 그 거래소의 입금 주소. 이름을 아는 회사의 지갑은 빼요 (수탁 지갑은 남의 코인을 거래소와 주고받는 곳이라 입금 주소처럼 봐요) */
-function deps(L,ex,k){const S=new Map(),m=new Map(DEP0);for(const l of L){if(l.k!==k||l.f===ZERO||ex.has(l.f)||(firm(l.f)||[0,'cust'])[1]!=='cust')continue;const e=ex.get(l.t);if(e)(S.get(l.f)||S.set(l.f,new Set()).get(l.f)).add(e)}
+function deps(L,ex,k){const S=new Map(),m=new Map(DEP0);for(const l of L){if(l.k!==k||l.f===ZERO||ex.has(l.f)||(isFirm(l.f)&&firm(l.f)[1]!=='cust'))continue;const e=ex.get(l.t);if(e)(S.get(l.f)||S.set(l.f,new Set()).get(l.f)).add(e)}
   for(const [a,s] of S)if(s.size===1)m.set(a,[...s][0]);return m}
 
 /* ---- 받기 ---- */
@@ -778,14 +786,14 @@ function tally(Z,S,c,k,dec,t0,t1){const q=10**dec,ex=S.ex,dep=deps(S.L,ex,k),bac
     if(a===b||v<=l.v/q*1e-9)continue;
     if(a){const d=b||dep.get(l.t);
       if(d&&d!==a){if(!b)own.set(l.t,(own.get(l.t)||0)+v);if(on){Z.x+=v;E(a,1,v);if(b)E(b,0,v);big(l,v,'x',a,d)}}
-      else if(on&&(!d||CUST.has(a)||firm(l.t))){Z.o+=v;E(a,1,v);H(l,1,v);mmAdd(Z,l.t,1,v);big(l,v,'o',a,firmNm(l.t),l.t,d&&!firm(l.t)?'e':'')}}
+      else if(on&&(!d||CUST.has(a)||isFirm(l.t))){Z.o+=v;E(a,1,v);H(l,1,v);mmAdd(Z,l.t,1,v);big(l,v,'o',a,firmNm(l.t),l.t,d&&!isFirm(l.t)?'e':'')}}
     else{const p=Math.min(v,own.get(l.f)||0),u=v-p,T=new Map(),Q=src.get(l.f)||[];if(p)own.set(l.f,own.get(l.f)-p);
       /* 모아 간 양을 그 입금 주소에 넣은 차례대로 나눠요. 이름을 아는 지갑이 거래소로 바로 보냈으면 그 지갑이에요 */
       if(firm(l.f))T.set(l.f,u);else for(let r=u;r>0&&Q.length;){const m=Math.min(r,Q[0][1]);T.set(Q[0][0],(T.get(Q[0][0])||0)+m);r-=m;if(!(Q[0][1]-=m))Q.shift()}
       if(on){E(b,0,v);if(u>0){const [w,m]=[...T].sort((x,y)=>y[1]-x[1])[0]||['',0],f=m>=u/2?w:dep.has(l.f)&&c!=='sol'?'':l.f;
         Z.i+=u;H(l,0,u);for(const [x,y] of T)mmAdd(Z,x,0,y);big(l,u,'i',firmNm(f),b,f||l.f,f?'':'d')}}}}
   Z.big=top([...Z.big,...B],12);return Z}
-function mmAdd(Z,a,j,v){const n=firm(a);if(n&&n[1]==='fund')(Z.mm[n[0]]=Z.mm[n[0]]||[0,0])[j]+=v}
+function mmAdd(Z,a,j,v){const n=firm(a);if(n&&/^(fund|dep)$/.test(n[1]))(Z.mm[n[0]]=Z.mm[n[0]]||[0,0])[j]+=v}
 /* 이름 없는 주소 하나를 더 알아봐요 → [이름, 주소, 종류]. 입금 주소(d)면 거기에 코인을 넣은 지갑을 찾아요. bs는 Blockscout에 묻는 함수(SCOUT 체인만. 오래된 이동과 이름표까지 줘요), tag는 그 답에서 [종류, 이름]을 고르는 함수.
    Blockscout가 없는 체인이나 답이 없을 때는 노드에서 거래소가 모아 가기 전 몇 시간을 봐요: 이더리움은 노드가 한 번에 주는 32시간 안에서, BSC는 오래된 기록을 천천히 줘서 1시간.
    그 거래소 지갑한테서만 받고 그 거래소 지갑으로만 바로 보내는 곳은 그 거래소의 보관 지갑(e)이에요 */
