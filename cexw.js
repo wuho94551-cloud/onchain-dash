@@ -523,7 +523,7 @@ const SC={
     6aGCDGHahjF9uW9qJFJabbyMoEk8STfXgdDpptnUFUcf 9T7SXMzeNhpjehE3q83qzGctPJbf5FwQsK2e2JWwSWA9 79xFArDVvZMU7uvLgAPFKB3hT2vUCCoytmxsrxyx5oBJ EdZL7gAGy13ykLDhdqQb1EG1Xje7xVRbBGC567p9qchF 49dtr9MTGLuFJNZr5GaTfdsQ1y2VJSjhndn3xyehjMVG
     9WjbWVgkAti9uMdvWEZmM5F7yNT5Yj6JHTRTSVLLPQHi 2zSrPoPCpJAypmdjmuSwbsx9RAqTRJCiRXCnQkUkN9rj 2kJzgtWsx34bViS1rWtNqdNqb7j91LKh7Z4UU6gU8cPr 5NwbN8fCaVED6aHUvAVm5BFi9Kapfvoemw5gvX4Y3PnG FcLjuYdbEg4FCZon6Xoo9bD5WuKu7SFbTLvmpeg3BYAp
     FZWGCcXXvGXMCiEwPqgJ4XN8yFt4b8pByWojaiwekWv GXajYJX94KhuTbt1uorBmfAYE7qBcbsarMtTearCwQXo 6mearRPb9Bma9Ad9wCKnGtVbTeqDyZQ6PPxDRpBUNdJU`,
-  Bithumb:`CRoTEKu9bvTGFQH28nLvGsLNooKSzsBx8SuHxQmTCaxK Dj3ZPRpfTK9mpa5pCw2SpDzJfgQfADDbJvBHGyTjkidc 334hn47E98rWi2dav9csaPbmiZwJLTcF8irrpzLqVjQ9 D5LmzoS7PXmT8oMVpSY1iSk1bZD2XLsc9nE5rSmwvyuQ EqfdXQTL9r8yzjgeTx3nceJBxH3gAMBjiQrUzsf6oRhx
+  Bithumb:`E3Zykdiidunx392ExkESakoETXNuLGGxDVVMwvzTPNuD CRoTEKu9bvTGFQH28nLvGsLNooKSzsBx8SuHxQmTCaxK Dj3ZPRpfTK9mpa5pCw2SpDzJfgQfADDbJvBHGyTjkidc 334hn47E98rWi2dav9csaPbmiZwJLTcF8irrpzLqVjQ9 D5LmzoS7PXmT8oMVpSY1iSk1bZD2XLsc9nE5rSmwvyuQ EqfdXQTL9r8yzjgeTx3nceJBxH3gAMBjiQrUzsf6oRhx
     7XeWAPVUadWkswmmyumnQ5FntBFMTfDK8452ASGUeM7b 7B2dggoiypcZJAt9xTxUmQey2k7pJggi734FSgACWLkF FJxqxWAm6ebfaQ7ewns1SWVaM3Xm5FTkQz1T9aBRGuTn GkCyx6dfBqopSqEdQ6mMQH7xJtpdE1yAZEdoGpDPwN7s 7EUv2zT1gufS4R6Xz9MsSdM9zzyuPMcpoe9UwQxZgjUh
     N6Rktaxp2dgizmRfWS3mXbS9uTuKARe6WEA85oSkKYv H13inzihSqSgfhHrGXNcrhMPzZmp73Mjs1tu8PrnFN7K GCtXCKbCKWudrAsbrHtd2ngMgrSmGZGjoaYRtzPEF3Lv ANUBao2a6xATKoNdFrnDADkjVYpcmLVcPp978RwhkJxf BKenVF6yfi2SLpz78JXWm5tv45GFt2VkvnGtQsQoGwwR
     6yhYE7xUjy9hPeYDFqyVBYjnKHPXZZsg9LG48t3vMSSU 3RgFXirEPVEqpuoCpz4wbwc2hv2efTvQHLVddthG5n79 D8nrjrTYdU9HjkyvZdheA9sJ5qTK6mf726AGjfKc4bSb 6Nsr6vKFhiqu126FThNjAKpzvz2xMAUHHmgYLDATDkab 8vUsFSgyoDgXWdBBjST6Kny3feT2UPEMuEzY2WCRgLtE`,
@@ -594,7 +594,13 @@ const SP={
     rndri51PZFsSVorGDsWLopZvsqZ4zT1cHNzhfsL9KaJtBqZk1 rndriEvE3t5R22zMwRdVdxjk4Z9BzNHWSPZ5YXT8USg89VKa6 rndriBwo3eUBVQWkLBwDYzCtC7zX3VpnDr9HbykSXWYfa5Rgn rndriGVsxprV6pgaDqBb7LHgTZDb1w5ANTdS9soKGrARAvw1n 6p6xg9CquxxpHZakMyttrqwKPTNwRqRoJ4xNPm2ZsVwAAKYPk
     DriFtFH9iLV5Z8EUEDMnW6CzUPkpDhWJCsHqJ5N4W23njNsUo DriFtHCNAqGtG5zLioRSWPhH9ntuA7TzHBQvpBBsC4FgmkSF2 DezXAEX2UMEmzcd8nEE2bXpcJL6G1bZez4tKyFw3cTauibrPn METvsFbitRJ1Q3bikGPJcJBjLRsQN2DSU3XfrJAYGCBhNDmQ2 HZ1Jo35sUUePGRqecR1u7zkCaMFoNx8SUhb4dtsXxN22K1kNm
     HZ1Jo79hQAt6XwYxqyLNz6oEnoEu2YkrPJDY74pJeCyF4WPvP HZ1JoHc8kdCzAkyoYeAzoUEajVTJbg74UrcV2edG11vUZMQmj 2zMMhHX2y77oHUMhXuZSZumGUbmiuKyHUajo3tWPzSJQd6f5x`,
-  Bithumb:`HUMA18fP3kEoSS2VpWHK6YKAkZx4qKMDthFGqcBJFNtgy3ARc`};
+  Bithumb:`HUMA18fP3kEoSS2VpWHK6YKAkZx4qKMDthFGqcBJFNtgy3ARc METAw7tEsj9EFK6bD1t7p2UGGTJTP5oXFwsbpUC2TZ82ghnwK D6xWg3aDimTPC9PedkapvbConuzc2NFhiBQvUhNTRegRN53iW MEFNBE9RuFNqbwUWtTjykt99QhyyyH71zjsjgozK6UAW4FxfX
+    orcaEP2r5JoyVT5tAUZxtkL7h3XC8nZwbhmAUXtqNPX8bA7Y FQgtfAbbCqN7jm4MaRXZNEoQg7VpcvvSxkeg4upSy21JtQm5W WETZj4vujAA3KkxtXdkW6Tm5L6TgnF66zKUAkHZdyrk4fVFCy 2zMMhBQUPHCk9Vk8dxU1GHfoAYbv8s16T1dKUBeyZ5oqpQXZ9
+    CLoUDEzKoZycTvcLvTdrtEzW5BWWqV5wedT44ESFGvKuavRq6 METAe8gWZGqSho8cfF4M9zw2zdgzz9E1u1A2HVawiYAFPyWJA 5z3EqCE5TFts7qfcTF4DuYaEkd7MRVdGvgZDG27QRuGnKGxAc CARDS7yPJ9bJ36Q3BLX3eqrpV8CHUL8RYLf32PuyVSR2aZWHP
+    BdpN5Gjbb7hvpXp2Ez7FnmkPJ186Uyfctzs8XgM9QzAtEJfZ4 Sonicg4wXTbGh476x7ur29BHhtwmx974TJRYysV9topzfgZJ 6p6xgLQ7eoT4H6qTKVLHrMWyk1rR7ucjYXTkcrx5jepo2KBy G7vQWBvY4uejkjLPvpwfYWULpQouwPqFF8LVLsumsCjzP2YDv
+    PERLEJCtacy1aaX1f7jD6kKowCDAjXGipSeVdT3HtJT9xkFWC 4k3Dy8NjCB2ieUKn8v9vrtGGHhUdQCCmPokFM6Xyk7QaZeJjr HZ1JoBiv8nbYBwE4GgNL11V3KgPLAFdTzGBLQZfEU8RWM7UeF DezXAAo9SApvLdbY9KVfjfsa8VjCzUSr3tK86uyzae9pawBar
+    jtojt6sMLp1VwW2HR9oq17kfpatM9YF1RGFxpvE2aAqnbAaMF 5MAYDDLMwFVrJTMwHTBA3gnKugUw3U4YSucqETm7Tp3CPt7UD 8f62N4GibzHjHqSfrEiixzC2zmSRzguoXi6exbzZKLyeAw9Rg DBRiD2r7DmREyWtWizsELon3aCnQuzD9KbZjcqRSUY4Dikd7Z
+    KMNo3EZyfU5EWpjFBihmEb6Jd8JBZjVkEwyaJa3oi9XAzVPf9 7JA5e9aRFAgcavZGmEhJxE1WksAaSUWESGnM8rvE6Nbw3efMg`};
 /* 7) 거래소가 아닌 이름. 큰 이동, 주요 보유자, 대량 출금, 지갑에 붙여요 (firm).
    fund 마켓 메이커·트레이딩 회사·펀드, cust 남의 코인을 맡아 두는 곳, dao 재단, br 브릿지, hack 해킹 지갑, nm 그 밖.
    이더스캔·Blockscout·Solscan에 이름이 공개된 지갑에, 그 회사와 같은 거래소 입금 주소를 쓰거나 첫 수수료를 그 회사 지갑이 낸 지갑을 더했어요 (2026-12-26).
@@ -675,7 +681,7 @@ const SEX=new Map(),SPW=[],SNM=new Map();each(SW,(a,e)=>{SEX.set(a,e);SNM.set(a,
 /* 거래소가 아닌 이름: 주소 → [이름, 종류]. MMW 마켓 메이커와 펀드의 지갑 (이더리움 계열) */
 const FM=new Map();for(const [M,p] of [[NX,'0x'],[SX,'']])for(const [k,T] of Object.entries(M))each(T,(a,e)=>FM.set(p+a,[e,k]));
 const firm=a=>FM.get(/^0x/i.test(a)?a.toLowerCase():a)||null,firmNm=a=>(firm(a)||[''])[0],MMW=[...FM].filter(([a,x])=>x[1]==='fund'&&a.startsWith('0x')).map(x=>x[0]);
-/* 이 기기에서 새로 찾은 지갑 (od-xw): [[토큰 앞 8자리, 주소, 거래소], …] */
+/* 이 기기에서 새로 찾은 지갑 (od-xw): [[토큰 앞 8자리(솔라나는 앞 5자리), 주소, 거래소], …] */
 const mine=()=>LS.get('od-xw',[]);
 /* 이 토큰들을 볼 때 쓰는 거래소 지갑: 주소 → 거래소 */
 function known(toks){const k=new Set(toks.map(a=>a.slice(2,10))),ex=new Map(EX0);for(const [t,a,e] of [...PW,...mine()])if(k.has(t))ex.set(a,e);return ex}
@@ -733,8 +739,8 @@ function solMoves(r,mint){const D=new Map();for(const [k,B] of [[-1n,r.meta.preT
   const S=[...D].filter(x=>x[1]<0n),R=[...D].filter(x=>x[1]>0n),sum=S.reduce((s,x)=>s-x[1],0n),L=[];
   if(!S.length)S.push(['',-1n]);for(const [t,v] of R)for(const [f,w] of S)L.push([f,t,Number(v)*(sum?Number(-w)/Number(sum):1)]);return L}
 /* stop이 참이면(다른 코인으로 넘어감) 그만둬요. 받아 둔 거래는 남아서 돌아오면 이어서 해요 */
-async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SNM),own=[...SEX.keys()];if(!M)return{L:[],ex,un:0,n:0};for(const [m,a] of SPW)if(mint.startsWith(m))own.push(a);
-  if(!SAC[mint]||Date.now()-SAC[mint][0]>18e5){const A=[];for(const o of own)A.push(await ataOf(o,mint,M[0]));const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],5)))).flatMap(r=>r.value);SAC[mint]=[Date.now(),A.filter((a,i)=>has[i])]}
+async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())throw new Error('다른 코인으로 넘어갔어요')};off();const [M,first]=await Promise.all([solMint(mint),solFirst()]),ex=new Map(SNM),own=[...SEX.keys()];if(!M)return{L:[],ex,un:0,n:0};for(const [m,a,e] of [...SPW,...mine()])if(m.length===5&&mint.startsWith(m)){own.push(a);ex.set(a,e)}
+  if(!SAC[mint]||SAC[mint][2]!==own.length||Date.now()-SAC[mint][0]>18e5){const A=[];for(const o of own)A.push(await ataOf(o,mint,M[0]));const has=(await Promise.all(packs(A,10).map(L=>sol('getMultipleAccounts',[L,{encoding:'base64',dataSlice:{offset:0,length:0}}],5)))).flatMap(r=>r.value);SAC[mint]=[Date.now(),A.filter((a,i)=>has[i]),own.length]}
   const opt={limit:1000,commitment:'confirmed'},old=STX[mint]||new Map(),keep=STX[mint]=new Map(),done=new Set(),L=[],bad=[];let from=t0,n=0,d=0;
   const read=async A=>{const S=new Map(),add=R=>{for(const s of R)if(!s.err&&s.blockTime>=from&&s.blockTime<=t1&&!done.has(s.signature))S.set(s.signature,s.blockTime)};
     await Promise.all(packs(A,40).map(async P=>{const G=await sol(P.map(a=>['getSignaturesForAddress',[a,opt]]));
@@ -799,19 +805,23 @@ async function seek(r,k,{bs,tag}){const [v,w,,,,c,,a,kind,blk]=r,me=w==='i'?r[3]
   const f=firm(A);if(f)return[f[0],A,''];if(!ob&&ask)ob=await bs(c,'/addresses/'+A).catch(()=>null);if(ob&&tag){const [t,n]=tag(ob);return[String(n).slice(0,40),A,t]}
   const rpc=OD.evmRpc(c),code=await rpc('eth_getCode',[A,'latest']);if(!code||code==='0x'||code.startsWith('0xef0100'))return['',A,''];/* ef0100은 일반 지갑에 기능을 붙인 것 */
   const t=await rpc('eth_call',[{to:A,data:'0x0dfe1681'},'latest']).catch(()=>'');return['',A,t&&t.length===66&&BigInt(t)?'pool':code.includes('a619486e')?'safe':'ct']}
+/* 솔라나의 이름 없는 주소. 넣은 쪽은 앞서 그 지갑에 코인을 준 곳이 이름을 아는 회사일 때만 그 회사로 적어요(입금 주소 없이 바로 넣는 거래소도 있어서).
+   받은 쪽은 그 지갑이 보낼 때 수수료를 그 거래소가 대신 내면 그 거래소의 지갑이에요. 빗썸은 코인마다 출금 지갑이 따로 있고 수수료는 한 지갑이 다 내요 */
+async function seekSol(r,k){const i=r[1]==='i',a=r[7],T=new Map(),no=['',a,r[8]];let s=0;
+  const S=await sol('getSignaturesForAddress',[await ataOf(a,k,(await solMint(k))[0]),{limit:i?5:10,...(i?{before:r[6]}:{}),commitment:'confirmed'}]);
+  for(const x of S.filter(x=>!x.err&&x.signature!==r[6]).slice(0,3)){const t=await sol('getTransaction',[x.signature,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]);if(!t||!t.meta)continue;
+    for(const [f,to,v] of solMoves(t,k))if(i&&to===a){T.set(f,(T.get(f)||0)+v);s+=v}else if(!i&&f===a&&SNM.get(t.transaction.message.accountKeys[0].pubkey)===r[2])return['',a,'e']}
+  const [f,v]=[...T].sort((x,y)=>y[1]-x[1])[0]||['',0];return firm(f)&&v>=s/2?[firmNm(f),f,'']:no}
 /* 큰 이동에서 이름을 모르는 쪽을 찾아 채워요. 저장된 결과에도 돼요. 못 찾아도 숫자는 그대로예요. 체인이 다 끝나기 전에 불러도 되고, 한 번 찾아본 이동(ASKED)은 다시 묻지 않아요.
    거래소의 보관 지갑으로 밝혀지면 거래소 안에서 옮긴 것이라 숫자에서도 빼고, 다음부터 바로 알아보게 적어 둬요(od-xw). 빠진 자리에 올라온 이동도 이어서 찾아요 */
 const ASKED=new WeakSet();
 async function label(Z,pl,{bs,tag}={}){const K=new Map(pl.map(([c,k])=>[c,c==='sol'?k:k.toLowerCase()]));let bad=0;
   const o={tag,bs:bs&&(async(c,p)=>{if(bad>1)throw new Error('Blockscout 쉼');try{return await bs(c,p)}catch(e){bad++;throw e}})};/* 두 번 실패하면 더 묻지 않고 노드로 */
-  for(let n=0;n<3;n++){const V=new Map(),R=top(Z.big).filter(r=>r[7]&&r[5]!=='sol'&&K.has(r[5])&&!r[r[1]==='i'?2:3]&&!ASKED.has(r));if(!R.length)break;
-    await Promise.all([0,1,2].map(async()=>{while(R.length){const r=R.shift(),j=r[1]==='i'?2:3,k=K.get(r[5]);ASKED.add(r);try{const q=await seek(r,k,o);[r[j],r[7],r[8]]=q}catch(e){}if(r[8]==='e'&&!CUST.has(r[5-j]))V.set(r[5]+r[7],[k.slice(2,10),r[7],r[5-j]])}}));
+  for(let n=0;n<3;n++){const V=new Map(),R=top(Z.big).filter(r=>r[7]&&K.has(r[5])&&!r[r[1]==='i'?2:3]&&!ASKED.has(r));if(!R.length)break;
+    await Promise.all([0,1,2].map(async()=>{while(R.length){const r=R.shift(),j=r[1]==='i'?2:3,k=K.get(r[5]),so=r[5]==='sol';ASKED.add(r);try{const q=await(so?seekSol(r,k):seek(r,k,o));[r[j],r[7],r[8]]=q;if(so&&j===2&&q[0])mmAdd(Z,q[1],0,r[0])}catch(e){}
+      if(r[8]==='e'&&!CUST.has(r[5-j]))V.set(r[5]+r[7],[so?k.slice(0,5):k.slice(2,10),r[7],r[5-j]])}}));
     if(V.size)keep([...V.values()]);
     Z.big=Z.big.filter(r=>{if(!V.has(r[5]+r[7]))return true;const j=r[1]==='i'?0:1,sub=(q,i)=>{if(q)q[i]=Math.max(0,q[i]-r[0])};sub(Z,r[1]);sub(Z.ex[r[3-j]],j);sub(Z.h[Math.floor(r[4]/3600)],j)})}
-  /* 솔라나는 입금 주소 없이 바로 넣는 거래소도 있어서, 앞서 코인을 넣은 지갑이 이름을 아는 회사일 때만 바꿔요 */
-  if(K.has('sol'))try{const k=K.get('sol'),M=await solMint(k);await Promise.all(top(Z.big).filter(r=>r[5]==='sol'&&r[1]==='i'&&!r[2]&&r[7]&&!ASKED.has(r)).map(async r=>{ASKED.add(r);try{const T=new Map(),S=await sol('getSignaturesForAddress',[await ataOf(r[7],k,M[0]),{limit:5,before:r[6],commitment:'confirmed'}]);let s=0;
-      for(const x of S.filter(x=>!x.err).slice(0,3)){const t=await sol('getTransaction',[x.signature,{encoding:'base64',maxSupportedTransactionVersion:1,commitment:'confirmed'}]);if(t&&t.meta)for(const [f,to,v] of solMoves(t,k))if(to===r[7]){T.set(f,(T.get(f)||0)+v);s+=v}}
-      const [f,v]=[...T].sort((x,y)=>y[1]-x[1])[0]||['',0];if(v>=s/2&&firm(f)){r[2]=firmNm(f);r[7]=f;mmAdd(Z,f,0,r[0])}}catch(e){}}))}catch(e){}
   if(Z.ch.length>=pl.length){Z.big=top(Z.big);Z.lb=1}return Z}
 /* 코인 하나를 여러 체인에서. pl [[체인, 토큰 주소]…]. part는 체인 하나가 끝날 때마다 */
 async function coin(pl,h,{prog,part,stop}={}){const t1=Math.floor(Date.now()/1e3),t0=t1-h*3600,Z=Object.assign(zero(),{t:t1*1e3,hh:h});
