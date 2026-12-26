@@ -411,6 +411,7 @@ const SRC_L={
   ethp:['Ethplorer API','https://github.com/EverexIO/Ethplorer/wiki/Ethplorer-API'],
   rpc:['PublicNode 공개 RPC','https://www.publicnode.com'],
   pokt:['Pocket Network 공개 RPC','https://docs.pocket.network/foundation/api-portal/'],
+  alch:['Alchemy 공개 RPC','https://www.alchemy.com/rpc/bnb'],
   dune:['Dune API (내 키)','https://docs.dune.com/api-reference'],
   aws:['AWS 공개 블록체인 데이터','https://registry.opendata.aws/aws-public-blockchain/'],
   bs:['Blockscout API','https://docs.blockscout.com'],
@@ -436,7 +437,7 @@ const SRC_P={
   './bt.html':[['bybit','180일 1시간 봉(kline), 미결제약정(open-interest), 펀딩비 기록(funding/history), 롱숏 계정 비율(account-ratio), 실전 기록의 1·3·7일 뒤 가격(kline)'],['binF','180일 CVD·청산 추정용 1시간 봉 시장가 매수량(klines)'],['gate','바이낸스 선물에 없는 코인만 contract_stats·candlesticks (최근 180일까지만 제공)']],
   './fav.html':[['bybit','가격·펀딩비(tickers), 미결제약정(open-interest)'],['binS','현물 1시간 봉 시장가 매수량으로 CVD(data-api.binance.vision klines)'],['binF','현물이 없으면 선물 1시간 봉으로 CVD'],['upbit','원화 시세(김프)'],['bithumb','입출금 상태'],['gate','입출금 상태(spot/currencies)'],['cg','달러/원 환율(10분마다)'],['llama',UNL_SRC]],
   './view.html':[['bybit','가격·차트(tickers, kline), 미결제약정(open-interest), 펀딩비 기록(funding/history), 롱숏 계정 비율(account-ratio)'],['binF','CVD·청산 추정용 1시간 봉(klines), 평단 나눠 보기(futures/data 상위 트레이더·전체 계정 비율·미결제약정 기록·시장가 매수/매도 비율, aggTrades 최근 2일 체결), 자동 판독의 '+FI_SRC],['binS','현물 체결 크기별 평단(api/v3/aggTrades 최근 7일 체결)'],['gate',GATE_FB],['llama',UNL_SRC]],
-  './coin.html':[['cg','코인 검색·정보·컨트랙트 주소'],['binF','CVD(klines의 시장가 매수량), 상위 트레이더 롱/숏(futures/data)'],['bybit','미결제약정·펀딩비'],['okx','최근 약 24시간 청산 합계(liquidation-orders)'],['gate','바이낸스에 없는 코인의 CVD'],['llama','언락 일정·물량'],['bs','주요 보유자, 상위 지갑 분산 흔적, 거래소 유입·유출의 큰 이동: 보유자·토큰 이동·주소 이름표(이더리움·Base·Arbitrum·Optimism·Polygon)'],['ethp','상위 지갑 분산 흔적의 이더리움 토큰 이동, Blockscout가 안 될 때의 주요 보유자'],['rpc','거래소 유입·유출과 출금 점검: 토큰 이동 원본 기록·지갑 거래 수·잔고(이더리움·BSC·Base·Arbitrum·Optimism·Polygon·Avalanche. 솔라나는 유입·유출만. Arbitrum·Optimism은 체인 공식 RPC)'],['pokt','이더리움·BSC에서 PublicNode가 안 주는 오래된 구간의 토큰 이동'],['aws','이더리움 코인의 거래소 유입·유출 30일과 1년: 깃허브가 하루에 두 번 계산해 둔 파일'],['dune','그 밖의 코인의 거래소 유입·유출 30일(내 Dune 키를 넣었을 때)'],['','거래소 지갑: 탐색기(Etherscan 등)에 이름이 공개된 지갑과, 입금 주소를 따라가 찾은 지갑. 거래소 66곳의 1,355개, 솔라나는 60곳의 509개. 마켓 메이커와 수탁 지갑의 이름도 같은 곳에 있어요(cexw.js)'],['','주소 정보 링크: Arkham, Etherscan']],
+  './coin.html':[['cg','코인 검색·정보·컨트랙트 주소'],['binF','CVD(klines의 시장가 매수량), 상위 트레이더 롱/숏(futures/data)'],['bybit','미결제약정·펀딩비'],['okx','최근 약 24시간 청산 합계(liquidation-orders)'],['gate','바이낸스에 없는 코인의 CVD'],['llama','언락 일정·물량'],['bs','주요 보유자, 상위 지갑 분산 흔적, 거래소 유입·유출의 큰 이동: 보유자·토큰 이동·주소 이름표(이더리움·Base·Arbitrum·Optimism·Polygon)'],['ethp','상위 지갑 분산 흔적의 이더리움 토큰 이동, Blockscout가 안 될 때의 주요 보유자'],['rpc','거래소 유입·유출과 출금 점검: 토큰 이동 원본 기록·지갑 거래 수·잔고(이더리움·BSC·Base·Arbitrum·Optimism·Polygon·Avalanche. 솔라나는 유입·유출만. Arbitrum·Optimism은 체인 공식 RPC)'],['pokt','이더리움·BSC에서 PublicNode가 안 주는 오래된 구간의 토큰 이동'],['alch','거래소 유입·유출: 먼저 보여 주는 BSC 순유입(거래소 지갑의 지난 잔고)'],['aws','이더리움 코인의 거래소 유입·유출 30일과 1년: 깃허브가 하루에 두 번 계산해 둔 파일'],['dune','그 밖의 코인의 거래소 유입·유출 30일(내 Dune 키를 넣었을 때)'],['','거래소 지갑: 탐색기(Etherscan 등)에 이름이 공개된 지갑과, 입금 주소를 따라가 찾은 지갑. 거래소 66곳의 1,355개, 솔라나는 60곳의 509개. 마켓 메이커와 수탁 지갑의 이름도 같은 곳에 있어요(cexw.js)'],['','주소 정보 링크: Arkham, Etherscan']],
   './flow.html':[['aws','이더리움 토큰 이동 기록(하루치 파일). 깃허브가 하루에 두 번 받아서 계산(tools/flow.py)'],['binV','걸린 날과 그 뒤 사흘의 1시간 봉'],['cg','계산할 코인의 토큰 주소와 유통량(일주일에 한 번)'],['binF','떠 있는 코인의 그 뒤 가격(1시간 봉 klines)'],['','거래소 지갑 목록은 cexw.js, 계산해 둔 파일은 이 저장소의 data 가지']],
   './watch.html':[['binF','실시간 호가(depth 1000단계 + 변경 스트림)·선물 체결(aggTrade), 15분 봉'],['binS','현물 체결(aggTrade)'],['bybit','바이낸스 선물에 없는 코인만: 호가·체결·봉, 종목 확인(tickers)']],
   './cvd.html':[['binF','선물 실시간 체결(웹소켓 fstream.binance.com/market), 최근 체결(fapi/v1)'],['binS','현물 실시간 체결(웹소켓 stream.binance.com), 최근 체결(data-api.binance.vision)'],['binV','지난 체결 기록 파일(data.binance.vision)']],
@@ -444,7 +445,7 @@ const SRC_P={
   './liqmap.html':[['bybit','종목·가격·펀딩비(tickers), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','청산 구간 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산)'],['okx','실제 청산 금액(점화 경보, liquidation-orders 최근 약 24시간)'],['gate',GATE_FB]],
   './unlock.html':[['llama','언락 일정·물량·유통량(emissionsIndex)'],['cg','유통량(coins/markets, 하루 한 번)'],['bybit','선물이 있는 코인과 가격(tickers)'],['binF','같은 코인인지 맞춰 볼 선물 가격(ticker/price)']],
   './wallet.html':[['bs','체인별 지갑 잔고·거래 내역(각 체인 blockscout.com)'],['rpc','토큰 잔고 흐름: 토큰 정보·잔고, BSC·Avalanche의 토큰 이동'],['pokt','토큰 잔고 흐름: BSC의 오래된 구간'],['binS','토큰 잔고 흐름의 가격(klines). 없으면 바이낸스 선물, Bybit 순서']],
-  './cand.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉 시장가 매수량(klines), 펀딩비(premiumIndex, 지난 정산은 fundingRate), '+FI_SRC+', 미결제약정(openInterest), 결과 채우기와 사이트를 안 연 동안의 후보 찾기용 8시간·1시간 봉, 과열 코인의 롱숏 비율(futures/data)'],['binS','현물 1시간 봉 시장가 매수량(klines)'],['bybit','과열 코인의 계정 롱 비중(account-ratio)'],['bithumb','과열 코인의 원화 가격(ticker, 지난 것은 1시간 봉)'],['cg','유통량(coins/markets, 하루 한 번), 토큰 주소(coins/list, 일주일에 한 번)'],['rpc','거래소 순유입: 토큰 이동 원본 기록(솔라나는 하루치)'],['pokt','거래소 순유입: 이더리움·BSC의 오래된 구간'],['llama',UNL_SRC]],
+  './cand.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉 시장가 매수량(klines), 펀딩비(premiumIndex, 지난 정산은 fundingRate), '+FI_SRC+', 미결제약정(openInterest), 결과 채우기와 사이트를 안 연 동안의 후보 찾기용 8시간·1시간 봉, 과열 코인의 롱숏 비율(futures/data)'],['binS','현물 1시간 봉 시장가 매수량(klines)'],['bybit','과열 코인의 계정 롱 비중(account-ratio)'],['bithumb','과열 코인의 원화 가격(ticker, 지난 것은 1시간 봉)'],['cg','유통량(coins/markets, 하루 한 번), 토큰 주소(coins/list, 일주일에 한 번)'],['rpc','거래소 순유입: 토큰 이동 원본 기록(솔라나는 하루치)'],['alch','거래소 순유입: BSC 거래소 지갑의 하루 전 잔고'],['pokt','거래소 순유입: 이더리움의 오래된 구간, Alchemy가 안 될 때의 BSC'],['llama',UNL_SRC]],
   './notes.html':[['binF','기록 당시 바이낸스 선물·현물 체결(CVD 페이지), 일봉, 미결제약정, 펀딩비. 숫자는 기록 시각 기준']],
   './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
   './gap.html':[['ds','DEX 가격·유동성(tokens), 안 되면 GeckoTerminal'],['gt','지난 기록 다시 보기용 1시간·15분 봉(ohlcv)'],['ston','TON 슬리피지 견적(swap/simulate), 토큰 소수 자릿수(assets)'],['rpc','BSC 슬리피지 견적(PancakeSwap v3 QuoterV2), 지갑 토큰 이동(eth_getLogs)'],['sym','브릿지 교환비·coverage·교환·유동성 기록(Octopool 직접 조회), 풀 목록(symbiosis-js-sdk 설정, jsDelivr)'],['gate','현물 가격(tickers), 체인별 입출금(currencies)'],['bithumb','원화 가격, 체인별 입출금(assetsstatus/multichain)'],['binS','현물 호가(bookTicker)'],['okx','현물 가격'],['upbit','원화 가격'],['fx','원화 환율'],['binF','선물 마크·인덱스·펀딩비(premiumIndex, fundingInfo), 미결제약정, 인덱스 구성(constituents)'],['bybit','현물·선물 가격과 펀딩비(tickers), 펀딩 주기·상하한(instruments-info), 인덱스 구성(index-price-components)'],['cf','쿠코인 체인별 입출금·호가(폰 알림 워커가 대신 읽음)'],['tonapi','TON 지갑 기록(jettons/{토큰}/accounts/{주소}/history)'],['lwc','차트']],
@@ -1399,8 +1400,9 @@ const BIN_ALIAS={PUMPFUNUSDT:'PUMPUSDT'};/* 이름이 다른 코인 */
      BSC는 이동이 많은 토큰이면 2,900블록에 20초가 걸리고 30초를 넘기면 답이 없어서 2,000블록씩 (2026-12-26)
    Pocket Network(키 없음): 7일 넘게. 1분에 80번쯤까지 부르면 안 막혀요. 부를 때마다 다른 노드가 답하는데, 한 번에 500블록만 주는 노드가 때에 따라 셋에 하나에서 열에 아홉까지 섞여 있어요. 다시 부르면 돼요
    Arbitrum publicnode는 로그를 안 줘서 공식 RPC. 어느 노드도 못 버티는 구간은 '못 본 구간'으로 돌려줘요
-   lg: [노드, 한 번에 볼 블록 수, 몇 시간 전까지, 한 번에 볼 토큰 수] ---- */
-const EVM={bsc:{st:'https://bsc-rpc.publicnode.com',lg:[['https://bsc-rpc.publicnode.com',2000,1,10],['https://bsc.api.pocket.network',5000,168,50]]},
+   lg: [노드, 한 번에 볼 블록 수, 몇 시간 전까지, 한 번에 볼 토큰 수]
+   ar: 지난 블록의 잔고까지 주는 노드, 앞의 것부터. Alchemy 공개 RPC(키 없음)는 BSC를 1년 전까지 바로 주지만 로그는 안 줘요. Pocket은 지난 잔고가 없는 노드가 거의 다인 때가 있어요 (2026-12-26 저녁에 66번 중 64번) ---- */
+const EVM={bsc:{st:'https://bsc-rpc.publicnode.com',lg:[['https://bsc-rpc.publicnode.com',2000,1,10],['https://bsc.api.pocket.network',5000,168,50]],ar:['https://bnb-mainnet.g.alchemy.com/public','https://bsc.api.pocket.network']},
   eth:{st:'https://ethereum-rpc.publicnode.com',lg:[['https://ethereum-rpc.publicnode.com',9800,32.5,10],['https://eth.api.pocket.network',1000,168,50]]},
   base:{st:'https://base-rpc.publicnode.com',lg:[['https://base-rpc.publicnode.com',50000,1e6,10]]},
   arbitrum:{st:'https://arb1.arbitrum.io/rpc',lg:[['https://arb1.arbitrum.io/rpc',50000,1e6,30]]},
@@ -1415,13 +1417,13 @@ async function rpcSlot(U,back,use=1){const [k,cap,rate,tabs]=RLIM(new URL(U).hos
     const now=Date.now();b.n=Math.min(cap,b.n+Math.max(0,now-b.t)/1e3*rate);b.t=now;if(back)b.n=Math.min(b.n,-back*rate);else b.n-=use;
     if(sh)try{localStorage.setItem(k,JSON.stringify(b))}catch(e){}return back||b.n>=0?0:-b.n/rate*1e3};
   const w=sh?await navigator.locks.request(k,take):take();if(w)await new Promise(r=>setTimeout(r,w))}
-/* 연결 오류는 4번까지, 요청 제한은 쉬었다가 7번까지 다시 해요. 로그 요청이 30초를 넘기면 다시 해도 같아서 바로 알려요(slow). m이 [[메서드, 값]…]이면 묶어서 한 번에 보내고 답도 그 차례로 줘요 */
-function rpcAt(U){let id=0;const one=([method,params])=>({jsonrpc:'2.0',id:++id,method,params});return async(m,p,use)=>{const L=Array.isArray(m)&&m;for(let n=0;;n++){await rpcSlot(U,0,use||L.length);let lim=false;
-  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000),Q=L?L.map(one):one([m,p]);let r,d;
+/* 연결 오류는 4번까지, 요청 제한은 쉬었다가 7번까지 다시 해요(다른 노드가 또 있으면 re를 줄여서 빨리 넘어가요). 로그 요청이 30초를 넘기면 다시 해도 같아서 바로 알려요(slow). m이 [[메서드, 값]…]이면 묶어서 한 번에 보내고 답도 그 차례로 줘요 */
+function rpcAt(U,ms=30000,re=3){let id=0;const one=([method,params])=>({jsonrpc:'2.0',id:++id,method,params});return async(m,p,use)=>{const L=Array.isArray(m)&&m;for(let n=0;;n++){await rpcSlot(U,0,use||L.length);let lim=false;
+  try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms),Q=L?L.map(one):one([m,p]);let r,d;
     try{r=await fetch(U,{method:'POST',signal:ac.signal,headers:{'content-type':'application/json'},body:JSON.stringify(Q)});lim=r.status===429;if(lim||r.status>=500)throw new Error('HTTP '+r.status);d=await r.json()}finally{clearTimeout(tm)}
     const er=(Array.isArray(d)?d.find(x=>x.error)||{}:d).error;if(er){const e=new Error((typeof er==='string'?er:er.message)||'RPC 오류');lim=/rate limit|too many requests/i.test(e.message);e.rpc=!lim;throw e}
     if(!L)return d.result;const by=new Map(d.map(x=>[x.id,x.result]));return Q.map(x=>by.get(x.id))}
-  catch(e){if(e.rpc)throw e;if(e.name==='AbortError'&&m==='eth_getLogs')throw Object.assign(new Error('응답이 너무 늦어요'),{slow:true});if(n>=(lim?6:3))throw new Error(e.name==='AbortError'?'응답이 너무 늦어요':lim?'요청 제한에 걸렸어요':e instanceof TypeError?NETMSG:e.message);if(lim)await rpcSlot(U,4+2*n);else await new Promise(r=>setTimeout(r,1500*(n+1)))}}}}
+  catch(e){if(e.rpc)throw e;if(e.name==='AbortError'&&m==='eth_getLogs')throw Object.assign(new Error('응답이 너무 늦어요'),{slow:true});if(n>=(lim?2*re:re))throw new Error(e.name==='AbortError'?'응답이 너무 늦어요':lim?'요청 제한에 걸렸어요':e instanceof TypeError?NETMSG:e.message);if(lim)await rpcSlot(U,4+2*n);else await new Promise(r=>setTimeout(r,1500*(n+1)))}}}}
 const evmRpc=c=>rpcAt(EVM[c].st);
 /* 블록 기준: 지금 블록·시각·블록 간격(초) */
 async function evmHead(c){const r=evmRpc(c),hx=n=>'0x'+n.toString(16);const head=parseInt(await r('eth_blockNumber',[]),16),bt=async n=>parseInt((await r('eth_getBlockByNumber',[hx(n),false])).timestamp,16);const back=Math.min(head-1,200000);const [tH,tB]=await Promise.all([bt(head),bt(head-back)]);return{head,tH,spb:(tH-tB)/back,bt}}

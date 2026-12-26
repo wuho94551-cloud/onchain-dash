@@ -871,20 +871,20 @@ async function coin(pl,h,{prog,part,stop}={}){const t1=Math.floor(Date.now()/1e3
   await Promise.all(pl.map(async([c,a])=>{try{const [dec,S]=await Promise.all([decOf(c,a),scan(c,[a],t0,t1,{stop,prog:(s,d,n)=>prog&&prog(c,s,d,n)})]);tally(Z,S,c,a,dec,t0,t1);Z.ch.push([c,+S.un.toFixed(1),S.n,''])}catch(e){Z.ch.push([c,h,0,e.message])}part&&part(Z)}));
   if(Z.ch.every(x=>x[3]))throw new Error(Z.ch[0][3]);return Z}
 /* ---- 잔고로 보는 순유입: 거래소 지갑마다 가진 양을 기간의 처음과 끝 블록에서 읽어서 빼요. 이동 기록을 받지 않아서 코인 하나에 몇 초면 돼요. 거래소끼리 옮긴 것은 합에서 저절로 사라져요.
-   들어온 양과 나간 양을 따로는 몰라요. BSC에 써요: 오래된 기록을 주는 무료 노드(Pocket)가 500블록씩만 줄 때가 많아서, 기록으로는 코인 다섯 개에 짧으면 1분, 길면 10분이 넘게 걸려요 (2026-12-26).
-   Multicall3에 지갑 300곳씩 한 번에 묻고 블록 번호도 같이 물어요. Pocket은 부를 때마다 다른 노드가 답해서, 지난 잔고가 없는 노드나 다른 블록을 읽은 노드에 걸리면 다시 물어요 ---- */
+   들어온 양과 나간 양을 따로는 몰라요. BSC에 써요: 오래된 기록을 주는 무료 노드(Pocket)가 500블록씩만 줄 때가 많아서, 기록으로는 코인 다섯 개에 1분에서 11분까지 걸려요 (2026-12-26).
+   Multicall3에 지갑 300곳씩 한 번에 묻고, 어느 블록의 답인지 알게 블록 번호도 같이 물어요. 지난 잔고가 없는 노드나 다른 블록을 읽은 노드에 걸리면 다시 묻고, 그래도 안 되면 다음 노드(EVM의 ar)에 물어요 ---- */
 const MC3='0xca11bde05977b3631167028862be2a173976ca11',w32=x=>BigInt(x).toString(16).padStart(64,'0'),call3=(to,d)=>w32(to)+w32(1)+w32(96)+w32(d.length/2)+d.padEnd(Math.ceil(d.length/64)*64,'0');
 /* Q [[토큰, 지갑]…] → 블록 b의 잔고(원래 단위). 토큰이 잔고를 못 주면 null */
-async function bals(rpc,Q,b){const el=[call3(MC3,'42cbb15c'),...Q.map(([k,a])=>call3(k,'70a08231'+w32(a)))];let off=el.length*32,at='';for(const e of el){at+=w32(off);off+=e.length/2}
+async function bals(N,Q,b){const el=[call3(MC3,'42cbb15c'),...Q.map(([k,a])=>call3(k,'70a08231'+w32(a)))];let off=el.length*32,at='',er;for(const e of el){at+=w32(off);off+=e.length/2}
   const p=[{to:MC3,data:'0x82ad56cb'+w32(32)+w32(el.length)+at+el.join('')},'0x'+b.toString(16)];
-  for(let n=0;;n++)try{const r=String(await rpc('eth_call',p)),w=i=>BigInt('0x'+(r.slice(2+i*64,66+i*64)||0)),v=i=>{const o=2+Number(w(2+i))/32;return w(o)?w(o+2)<32n?0n:w(o+3):null};
+  for(const [x,rpc] of N.entries())for(let n=0;n<(x?8:2);n++)try{const r=String(await rpc('eth_call',p)),w=i=>BigInt('0x'+(r.slice(2+i*64,66+i*64)||0)),v=i=>{const o=2+Number(w(2+i))/32;return w(o)?w(o+2)<32n?0n:w(o+3):null};
     if(Number(v(0))!==b)throw Object.assign(new Error('다른 블록의 잔고가 왔어요'),{rpc:true});return Q.map((_,i)=>v(i+1))}
-  catch(e){if(!e.rpc||n>8)throw e}}
+  catch(e){er=e;if(!e.rpc)break}throw er}
 /* J [[토큰, 처음, 끝(초)]…] → 토큰마다 {거래소: 늘어난 양(원래 단위)}. 잔고를 못 주는 토큰이면 null */
-async function nets(c,J,prog){const H=await head(c),rpc=OD.rpcAt(`https://${c}.api.pocket.network`),AT={},B=new Map(),R=J.map(()=>({}));
+async function nets(c,J,prog){const H=await head(c),A=OD.EVM[c].ar,N=A.map((u,i)=>i<A.length-1?OD.rpcAt(u,1e4,1):OD.rpcAt(u)),AT={},B=new Map(),R=J.map(()=>({}));
   await Promise.all(J.map(async([k,...T],j)=>{const ex=new Map([...VT,...known([k])]);for(const [i,t] of T.entries()){const b=Math.min(await(AT[t]=AT[t]||blockAt(H,t)),H.head-60),q=B.get(b)||B.set(b,[]).get(b);/* 맨 끝 블록은 아직 없는 노드가 있어서 30초쯤 앞 */for(const [a,e] of ex)q.push([k,a,e,j,i?1n:-1n])}}));
   const P=[...B].flatMap(([b,q])=>packs(q,300).map(L=>[b,L]));let i=0,d=0;prog&&prog(1,0,P.length);
-  await Promise.all(Array.from({length:6},async()=>{while(i<P.length){const [b,L]=P[i++],V=await bals(rpc,L,b);L.forEach(([,,e,j,g],x)=>{if(V[x]===null)R[j]=null;else if(R[j])R[j][e]=(R[j][e]||0n)+g*V[x]});prog&&prog(1,++d,P.length)}}));return R}
+  await Promise.all(Array.from({length:6},async()=>{while(i<P.length){const [b,L]=P[i++],V=await bals(N,L,b);L.forEach(([,,e,j,g],x)=>{if(V[x]===null)R[j]=null;else if(R[j])R[j][e]=(R[j][e]||0n)+g*V[x]});prog&&prog(1,++d,P.length)}}));return R}
 /* 그 결과를 더해요. net이 1이면 i와 o가 들어온 양과 나간 양이 아니라 그 차이뿐이에요 */
 function addNet(Z,M,dec){const q=10**dec;let s=0n;for(const [e,v] of Object.entries(M)){if(!v)continue;const n=Number(v)/q;s+=v;(Z.ex[e]=Z.ex[e]||[0,0])[n>0?0:1]+=Math.abs(n)}const n=Number(s)/q;Z[n>0?'i':'o']+=Math.abs(n);Z.net=1;return Z}
 /* 코인 하나의 순유입만 먼저 */
