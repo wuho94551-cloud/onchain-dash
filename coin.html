@@ -585,7 +585,7 @@ const XKN={...HKN,'':'개인 지갑',d:'입금 주소',ct:'컨트랙트',pool:'D
 function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=v=>circ?(v/circ*100).toFixed(Math.abs(v/circ)<.001?3:2)+'%':'',ud=v=>px?usd(v*px):'',sg=v=>(v>=0?'+':'−')+num(Math.abs(v));
   const at=t=>dfmt(t)+' '+new Date(t).toTimeString().slice(0,5),sub=v=>[pcv(v)&&`<span title="유통량 대비">${pcv(v)}</span>`,ud(v)].filter(Boolean).join(' · '),N=x=>esc(CX.name(x)),big=CX.top(z.big),
     /* 큰 이동의 한쪽. 거래소 밖이면 탐색기의 그 주소로 이어요. j 2 보낸 쪽, 3 받은 쪽 */
-    side=(r,j)=>{const [,w,,,,c,,p,k]=r,x=r[j];if(w!==(j===2?'i':'o'))return N(x);const t=k==='e'?N(r[5-j])+' 보관 지갑':!x||XKP.test(k)?XKN[k]||'개인 지갑':'',nm=[t,x&&`<b>${N(x)}</b>`].filter(Boolean).join(' ');if(!p)return nm;
+    side=(r,j)=>{const [,w,,,,c,,p,k]=r,x=r[j];if(w!==(j===2?'i':'o'))return N(x);const t=k==='e'?N(r[5-j])+' 수탁':!x||XKP.test(k)?XKN[k]||'개인 지갑':'',nm=[t,x&&`<b>${N(x)}</b>`].filter(Boolean).join(' ');if(!p)return nm;
       return`<a href="https://${CX.CH[c][2]}/${c==='sol'?'account':'address'}/${encodeURIComponent(p)}" target="_blank" rel="noopener" style="color:var(--ink)">${nm}${x?'':` <small>${esc(p.slice(0,6))}…${esc(p.slice(-4))}</small>`}</a>`};
   const hrs=z.hh>24?3:1,h1=Math.floor(z.t/36e5),h0=h1-z.hh,pts=[[],[]];for(let h=h0-(h0%hrs+hrs)%hrs;h<=h1;h+=hrs){let a=0,b=0;for(let k=0;k<hrs;k++){const q=z.h[h+k];if(q){a+=q[0];b+=q[1]}}pts[0].push([h*36e5,a]);pts[1].push([h*36e5,-b])}
   const E=Object.entries(z.ex).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]),bad=CX.partial(z),any=z.i||z.o||z.x,F=Object.entries(z.mm||{}).filter(([,v])=>!px||(v[0]+v[1])*px>=1e3).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).slice(0,8);
