@@ -540,10 +540,10 @@ $('#sp-go').onclick=loadSpread;
 let XH=24,XD=0,XRUN=0,xfSeen=null;const XFRESH=20*6e4,xfPl=(co,h)=>{const L=CX.chainsOf(co.platforms),E=L.filter(x=>x[0]!=='sol');return OD.isStable(co.sym)?E:h<=24?L:L.length&&L[0][0]==='sol'?[]:E};/* 솔라나는 24시간만. 본래 솔라나 코인은 다른 체인에 남는 게 거의 없어서 3일을 안 보여 줘요. 이동이 하루 수만 건인 스테이블코인은 솔라나를 빼요 */
 const xfHseg=()=>$('#xf-h').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',XD?+b.dataset.d===XD:+b.dataset.h===XH));
 $('#xf-h').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!C)return;if(xfSeen)xfSeen.disconnect();XD=+b.dataset.d||0;if(!XD)XH=+b.dataset.h;xfHseg();XD?loadYr():loadXf()});
-/* 30일·1년: 깃허브가 하루에 한 번 계산해 둔 이더리움 입출금(tools/flow.py). 토큰 주소가 같은 코인만 단추가 보이고, 그런 코인은 Dune이 필요 없어요. YB 그 자료에서 쓰는 코인 이름 */
+/* 30일·1년: 깃허브가 하루에 한 번 계산해 둔 이더리움·Base 입출금(tools/flow.py). 토큰 주소가 같은 코인만 단추가 보이고, 그런 코인은 Dune이 필요 없어요. YB 그 자료에서 쓰는 코인 이름 */
 let YB='',YR={},YL=null;const yrBtn=on=>{$('#xf-h').querySelectorAll('[data-d]').forEach(b=>b.hidden=!on);if(on)$('#xf-h').hidden=false};
-async function yrInit(){const co=C,a=String(co.platforms.ethereum||'').toLowerCase().slice(2,10);YB='';yrBtn(false);$('#xf-w').innerHTML='';if(!a)return;
-  try{const F=await OD.flowGet(),b=Object.keys(F.c).find(k=>F.c[k][3]===a),e=b&&OD.flowOf(b);if(C!==co||!b)return;YB=b;yrBtn(true);$('#dune').hidden=true;
+async function yrInit(){const co=C,as=['ethereum','base'].map(k=>String(co.platforms[k]||'').toLowerCase().slice(2,10)).filter(Boolean);YB='';yrBtn(false);$('#xf-w').innerHTML='';if(!as.length)return;
+  try{const F=await OD.flowGet(),b=Object.keys(F.c).find(k=>as.includes(F.c[k][3])),e=b&&OD.flowOf(b);if(C!==co||!b)return;YB=b;yrBtn(true);$('#dune').hidden=true;
     if(e)$('#xf-w').innerHTML=`<p class="sub" style="margin:0 0 10px;color:var(--ink)"><b>입금 폭증</b> ${esc(OD.flowTxt(e))}. <a href="./flow.html">입금 폭증 목록 →</a></p>`}catch(e){}}
 async function loadYr(){const my=++XRUN,b=YB,d=XD,box=$('#xf');box.innerHTML='<div class="empty">하루하루의 입출금을 받는 중…</div>';
   try{const[Y,L]=await Promise.all([YR[b]||OD.flowFile(`flow/${encodeURIComponent(b)}.json`),(YL||(YL=OD.flowFile('flow-log.json'))).catch(()=>{YL=null;return{ev:[]}})]);YR[b]=Y;if(my!==XRUN)return;
@@ -554,7 +554,7 @@ async function loadYr(){const my=++XRUN,b=YB,d=XD,box=$('#xf');box.innerHTML='<d
     <div class="legend" style="margin-top:10px"><span><i style="background:var(--xin)"></i>들어옴</span><span><i style="background:var(--acc)"></i>나감</span><span>하루씩, 거래소끼리 옮긴 것은 뺌</span></div>
     <div class="fig sm" id="f-xf"></div>
     ${E.length?`<h3 style="font-size:16px;margin:14px 0 4px">입금이 평소의 10배를 넘은 날</h3><div class="scroll"><table><thead><tr><th class="l">날</th><th>평소의 몇 배</th><th title="유통량 대비">들어온 양</th><th>그날 가격</th><th>사흘 저점</th><th>사흘 뒤</th></tr></thead><tbody>${E.slice(0,12).map(e=>`<tr><td class="l">${dfmt(Date.parse(e.d))}</td><td>${OD.flowX(e.x)}</td><td>${e.i}%</td><td>${pc(e.r)}</td><td>${pc(e.l)}</td><td>${pc(e.c)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="sub" style="margin-top:10px">이 기간에 입금이 평소의 10배를 넘은 날은 없었어요.</p>`}
-    <p class="src">이더리움에서 오간 것만 세요. 하루는 한국 시간 아침 9시부터 다음 날 아침 9시까지고, 매일 오후 1시 반쯤 새로 계산해요. ${E.length?'<a href="./flow.html">입금이 터진 날의 뜻과 시험 결과 →</a>':''}</p>`;
+    <p class="src">${Y.ba?Y.a?'이더리움과 Base에서 오간 것을 더했어요':'Base에서 오간 것만 세요':'이더리움에서 오간 것만 세요'}${Y.p&&Y.p.length?` (Base를 아직 못 센 날이 ${Y.p.length}일 있고, 다음 계산 때 채워져요)`:''}. 하루는 한국 시간 아침 9시부터 다음 날 아침 9시까지고, 매일 오후 1시 반쯤 새로 계산해요. ${E.length?'<a href="./flow.html">입금이 터진 날의 뜻과 시험 결과 →</a>':''}</p>`;
     chart($('#f-xf'),[{type:'bar',name:'들어옴',color:'var(--xin)',pts:P.map(x=>[x[0],x[1]])},{type:'bar',name:'나감',color:'var(--acc)',pts:P.map(x=>[x[0],-x[2]])}],(v,f)=>num(Math.abs(v))+(f?' '+C.sym:''),(t,f)=>f?ddate(t):dfmt(t))}
   catch(e){if(my!==XRUN)return;box.innerHTML=`<div class="empty">받지 못했어요: ${esc(e.message)} <button type="button" class="small ghost" id="xf-go">다시 하기</button></div>`;$('#xf-go').onclick=()=>loadYr()}}
 function xfStart(){XRUN++;XH=24;XD=0;xfHseg();yrInit();const box=$('#xf'),pl=xfPl(C,24);if(xfSeen)xfSeen.disconnect();$('#xf-h').hidden=$('#xf-h [data-h="72"]').hidden=!xfPl(C,72).length;
