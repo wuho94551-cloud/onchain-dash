@@ -715,9 +715,9 @@ const unlockTag=(base,price)=>{const u=unlockBig(base,price);return u?`<span cla
 /* 목록이 없거나 하루가 지났으면 화면을 연 뒤 조용히 새로 받아요. 약 23MB라 마우스가 있는 기기(PC)에서만. 폰과 데이터 절약 모드는 언락 페이지를 열 때만 받아요 */
 function unlockRefresh(){flowGet().catch(()=>{});const U=unlockGet(),c=navigator.connection;if(U&&U.v===2&&Date.now()-U.t<864e5||c&&(c.saveData||c.type==='cellular')||matchMedia('(hover:none)').matches)return;
   setTimeout(async()=>{try{const k='od-unlock-try';if(document.hidden||Date.now()-(+localStorage.getItem(k)||0)<10*6e4)return;localStorage.setItem(k,String(Date.now()));unlockSave(await unlockIndex(864e5))}catch(e){}},6000)}
-/* ---- 거래소 입금 폭증 ---- 깃허브가 하루에 두 번 계산해서(tools/flow.py) data 가지에 올려 둔 파일을 읽어요. 이더리움에 있는 바이낸스 선물 코인만 있어요.
+/* ---- 거래소 입금 폭증 ---- 깃허브가 하루에 두 번 계산해서(tools/flow.py) data 가지에 올려 둔 파일을 읽어요. 이더리움이나 Base에 있는 바이낸스 선물 코인만 있어요.
    flow.json {t 계산한 때, d 마지막 날(UTC 하루), n 코인 수, ev 최근 14일의 입금 폭증 [{b, d, i 들어온 양 %(유통량의), x 평소의 몇 배, o 나간 양 %, r 그날 가격 %, l·h·c 그 뒤 사흘의 저점·고점·끝 %}], c {코인: [평소 하루 입금 %, 마지막 날 입금 %, 출금 %, 토큰 주소 앞 8자리]}}
-   flow-log.json은 1년 치 입금 폭증, flow/코인.json은 1년 치 하루하루 {a 토큰 주소, s 유통량, d 첫날, i [입금], o [출금]}
+   flow-log.json은 1년 치 입금 폭증, flow/코인.json은 1년 치 하루하루 {a 이더리움 토큰 주소, ba Base 토큰 주소(있을 때만), s 유통량, d 첫날, i [입금], o [출금]}. 두 체인에 다 있으면 더한 양이에요
    이 기기 저장: od-flow (flow.json과 at 받은 때). 한 시간에 한 번만 새로 받고, 새로 받으면 'od-unlock'을 보내서 코인 옆 표시를 다시 그려요 ---- */
 const FLOWU=['https://raw.githubusercontent.com/wuho94551-cloud/onchain-dash/data/','https://cdn.jsdelivr.net/gh/wuho94551-cloud/onchain-dash@data/'];
 async function flowFile(f){let er;for(const u of FLOWU)try{const r=await tfetch(u+f,{},12e3);if(r.ok)return await r.json();er=new Error(r.status===404?'아직 계산한 파일이 없어요':'HTTP '+r.status)}catch(e){er=e}throw er}
