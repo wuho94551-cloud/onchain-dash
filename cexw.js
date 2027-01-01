@@ -813,7 +813,7 @@ async function scan(c,toks,t0,t1,{prog,max=8e4,all,stop}={}){if(c==='sol'){const
   const M=OD.evmMiss(miss,H),cut=x=>M.miss.some(([a,z])=>x.b>=a&&x.b<=z);
   return{L:(M.miss.length?L.filter(x=>!cut(x)):L).sort((a,b)=>a.b-b.b),ex,un:M.unH,n}}
 /* ---- 솔라나: 지갑마다 코인별 계좌가 따로 있고, 계좌 주소는 지갑과 코인 주소로 계산해요(ATA). 계좌마다 하루치 거래 번호를 받고, 거래를 하나씩 받아 주인마다 앞뒤 잔액의 차이로 이동을 읽어요.
-   공개 노드가 키 없이 최근 27시간쯤만 줘서 하루치만 돼요. 1분에 600번쯤까지라 코인 하나에 몇 초에서 1분 걸려요 ---- */
+   공개 노드가 키 없이 최근 것만 줘서 하루치만 돼요. 주는 기간도 바뀌어요: 2026-12-26에는 27시간이었는데 2027-01-01에는 14.7시간이라 하루의 앞부분을 못 봐요(lim). 1분에 600번쯤까지라 코인 하나에 몇 초에서 2분 걸려요 ---- */
 const SOLMAX=3000,B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz',P25=(1n<<255n)-19n,TKS=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'],ATP='ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL',PDAM=new TextEncoder().encode('ProgramDerivedAddress');
 const b58d=s=>{let n=0n;for(const c of s){const i=B58.indexOf(c);if(i<0)throw new Error('솔라나 주소가 아니에요');n=n*58n+BigInt(i)}const u=new Uint8Array(32);for(let i=31;i>=0;i--){u[i]=Number(n&255n);n>>=8n}return u};
 const b58e=u=>{let n=0n,s='';for(const b of u)n=n<<8n|BigInt(b);while(n){s=B58[Number(n%58n)]+s;n/=58n}for(const b of u){if(b)break;s='1'+s}return s};
@@ -825,7 +825,7 @@ let SR=null,SQ=Promise.resolve();const sol=(...a)=>(SR=SR||OD.rpcAt('https://sol
 /* 코인 주소 → [토큰 프로그램, 소수 자리], 없는 주소면 null. 한 번 받은 거래의 이동은 STX에 두고 다시 계산할 때 새 거래만 받아요. SAC은 거래소 지갑의 계좌 중 있는 것 (30분 동안 다시 묻지 않아요) */
 const SMI={},STX={},SAC={};const solMint=a=>SMI[a]||(SMI[a]=sol('getAccountInfo',[a,{encoding:'base64',dataSlice:{offset:44,length:1}}]).then(r=>{const v=r&&r.value;return v&&TKS.includes(v.owner)?[v.owner,atob(v.data[0]).charCodeAt(0)]:null}).catch(e=>{delete SMI[a];throw e}));
 /* 노드에 남아 있는 가장 오래된 시각(초). 체인이 붐비면 짧아져서 10분마다 다시 물어요 */
-let SF=null;const solFirst=()=>{if(!SF||Date.now()-SF.t>6e5)SF={t:Date.now(),p:sol('getFirstAvailableBlock',[]).then(b=>sol('getBlockTime',[b])).catch(()=>0).then(t=>t||Date.now()/1e3-26*3600)};return SF.p};
+let SF=null;const solFirst=()=>{if(!SF||Date.now()-SF.t>6e5)SF={t:Date.now(),p:sol('getFirstAvailableBlock',[]).then(b=>sol('getBlockTime',[b])).catch(()=>0).then(t=>t||Date.now()/1e3-26*3600)};return SF.p};const solHours=async()=>(Date.now()/1e3-await solFirst())/3600;
 /* 거래 하나에서 이 코인의 이동 [[준 쪽, 받은 쪽, 양]…]. 준 쪽이 여럿이면 낸 비율대로 나눠요 */
 function solMoves(r,mint){const D=new Map();for(const [k,B] of [[-1n,r.meta.preTokenBalances],[1n,r.meta.postTokenBalances]])for(const x of B||[])if(x.mint===mint&&x.owner)D.set(x.owner,(D.get(x.owner)||0n)+k*BigInt(x.uiTokenAmount.amount));
   const S=[...D].filter(x=>x[1]<0n),R=[...D].filter(x=>x[1]>0n),sum=S.reduce((s,x)=>s-x[1],0n),L=[];
@@ -847,7 +847,7 @@ async function solScan(mint,t0,t1,{prog,stop}){const off=()=>{if(stop&&stop())th
   await read(SAC[mint][1]);
   /* 이름만 아는 지갑(SC)이 거래에 나오면 그 지갑의 거래도 이어서 읽어요 */
   const seen=new Set(own);for(let r=0;r<2;r++){const V=[...new Set(L.flatMap(l=>[l.f,l.t]))].filter(a=>ex.has(a)&&!seen.has(a));if(!V.length)break;for(const a of V)seen.add(a);await read(await Promise.all(V.map(a=>ataOf(a,mint,M[0]))))}
-  return{L:L.sort((a,b)=>a.b-b.b),ex,un:Math.max(0,from-t0,first-t0)/3600+new Set(bad.map(t=>Math.floor(t/3600))).size,n}}
+  return{L:L.sort((a,b)=>a.b-b.b),ex,un:Math.max(0,from-t0,first-t0)/3600+new Set(bad.map(t=>Math.floor(t/3600))).size,lim:Math.max(0,first-t0)/3600,n}}
 const DEC={};async function decOf(c,a){if(c==='sol')return(await solMint(a)||[0,0])[1];const k=c+a;if(DEC[k]==null){const r=await OD.evmRpc(c)('eth_call',[{to:a,data:'0x313ce567'},'latest']),d=r&&r.length>2?Number(BigInt(r)):NaN;if(!(d>=0&&d<=36))throw new Error('토큰 소수 자리를 못 읽었어요');DEC[k]=d}return DEC[k]}
 
 /* ---- 나누기: i 들어옴, o 나감 (거래소 밖과), x 거래소끼리. ex[거래소]=[들어옴,나감](거래소끼리 포함), h[시간 번호]=[들어옴,나감], mm[회사]=[거래소에 넣음,뺌](마켓 메이커와 펀드만).
@@ -915,9 +915,10 @@ async function label(Z,pl,{bs,tag}={}){const K=new Map(pl.map(([c,k])=>[c,c==='s
     if(V.size)keep([...V.values()]);
     Z.big=Z.big.filter(r=>{if(!V.has(r[5]+r[7]))return true;const j=r[1]==='i'?0:1,sub=(q,i)=>{if(q)q[i]=Math.max(0,q[i]-r[0])};sub(Z,r[1]);sub(Z.ex[r[3-j]],j);sub(Z.h[Math.floor(r[4]/3600)],j)})}
   if(Z.ch.length>=pl.length){Z.big=top(Z.big);Z.lb=1}return Z}
-/* 코인 하나를 여러 체인에서. pl [[체인, 토큰 주소]…]. part는 체인 하나가 끝날 때마다 */
+const lim=S=>S.lim>=1?[+S.lim.toFixed(1)]:[];
+/* 코인 하나를 여러 체인에서. pl [[체인, 토큰 주소]…]. part는 체인 하나가 끝날 때마다. ch [체인, 못 본 시간, 받은 기록 수, 오류, 그중 노드가 원래 안 주는 시간(있을 때만)] */
 async function coin(pl,h,{prog,part,stop}={}){const t1=Math.floor(Date.now()/1e3),t0=t1-h*3600,Z=Object.assign(zero(),{t:t1*1e3,hh:h});
-  await Promise.all(pl.map(async([c,a])=>{try{const [dec,S]=await Promise.all([decOf(c,a),scan(c,[a],t0,t1,{stop,prog:(s,d,n)=>prog&&prog(c,s,d,n)})]);tally(Z,S,c,a,dec,t0,t1);Z.ch.push([c,+S.un.toFixed(1),S.n,''])}catch(e){Z.ch.push([c,h,0,e.message])}part&&part(Z)}));
+  await Promise.all(pl.map(async([c,a])=>{try{const [dec,S]=await Promise.all([decOf(c,a),scan(c,[a],t0,t1,{stop,prog:(s,d,n)=>prog&&prog(c,s,d,n)})]);tally(Z,S,c,a,dec,t0,t1);Z.ch.push([c,+S.un.toFixed(1),S.n,'',...lim(S)])}catch(e){Z.ch.push([c,h,0,e.message])}part&&part(Z)}));
   if(Z.ch.every(x=>x[3]))throw new Error(Z.ch[0][3]);return Z}
 /* ---- 잔고로 보는 순유입: 거래소 지갑마다 가진 양을 기간의 처음과 끝 블록에서 읽어서 빼요. 이동 기록을 받지 않아서 코인 하나에 몇 초면 돼요. 거래소끼리 옮긴 것은 합에서 저절로 사라져요.
    들어온 양과 나간 양을 따로는 몰라요. BSC에 써요: 오래된 기록을 주는 무료 노드(Pocket)가 500블록씩만 줄 때가 많아서, 기록으로는 코인 다섯 개에 1분에서 11분까지 걸려요 (2026-12-26).
@@ -947,13 +948,13 @@ async function many(C,h,prog){const G={},t0=Math.min(...C.map(x=>x.t1))-h*3600,t
       if(!F.length)return;L=F}
     try{S=await scan(c,[...new Set(L.map(x=>x[0]))],t0,t1,{prog:(s,d,n)=>prog&&prog(c,s,d,n)});await Promise.all(L.map(x=>decOf(c,x[0]).catch(()=>{})))}catch(e){er=e.message}
     for(const [a,x] of L){let e=er;if(S)try{tally(x.Z,S,c,a,await decOf(c,a),x.t1-h*3600,x.t1)}catch(z){e=z.message}
-      x.Z.ch.push([c,e?h:+S.un.toFixed(1),e?0:1,e]);if(!--x.left)x.on(x.Z)}}))}
+      x.Z.ch.push([c,e?h:+S.un.toFixed(1),e?0:1,e,...(e?[]:lim(S))]);if(!--x.left)x.on(x.Z)}}))}
 
 /* ---- 저장 (od-xflow): CoinGecko 코인 id → 하루치 결과. 두 화면이 같이 봐요. 순유입만 있는 결과는 id 뒤에 ~를 붙여 따로 두고 any일 때만 줘요. 최근 40개, 이틀까지 ---- */
 const load=(id,any)=>{const S=LS.get('od-xflow',{}),ok=z=>z&&Date.now()-z.t<2*864e5?z:null,a=ok(S[id]),b=any?ok(S[id+'~']):null;return a&&b?a.t>=b.t?a:b:a||b};
 function save(id,z){const S=LS.get('od-xflow',{});S[z.net?id+'~':id]=z;LS.set('od-xflow',Object.fromEntries(Object.entries(S).filter(x=>Date.now()-x[1].t<2*864e5).sort((a,b)=>b[1].t-a[1].t).slice(0,40)))}
-/* 못 본 시간이 있거나 실패한 체인이 있는지 */
-const partial=z=>z.ch.filter(x=>x[3]||x[1]>=1);
+/* 못 본 시간이 있거나 실패한 체인. redo는 그중 다시 해 보면 나아질 수 있는 것: 노드가 원래 그만큼만 주는 시간(ch의 다섯째 칸)은 빼요 */
+const partial=z=>z.ch.filter(x=>x[3]||x[1]>=1),redo=z=>z.ch.filter(x=>x[3]||x[1]-(x[4]||0)>=1);
 /* 바이낸스 선물 코인 → [CoinGecko id, [[체인, 토큰 주소]…]] (od-tokmap). 목록이 커서(3.7MB) 일주일에 한 번, 처음 보는 코인이 있으면 하루에 한 번만 받아요. 하루 안이라도 그 코인의 id를 새로 알게 됐으면 다시 받아요.
    CoinGecko는 1분에 몇 번만 받아 줘서, 유통량 목록 바로 뒤에는 막힐 수 있어요. 30초씩 쉬었다가 다시 해요 */
 async function tokMap(need){const c=LS.get('od-tokmap',null),age=c&&c.v===2?Date.now()-c.t:1/0;/* v 2부터 솔라나 주소도 있어요 */let id=OD.circIds();const no=need.filter(b=>!c||!c.m[b]);if(c&&age<7*864e5&&(!no.length||age<864e5&&!no.some(b=>id&&id[b])))return c.m;
@@ -961,5 +962,5 @@ async function tokMap(need){const c=LS.get('od-tokmap',null),age=c&&c.v===2?Date
     for(let n=0;!A;n++)try{const r=await OD.tfetch('https://api.coingecko.com/api/v3/coins/list?include_platform=true',{},6e4);if(!r.ok)throw new Error('HTTP '+r.status);A=await r.json()}catch(e){if(n>2)throw e;await nap(3e4)}
     const by=new Map(A.map(x=>[x.id,x])),m={};for(const [b,i] of Object.entries(id))m[b]=[i,chainsOf(by.get(i)?.platforms)];LS.set('od-tokmap',{t:Date.now(),v:2,m});return m}
   catch(e){if(c)return c.m;throw e}}
-window.OD.CEX={name,who,firm,label,top,CH,evmOf,chainsOf,known,learn,deps,scan,tally,coin,many,net,nets,decOf,load,save,partial,tokMap,zero};
+window.OD.CEX={name,who,firm,label,top,CH,evmOf,chainsOf,known,learn,deps,scan,tally,coin,many,net,nets,decOf,load,save,partial,redo,solHours,tokMap,zero};
 })();
