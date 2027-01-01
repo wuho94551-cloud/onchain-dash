@@ -2,6 +2,7 @@
 """거래소 입출금을 하루 한 번 계산해요. GitHub Actions(.github/workflows/flow.yml)가 돌리고, 결과는 data 가지에 올라가요.
 
 쓰는 법: python3 tools/flow.py 결과폴더      (결과폴더에 지난번 결과가 있으면 빠진 날만 이어서 계산해요)
+        python3 tools/flow.py 결과폴더 look (새로 셀 것이 있으면 그 까닭을 한 줄 찍고, 없으면 아무것도 찍지 않아요. 몇 초)
 
 자료 (모두 공개, 키 없음)
 - 이더리움 토큰 이동: AWS 공개 보관소 aws-public-blockchain. 하루치 파일이 다음 날 한국 시간 12시 52분쯤 올라와요. 필요한 칸 네 개만 받으면 하루 300MB쯤이에요
@@ -15,7 +16,7 @@
 - flow/코인.json   {b, a 토큰 주소, ba Base 토큰 주소(있을 때만), s 유통량, d 첫날, i [하루에 들어온 양], o [나간 양], p [Base를 못 세어 이더리움 것만 적은 날](있을 때만)} 1년 치. 두 체인에 다 있으면 더한 양. 날짜는 UTC 기준 하루(한국 시간 오전 9시부터 다음 날 9시), 못 센 날은 null
 - flow.json       {v, t 계산한 시각, d 마지막 날, n 코인 수, ev 최근 14일의 입금 폭증, c {코인: [평소 하루 입금, 마지막 날 입금, 마지막 날 출금 (유통량의 %), 토큰 주소 앞 8자리(이더리움, 없으면 Base)]}}. c와 n에는 거래소로 꾸준히 드나드는 코인만
 - flow-log.json   {v, t, d, ev 1년 치 입금 폭증}
-- coins.json      {t 고친 때, w 지갑 목록의 지문, c 코인 목록, m 1년 치를 세다가 시간이 다 돼서 다음에 이어서 셀 것이 남았을 때 1}
+- coins.json      {t 고친 때, w 지갑 목록의 지문, k 계산 코드와 코인 목록 파일의 지문, c 코인 목록, m 1년 치를 세다가 시간이 다 돼서 다음에 이어서 셀 것이 남았을 때 1}
 
 입금 폭증(ev): 하루에 거래소로 들어온 양이 그 코인 평소(앞 30일의 가운데 값)의 10배와 유통량의 1%를 넘은 날. 한 번 적은 것은 나중에 유통량이 바뀌어도 고치지 않아요.
 {b, s 바이낸스 선물(코인USDT가 아닐 때만), d 날짜, i 들어온 양 %, x 평소의 몇 배, o 나간 양 %, r 그날 가격이 움직인 %, l·h·c 다음 날 05시(UTC)부터 사흘의 저점·고점·끝 %}. 가격 칸은 가격 파일이 올라온 뒤에 채워요
@@ -288,13 +289,37 @@ def refresh(C, px, last):
     return N
 
 
+# ---- 새로 셀 것이 있는지 ----
+code = lambda: hashlib.sha256(b''.join(open(f'{HERE}/{f}', 'rb').read() for f in ('flow.py', 'flow-coins.json'))).hexdigest()[:12]
+px_last = lambda t: t.date() - dt.timedelta(1 if t.hour >= 12 else 2)   # 그 시각(UTC)에 가격 파일이 있을 만한 마지막 날
+
+
+def look(out):
+    """지난 계산 뒤로 새로 셀 것이 생겼으면 그 까닭, 아니면 ''. 깃허브가 예약을 몇 시간씩 늦게 시작해서 한 시간마다 걸어 두고, 대개는 여기서 끝내요"""
+    try: f, c = (json.load(open(f'{out}/{x}', encoding='utf-8')) for x in ('flow.json', 'coins.json'))
+    except (OSError, ValueError): return '지난 결과가 없음'
+    now, was = dt.datetime.now(dt.UTC), dt.datetime.fromtimestamp(f['t'] / 1000, dt.UTC)
+    if c['w'] != wallets(open(HERE + '/../cexw.js', encoding='utf-8').read())[2]: return '거래소 지갑 목록이 바뀜'
+    if c.get('k') != code(): return '계산 코드나 코인 목록이 바뀜'
+    for k in range(1, 4):
+        d = iso(now.date() - dt.timedelta(k))
+        if d > f['d'] and listing(ARC, f'{SRC["eth"][0]}date={d}/'): return d + ' 이동 기록이 올라옴'
+    if px_last(now) > px_last(was): return '가격이 올라올 때가 됨'
+    if now - was > dt.timedelta(hours=3):   # 못 센 날은 세 시간에 한 번만 다시 해 봐요
+        if c.get('m'): return '1년 치를 세다 만 것이 남음'
+        for x in sorted(os.listdir(out + '/flow')):
+            o = json.load(open(f'{out}/flow/{x}', encoding='utf-8'))
+            if o.get('p') or None in o['i'][-10:]: return f'{x[:-5]}에 못 센 날이 있음'
+    return ''
+
+
 def main(out):
     global T0; t0 = T0 = time.time(); os.makedirs(out + '/flow', exist_ok=True); js = open(HERE + '/../cexw.js', encoding='utf-8').read(); G, P, mark = wallets(js); px = Prices()
     read = lambda f, d=None: json.load(open(f'{out}/{f}', encoding='utf-8')) if os.path.exists(f'{out}/{f}') else d
     def write(f, o): open(f'{out}/{f}', 'w', encoding='utf-8').write(json.dumps(o, ensure_ascii=False, separators=(',', ':')))
     now = dt.datetime.now(dt.UTC); have = [k for k in range(1, 4) if listing(ARC, f'{SRC["eth"][0]}date={iso(now.date() - dt.timedelta(k))}/')]
     if not have: raise SystemExit('최근 사흘치 이동 기록이 아직 없어요')
-    end = now.date() - dt.timedelta(have[0]); start = end - dt.timedelta(KEEP - 1); last = now.date() - dt.timedelta(1 if now.hour >= 12 else 2)
+    end = now.date() - dt.timedelta(have[0]); start = end - dt.timedelta(KEEP - 1); last = px_last(now)
     seed = json.load(open(HERE + '/flow-coins.json', encoding='utf-8')); meta = read('coins.json') or {'t': 0, 'w': mark, 'c': seed}; C, tm = meta['c'], meta['t']; fresh = meta['w'] != mark or not (read('flow.json') and read('flow-log.json'))
     more = not fresh and meta.get('m')   # 지난번에 시간이 모자라 1년 치를 다 못 셌으면, 비어 있는 날을 처음부터 마저 세요
     for b, r in seed.items():   # 목록 파일에 새로 적은 코인과 Base 주소는 바로 받아요
@@ -355,8 +380,10 @@ def main(out):
     old = '' if fresh or more else iso(end - dt.timedelta(NEW + 15))
     with ThreadPoolExecutor(16) as ex: list(ex.map(lambda e: fill(e, C[e['b']][0], px, last, old), ev))
     ev.sort(key=lambda e: (e['d'], e['i']), reverse=True); head = {'v': 1, 't': int(time.time() * 1000), 'd': D[-1]}
-    write('flow-log.json', {**head, 'ev': ev}); write('flow.json', {**head, 'n': len(now_c), 'ev': [e for e in ev if e['d'] > iso(end - dt.timedelta(14))], 'c': now_c}); write('coins.json', {'t': tm, 'w': mark, 'c': C, **({'m': 1} if cut else {})})
+    write('flow-log.json', {**head, 'ev': ev}); write('flow.json', {**head, 'n': len(now_c), 'ev': [e for e in ev if e['d'] > iso(end - dt.timedelta(14))], 'c': now_c}); write('coins.json', {'t': tm, 'w': mark, 'k': code(), 'c': C, **({'m': 1} if cut else {})})
     print(f'끝: {len(now_c)}개 코인, 입금 폭증 {len(ev)}건 (마지막 날 {sum(e["d"] == D[-1] for e in ev)}건), Base를 못 세어 이더리움 것만 적은 날 {len({d for x in soft.values() for d in x})}일, {time.time() - t0:.0f}초')
 
 
-if __name__ == '__main__': main(sys.argv[1] if len(sys.argv) > 1 else 'out')
+if __name__ == '__main__':
+    if sys.argv[2:] == ['look']: print(look(sys.argv[1]), end='')
+    else: main(sys.argv[1] if len(sys.argv) > 1 else 'out')
