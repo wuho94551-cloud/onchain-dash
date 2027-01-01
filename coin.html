@@ -206,7 +206,7 @@ tr.mu td{color:var(--mute)}
 </section>
 
 <script src="./common.js?v=78"></script>
-<script src="./cexw.js?v=5"></script>
+<script src="./cexw.js?v=7"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -268,25 +268,29 @@ renderTF();
 $('#tf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;TF=b.dataset.tf;store.set('tf',TF);renderTF();if(C)loadCVD()});
 
 /* coin lookup via CoinGecko */
-/* CoinGecko 무료 API는 1분에 몇 번만 허용해요. 검색 결과(코인 id)는 7일, 코인 정보는 2분 동안 저장해 두고, 막히면(429) 잠깐 기다렸다 다시 해요 */
+/* CoinGecko 무료 API는 1분에 대여섯 번만 받아 주고 거절한 것도 횟수에 넣어요. 검색 결과(코인 id)는 7일, 코인 정보는 2분 동안 저장해 두고, 막히면 잠깐 기다렸다 다시 해요.
+   오늘의 후보가 유통량을 받는 동안 이 페이지를 열면 잘 막혀요. 막힌 답에는 CORS 머리글이 없어서 브라우저에는 연결 실패(TypeError)로만 보여요 */
 const CG={get(k,ms){try{const v=JSON.parse(localStorage.getItem('cg:'+k)||'null');return v&&Date.now()-v.t<ms?v.d:null}catch(e){return null}},set(k,d){try{localStorage.setItem('cg:'+k,JSON.stringify({t:Date.now(),d}))}catch(e){}}};
-async function cg(url,key,ms,slim){const c=CG.get(key,ms);if(c)return c;
-  for(let n=0;;n++){try{let d=await j(url);if(slim)d=slim(d);CG.set(key,d);return d}catch(e){if(!/429|rate|limit/i.test(e.message)||n>=3)throw e;const w=[8,15,30][n];$('#stamp').textContent=`CoinGecko 요청 제한, ${w}초 뒤 다시 시도…`;await new Promise(r=>setTimeout(r,w*1e3))}}}
-async function findCoin(q){
-  const s=await cg('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(q),'s:'+q.trim().toLowerCase(),7*864e5,d=>({coins:(d.coins||[]).slice(0,25).map(c=>({id:c.id,symbol:c.symbol,name:c.name,market_cap_rank:c.market_cap_rank}))}));
-  const qq=q.trim().toLowerCase();
-  const list=s.coins||[];if(!list.length)throw new Error('코인을 찾지 못했어요');
-  const exact=list.filter(c=>c.symbol.toLowerCase()===qq).sort((a,b)=>(a.market_cap_rank||1e9)-(b.market_cap_rank||1e9));
-  const pick=exact[0]||list.find(c=>c.id===qq||c.name.toLowerCase()===qq)||list[0];
-  const d=await cg(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(pick.id)}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false`,'c:'+pick.id,120e3,d=>{const m=d.market_data||{};return{id:d.id,symbol:d.symbol,name:d.name,image:d.image,platforms:d.platforms,detail_platforms:d.detail_platforms,market_data:{current_price:{usd:m.current_price?.usd},price_change_percentage_24h:m.price_change_percentage_24h,market_cap:{usd:m.market_cap?.usd},fully_diluted_valuation:{usd:m.fully_diluted_valuation?.usd},circulating_supply:m.circulating_supply,max_supply:m.max_supply,total_supply:m.total_supply}}});
+/* wait(쉴 초)이 거짓을 주면(그사이 다른 코인으로 넘어감) 그만둬요 */
+async function cg(url,key,ms,slim,wait){const c=CG.get(key,ms);if(c)return c;
+  for(let n=0;;n++){try{let d=await j(url);if(slim)d=slim(d);CG.set(key,d);return d}catch(e){const w=[12,20,30][n];if(!w||!(e instanceof TypeError||/429|rate|limit/i.test(e.message))||!wait(w))throw e;await new Promise(r=>setTimeout(r,w*1e3));if(!wait(0))throw e}}}
+async function findCoin(q,wait){
+  const qq=q.trim().toLowerCase(),info=id=>cg(`https://api.coingecko.com/api/v3/coins/${encodeURIComponent(id)}?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false`,'c:'+id,120e3,d=>{const m=d.market_data||{};return{id:d.id,symbol:d.symbol,name:d.name,image:d.image,platforms:d.platforms,detail_platforms:d.detail_platforms,market_data:{current_price:{usd:m.current_price?.usd},price_change_percentage_24h:m.price_change_percentage_24h,market_cap:{usd:m.market_cap?.usd},fully_diluted_valuation:{usd:m.fully_diluted_valuation?.usd},circulating_supply:m.circulating_supply,max_supply:m.max_supply,total_supply:m.total_supply}}},wait);
+  /* 바이낸스 선물에 있는 코인은 오늘의 후보가 가격까지 맞춰 골라 둔 id를 써요. 부르는 횟수가 반으로 줄고, 심볼이 같은 다른 코인을 고르지 않아요. CoinGecko에서 그 id가 없어졌으면 검색해요 */
+  const id=(OD.circIds()||{})[qq.toUpperCase()];let d=null;if(id)try{d=await info(id)}catch(e){if(!/not found|HTTP 404/i.test(e.message))throw e}
+  if(!d){const s=await cg('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(q),'s:'+qq,7*864e5,d=>({coins:(d.coins||[]).slice(0,25).map(c=>({id:c.id,symbol:c.symbol,name:c.name,market_cap_rank:c.market_cap_rank}))}),wait);
+    const list=s.coins||[];if(!list.length)throw new Error('코인을 찾지 못했어요');
+    const exact=list.filter(c=>c.symbol.toLowerCase()===qq).sort((a,b)=>(a.market_cap_rank||1e9)-(b.market_cap_rank||1e9));
+    d=await info((exact[0]||list.find(c=>c.id===qq||c.name.toLowerCase()===qq)||list[0]).id)}
   const m=d.market_data||{};const dp=d.detail_platforms||{};
   return {id:d.id,sym:(d.symbol||'').toUpperCase(),name:d.name,price:m.current_price?.usd,chg:m.price_change_percentage_24h,mcap:m.market_cap?.usd,fdv:m.fully_diluted_valuation?.usd,circ:m.circulating_supply,max:m.max_supply||m.total_supply,
     eth:d.id==='ethereum'?'native':(d.platforms?.ethereum||''),decimals:dp.ethereum?.decimal_place??18,platforms:d.platforms||{},img:d.image?.large||d.image?.small||''};
 }
 
-async function loadCoin(q){
-  $('#stamp').textContent='불러오는 중…';
-  try{C=await findCoin(q)}catch(e){$('#stamp').textContent='조회 실패: '+e.message;return}
+let LRUN=0;
+async function loadCoin(q){const my=++LRUN,say=t=>{if(my===LRUN)$('#stamp').textContent=t;return my===LRUN};
+  say('불러오는 중…');
+  try{const co=await findCoin(q,w=>say(w?`CoinGecko가 요청을 잠깐 막았어요. ${w}초 뒤 다시 불러요…`:'불러오는 중…'));if(my!==LRUN)return;C=co}catch(e){say('조회 실패: '+OD.errKo(e));return}
   OD.coinLinks($('#clinks'),C.sym,'coin');
   wdInit();
   store.set('coin',C.sym);try{history.replaceState(null,'','#'+C.sym.replace(/[^A-Za-z0-9-]/g,''))}catch(e){}
@@ -554,7 +558,7 @@ async function loadYr(){const my=++XRUN,b=YB,d=XD,box=$('#xf');box.innerHTML='<d
     <div class="legend" style="margin-top:10px"><span><i style="background:var(--xin)"></i>들어옴</span><span><i style="background:var(--acc)"></i>나감</span><span>하루씩, 거래소끼리 옮긴 것은 뺌</span></div>
     <div class="fig sm" id="f-xf"></div>
     ${E.length?`<h3 style="font-size:16px;margin:14px 0 4px">입금이 평소의 10배를 넘은 날</h3><div class="scroll"><table><thead><tr><th class="l">날</th><th>평소의 몇 배</th><th title="유통량 대비">들어온 양</th><th>그날 가격</th><th>사흘 저점</th><th>사흘 뒤</th></tr></thead><tbody>${E.slice(0,12).map(e=>`<tr><td class="l">${dfmt(Date.parse(e.d))}</td><td>${OD.flowX(e.x)}</td><td>${e.i}%</td><td>${pc(e.r)}</td><td>${pc(e.l)}</td><td>${pc(e.c)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="sub" style="margin-top:10px">이 기간에 입금이 평소의 10배를 넘은 날은 없었어요.</p>`}
-    <p class="src">${Y.ba?Y.a?'이더리움과 Base에서 오간 것을 더했어요':'Base에서 오간 것만 세요':'이더리움에서 오간 것만 세요'}${Y.p&&Y.p.length?` (Base를 아직 못 센 날이 ${Y.p.length}일 있고, 다음 계산 때 채워져요)`:''}. 하루는 한국 시간 아침 9시부터 다음 날 아침 9시까지고, 매일 오후 1시 반쯤 새로 계산해요. ${E.length?'<a href="./flow.html">입금이 터진 날의 뜻과 시험 결과 →</a>':''}</p>`;
+    <p class="src">${Y.ba?Y.a?'이더리움과 Base에서 오간 것을 더했어요':'Base에서 오간 것만 세요':'이더리움에서 오간 것만 세요'}${Y.p&&Y.p.length?` (Base를 아직 못 센 날이 ${Y.p.length}일 있고, 다음 계산 때 채워져요)`:''}. 하루는 한국 시간 아침 9시부터 다음 날 아침 9시까지고, 그날 낮에 기록이 공개된 뒤 새로 계산해요. ${E.length?'<a href="./flow.html">입금이 터진 날의 뜻과 시험 결과 →</a>':''}</p>`;
     chart($('#f-xf'),[{type:'bar',name:'들어옴',color:'var(--xin)',pts:P.map(x=>[x[0],x[1]])},{type:'bar',name:'나감',color:'var(--acc)',pts:P.map(x=>[x[0],-x[2]])}],(v,f)=>num(Math.abs(v))+(f?' '+C.sym:''),(t,f)=>f?ddate(t):dfmt(t))}
   catch(e){if(my!==XRUN)return;box.innerHTML=`<div class="empty">받지 못했어요: ${esc(e.message)} <button type="button" class="small ghost" id="xf-go">다시 하기</button></div>`;$('#xf-go').onclick=()=>loadYr()}}
 function xfStart(){XRUN++;XH=24;XD=0;xfHseg();yrInit();const box=$('#xf'),pl=xfPl(C,24);if(xfSeen)xfSeen.disconnect();$('#xf-h').hidden=$('#xf-h [data-h="72"]').hidden=!xfPl(C,72).length;
@@ -568,7 +572,7 @@ function xfStart(){XRUN++;XH=24;XD=0;xfHseg();yrInit();const box=$('#xf'),pl=xfP
 async function loadXf(force){const my=++XRUN,co=C,box=$('#xf'),h=XH,pl=xfPl(co,h),old=h===24&&CX.load(co.id);
   if(old&&!force&&Date.now()-old.t<XFRESH){drawXf(old);xfNames(old,pl);return}
   const P=Object.fromEntries(pl.map(([c])=>[c,'기다리는 중'])),bs=pl.find(x=>x[0]==='bsc');let last=null,early=null,qk=null;
-  const line=()=>{if(my!==XRUN)return;const sn=+String(P.sol).split('/')[1]||0,t=pl.map(([c])=>`${CX.CH[c][1]} ${P[c]}`).join(' · '),slow=pl.some(x=>x[0]==='bsc')&&P.bsc!=='끝'?` · BSC는 무료 노드가 천천히 줘서 ${h>24?'5~15분':'1~6분'} 걸려요`:pl.some(x=>x[0]==='sol')&&P.sol!=='끝'?` · 솔라나는 거래를 하나씩 받아서 ${sn>800?Math.round((sn-350)/480)+'분쯤':'1분 안팎'} 걸려요`:'';
+  const line=()=>{if(my!==XRUN)return;const sn=+String(P.sol).split('/')[1]||0,t=pl.map(([c])=>`${CX.CH[c][1]} ${P[c]}`).join(' · '),slow=pl.some(x=>x[0]==='bsc')&&P.bsc!=='끝'?` · BSC는 무료 노드가 천천히 줘서 ${h>24?'5~15분':'1~6분'} 걸려요`:pl.some(x=>x[0]==='sol')&&P.sol!=='끝'?` · 솔라나는 거래를 하나씩 받아서 ${sn>800?Math.round((sn-350)/480)+'분쯤':sn>300?'1분 안팎':'몇 초에서 30초'} 걸려요`:'';
     const q=qk&&!/끝|실패/.test(P.bsc)?xfQuick(qk,pl.length>1):null;
     if(last||old){const el=$('#xf-st');if(el)el.textContent='새로 계산하는 중: '+t+slow+(q?` · BSC 순유입은 잔고로 먼저 보면 ${q[0]}`:'')}else box.innerHTML=(q?q[1]+'<div class="empty">들어온 양과 나간 양, 큰 이동은 토큰 이동 기록을 다 받으면 나와요… ':'<div class="empty">토큰 이동 기록을 받는 중… ')+`${t}${slow}</div>`};
   if(old)drawXf(old);line();
@@ -577,7 +581,7 @@ async function loadXf(force){const my=++XRUN,co=C,box=$('#xf'),h=XH,pl=xfPl(co,h
   try{const z=await CX.coin(pl,h,{stop:()=>C!==co,prog:(c,s,d,n)=>{P[c]=`${d}/${n}`;line()},part:z=>{for(const x of z.ch)P[x[0]]=x[3]?'실패':'끝';if(my!==XRUN)return;if(!old&&z.ch.length<pl.length&&(z.i||z.o||z.x)){last=z;drawXf(z);
         /* 느린 체인(BSC, 솔라나)만 남았으면 먼저 끝난 체인의 이름부터 찾아요 */
         if(!early&&pl.every(([c])=>c==='bsc'||c==='sol'||z.ch.some(x=>x[0]===c)))early=xfAsk(z,pl).then(()=>{if(my===XRUN&&z.ch.length<pl.length){drawXf(z);line()}})}line()}});
-    if(h===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z);await early;xfNames(z,pl,my)}
+    if(h===24&&!CX.redo(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z);await early;xfNames(z,pl,my)}
   catch(e){if(my!==XRUN)return;box.innerHTML=`<div class="empty">계산하지 못했어요: ${esc(e.message)} <button type="button" class="small ghost" id="xf-go">다시 하기</button></div>`;$('#xf-go').onclick=()=>loadXf(true)}}
 /* 순유입만 아는 결과 → [짧은 글, 칸]. m이면 다른 체인도 있는 코인 */
 function xfQuick(z,m){const px=C.price||0,circ=C.circ||0,n=z.i-z.o,sg=v=>(v>=0?'+':'−')+num(Math.abs(v)),E=Object.entries(z.ex).map(([e,v])=>[e,v[0]-v[1]]).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,5);
@@ -586,13 +590,13 @@ function xfQuick(z,m){const px=C.price||0,circ=C.circ||0,n=z.i-z.o,sg=v=>(v>=0?'
 /* 큰 이동에서 이름을 모르는 쪽을 더 알아보고 다시 그려요 (CX.label). 숫자를 먼저 보여 주고 이름은 뒤에 채워요 */
 const xfAsk=(z,pl)=>CX.label(z,pl,{bs:(c,p)=>bj(`https://${c}.blockscout.com/api/v2${p}`,10000,1),tag:a=>holdWho({address:a})});
 async function xfNames(z,pl,my=XRUN){if(z.lb||!z.mm)return;const co=C,el=$('#xf-st');if(my===XRUN&&el&&z.big.length)el.textContent='큰 이동의 지갑 이름을 찾는 중이에요';
-  await xfAsk(z,pl);if(C!==co)return;if(z.hh===24&&!CX.partial(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z)}
+  await xfAsk(z,pl);if(C!==co)return;if(z.hh===24&&!CX.redo(z).length)CX.save(co.id,z);if(my===XRUN)drawXf(z)}
 /* 큰 이동에서 쓰는 말. 이름이 있어도 종류를 같이 적는 것은 XKP */
 const XKN={...HKN,'':'개인 지갑',d:'입금 주소',ct:'컨트랙트',pool:'DEX 풀'},XKP=/^(br|st|lock|dao|lend|pool|safe|drop)$/;
 function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=v=>circ?(v/circ*100).toFixed(Math.abs(v/circ)<.001?3:2)+'%':'',ud=v=>px?usd(v*px):'',sg=v=>(v>=0?'+':'−')+num(Math.abs(v));
   const at=t=>dfmt(t)+' '+new Date(t).toTimeString().slice(0,5),sub=v=>[pcv(v)&&`<span title="유통량 대비">${pcv(v)}</span>`,ud(v)].filter(Boolean).join(' · '),N=x=>esc(CX.name(x)),big=CX.top(z.big),
     /* 큰 이동의 한쪽. 거래소 밖이면 탐색기의 그 주소로 이어요. j 2 보낸 쪽, 3 받은 쪽 */
-    side=(r,j)=>{const [,w,,,,c,,p,k]=r,x=r[j];if(w!==(j===2?'i':'o'))return N(x);const t=k==='e'?N(r[5-j])+' 수탁':!x||XKP.test(k)?XKN[k]||'개인 지갑':'',nm=[t,x&&`<b>${N(x)}</b>`].filter(Boolean).join(' ');if(!p)return nm;
+    side=(r,j)=>{const [,w,,,,c,,p,k]=r,x=r[j];if(w!==(j===2?'i':'o'))return N(x);const t=k==='e'?N(r[5-j])+' 수탁':!x||XKP.test(k)?XKN[k]||'개인 지갑':'',nm=[t,x&&`<b>${N(x)}</b>`].filter(Boolean).join(' ');if(!p||p.length<32)return nm+(p&&!x?` <small>${esc(p.slice(0,6))}…</small>`:'');/* 미리 모아 둔 솔라나 이동에는 작은 것의 주소가 앞 8자만 있어요 */
       return`<a href="https://${CX.CH[c][2]}/${c==='sol'?'account':'address'}/${encodeURIComponent(p)}" target="_blank" rel="noopener" style="color:var(--ink)">${nm}${x?'':` <small>${esc(p.slice(0,6))}…${esc(p.slice(-4))}</small>`}</a>`};
   const hrs=z.hh>24?3:1,h1=Math.floor(z.t/36e5),h0=h1-z.hh,pts=[[],[]];for(let h=h0-(h0%hrs+hrs)%hrs;h<=h1;h+=hrs){let a=0,b=0;for(let k=0;k<hrs;k++){const q=z.h[h+k];if(q){a+=q[0];b+=q[1]}}pts[0].push([h*36e5,a]);pts[1].push([h*36e5,-b])}
   const E=Object.entries(z.ex).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]),bad=CX.partial(z),any=z.i||z.o||z.x,F=Object.entries(z.mm||{}).filter(([,v])=>!px||(v[0]+v[1])*px>=1e3).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]).slice(0,8);
@@ -606,7 +610,7 @@ function drawXf(z){const px=C.price||0,sym=C.sym,net=z.i-z.o,circ=C.circ||0,pcv=
     <div class="scroll"><table><thead><tr><th class="l">거래소</th><th>들어옴</th><th>나감</th><th title="거래소끼리 옮긴 것도 들어 있어요">순유입</th></tr></thead><tbody>${E.slice(0,10).map(([n,v])=>`<tr><td class="l">${N(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
     ${F.length?`<h3 style="font-size:16px;margin:14px 0 4px">마켓 메이커·트레이딩 회사</h3><div class="scroll"><table><thead><tr><th class="l">회사</th><th>거래소에 넣음</th><th>거래소에서 뺌</th><th>순유입</th></tr></thead><tbody>${F.map(([n,v])=>`<tr><td class="l">${esc(n)}</td><td>${num(v[0])}</td><td>${num(v[1])}</td><td>${Math.abs(v[0]-v[1])<(v[0]+v[1])*1e-6?0:sg(v[0]-v[1])}</td></tr>`).join('')}</tbody></table></div>
     <p class="src" style="margin-top:6px">지갑이 알려진 회사만 세요. 물량을 맞추려고 자주 옮기는 곳이라, 거래소에 넣었다고 곧 판다는 뜻은 아니에요.${z.ch.some(x=>x[0]==='sol')?' 솔라나에서 넣은 양은 Wintermute와 GSR만 다 세고, 다른 회사는 아래 큰 이동에 나온 것만 세요.':''}</p>`:''}
-    ${big.length?`<h3 style="font-size:16px;margin:14px 0 4px" title="거래소 밖과 오간 것 8건, 거래소끼리 옮긴 것 4건까지 나와요">큰 이동</h3><ul class="ev">${big.map(r=>{const [v,,,,ts,c,tx]=r;return`<li><time>${at(ts*1e3)}</time><span>${side(r,2)} → ${side(r,3)} <a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a> <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`}).join('')}</ul>`:''}`
+    ${big.length?`<h3 style="font-size:16px;margin:14px 0 4px" title="거래소 밖과 오간 것 8건, 거래소끼리 옮긴 것 4건까지 나와요">큰 이동</h3><ul class="ev">${big.map(r=>{const [v,,,,ts,c,tx]=r;return`<li><time>${at(ts*1e3)}</time><span>${side(r,2)} → ${side(r,3)} ${tx?`<a href="https://${CX.CH[c][2]}/tx/${tx}" target="_blank" rel="noopener" style="color:var(--ink)"><b>${num(v)}</b></a>`:`<b>${num(v)}</b>`} <small>${[pcv(v),ud(v)].filter(Boolean).join(' · ')}</small></span></li>`}).join('')}</ul>`:''}`
       :`<div class="empty">최근 ${z.hh}시간 동안 아는 거래소 지갑과 오간 ${esc(sym)}이(가) 없어요.</div>`}
     ${bad.length?`<p class="err" style="margin:10px 0 0">${bad.map(([c,un,,er])=>`${CX.CH[c][1]}: ${er?'못 봤어요 ('+esc(er)+')':`${un.toFixed(un<10?1:0)}시간은 ${c==='sol'?'이동이 너무 많거나 ':''}무료 노드가 주지 않아 빠졌어요`}`).join(' · ')}</p>`:''}
     <p class="src" id="xf-st" role="status"></p>
