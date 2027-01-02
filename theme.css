@@ -259,3 +259,7 @@ nav.top .od-dm a.od-ref{color:var(--mute)}
 .od-fold>summary>:is(h2,h3){flex:1;margin:0!important;display:block;border:0;padding:0;font-size:16px!important;word-break:keep-all}
 .od-fold:not([open])>summary .fs{display:block;margin-top:1px;font-size:13px;font-weight:400;letter-spacing:0;line-height:1.45;color:var(--mute);text-wrap:wrap}
 .od-fold[open]{background:none;border:0;margin-top:14px}.od-fold[open]>summary{padding-inline:0}
+/* 묶은 화면의 탭 줄 */
+nav.top .od-sub.od-tabs{gap:18px;border-top:1px solid var(--line);padding-top:2px;padding-bottom:0}
+nav.top .od-sub.od-tabs a{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);padding:0 2px;min-height:36px}
+nav.top .od-sub.od-tabs a[aria-current]{background:none;color:var(--ink);border-bottom-color:var(--acc);font-weight:700}
