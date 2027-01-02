@@ -18,8 +18,7 @@
   --sans:Pretendard,"Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
 }
-body{font-family:var(--sans);letter-spacing:-.01em;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+body{font-family:var(--sans);letter-spacing:-.01em}
 h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.012em}
 h1{font-size:clamp(44px,8vw,84px);line-height:.98}
 h1 em,h2 em{font-style:italic}
@@ -263,3 +262,41 @@ nav.top .od-dm a.od-ref{color:var(--mute)}
 nav.top .od-sub.od-tabs{gap:18px;border-top:1px solid var(--line);padding-top:2px;padding-bottom:0}
 nav.top .od-sub.od-tabs a{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);padding:0 2px;min-height:36px}
 nav.top .od-sub.od-tabs a[aria-current]{background:none;color:var(--ink);border-bottom-color:var(--acc);font-weight:700}
+
+/* ---- 2027-01 다듬기: 색과 배치는 그대로, 모서리·안쪽 여백·칸 바탕을 한 가지로 ---- */
+/* 흰 카드: 모서리 8px에 아주 옅은 그림자 */
+.tbl,details,.od-read,.od-upd,.note:not(span),.tile,.now a,.rc,.go a,.pn,.kp,.kpis,.live,.aln,.odc-wrap{box-shadow:0 1px 2px rgb(40 34 20/.05)}
+.od-src details,.od-fold[open],.evd{box-shadow:none}
+/* 숫자 칸(.kp·.kpis): 한 장의 흰 카드 안에 가는 선으로 나눔 */
+.kp,.kpis,.tot,header .verdict{background:var(--card);border:1px solid var(--line)!important;border-radius:8px!important;overflow:hidden;gap:0}
+.kp>div,.kpis>*,.tot>div,header .verdict>*{background:none!important;border:0!important;border-radius:0!important;box-shadow:1px 0 0 var(--line),0 1px 0 var(--line)}
+.tot div div{background:none;padding:0}
+/* 그래프 카드(한눈에): 글이 카드 끝에 붙지 않게 */
+.pn{border:1px solid var(--line);padding:14px 16px 16px}
+.pn .mini,.pn .lq{border:0;background:none}.pn .lq div{padding-inline:0}.pn details{box-shadow:none}
+.pn th{background:none}
+/* 차트도 같은 카드 위에. 고른 간격 단추는 다른 단추처럼 파랑 */
+.odc-wrap{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.odc-tools button{background:var(--card)}.odc-tools button[aria-pressed=true]{background:var(--acc)!important;color:var(--accink)!important;border-color:var(--acc)!important}
+.fm :is(input,select,textarea){background:var(--card);border-radius:6px}
+.aln,.acc,.alerts{background:var(--card);border-radius:8px}.aln input{border-radius:6px}
+.sig span,.chip{border-radius:6px;background:var(--card)}.sig span.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.live{background:var(--card);border-radius:8px}
+/* 위 메뉴의 아래 줄: 다른 단추와 같은 모서리 */
+nav.top .od-sub:not(.od-tabs) a{border-radius:6px;background:var(--card)}
+nav.top .od-sub:not(.od-tabs) a[aria-current]{background:var(--acc)}
+.od-dm{border-radius:8px}
+/* 접힌 상자: 글이 위아래 가운데 오게 */
+details>summary{line-height:28px}
+.od-read{max-width:none}
+.now small{display:block;line-height:1.45;margin-top:3px}.now a{word-break:keep-all}
+/* 맨 아래 접힌 상자 둘 사이의 큰 빈칸 줄이기 */
+.od-src:has(~.od-src){padding-bottom:0}.od-src~.od-src{margin-top:10px}
+/* 오늘의 후보: 제목 옆 막대만큼 아래 글도 들여서 왼쪽을 맞춤 */
+.grp>.evd,.grp>.ev{padding-left:14px}
+@media(min-width:1100px){
+  /* 여덟 칸은 네 칸씩 두 줄로 */
+  #kp.kp{grid-template-columns:repeat(4,1fr)}
+  header .now{grid-template-columns:repeat(4,minmax(0,1fr))}
+  header.band:has(#od-upd)+.band>.sect:first-child{margin-top:22px!important}
+}
