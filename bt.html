@@ -86,7 +86,7 @@ td.l small{color:var(--mute);margin-left:6px;font-size:12px}
 .ev td{font-size:13px}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=38">
+<link rel="stylesheet" href="./theme.css?v=39">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -107,7 +107,7 @@ td.l small{color:var(--mute);margin-left:6px;font-size:12px}
       <label><input type="checkbox" id="fund"> 보유 중 펀딩비 반영</label>
       <span><span class="lab">진입</span><span class="seg" id="dly"></span></span>
       <button type="button" class="ghost" id="reset">기본값</button>
-      <button type="button" id="apply">이 기준을 급등 준비에 적용</button>
+      <button type="button" id="apply">이 기준 적용</button>
     </div>
   </details>
   <div class="prog"><i id="pg"></i></div>
@@ -152,7 +152,7 @@ td.l small{color:var(--mute);margin-left:6px;font-size:12px}
   <div class="tbl"><table><thead><tr><th class="l">조합</th><th>돌파 기준</th><th>익절 / 손절</th><th>앞 기간 진입</th><th>앞 기대값</th><th>뒤 기간 진입</th><th>뒤 승률</th><th>뒤 기대값</th><th>아무 때나</th><th>롱 / 숏 비율</th><th class="l">판정</th></tr></thead><tbody id="t-brk"></tbody></table></div>
 
   <h2 class="s">실전 기록 (이 기기에서 실제로 뜬 신호의 결과)</h2>
-  <p class="d">급등 준비·세력 의심 페이지를 열어 둘 때 뜬 신호를 그때 가격과 함께 저장하고, 1·3·7일 뒤 가격으로 결과를 채워요(같은 코인·같은 종류는 24시간에 한 번). 백테스트가 아니라 실제로 본 신호의 성적이에요. 가격은 Bybit 1시간 봉 종가 기준이에요. <button type="button" class="ghost" id="sl-fill" style="min-height:32px">지금 결과 채우기</button> <button type="button" class="ghost" id="sl-clear" style="min-height:32px">기록 지우기</button> 매매 일지에 GitHub 토큰을 넣은 기기끼리는 이 기록이 자동으로 합쳐져요(1시간마다, 비공개 gist).</p>
+  <p class="d">급등 준비·세력 의심 화면을 없애기 전에 이 기기에 저장한 신호예요. 새 신호는 더 쌓이지 않고, 남은 것은 1·3·7일 뒤 가격으로 결과를 채워요. 백테스트가 아니라 실제로 본 신호의 성적이에요. 가격은 Bybit 1시간 봉 종가 기준이에요. <button type="button" class="ghost" id="sl-fill" style="min-height:32px">지금 결과 채우기</button> <button type="button" class="ghost" id="sl-clear" style="min-height:32px">기록 지우기</button> 매매 일지에 GitHub 토큰을 넣은 기기끼리는 이 기록이 자동으로 합쳐져요(1시간마다, 비공개 gist).</p>
   <div id="sl-sum" class="sub"></div>
   <div class="tbl"><table><thead><tr><th class="l">시각</th><th class="l">종류</th><th class="l">코인</th><th class="l">조건</th><th>신호 가격</th><th>1일 뒤</th><th>3일 뒤</th><th>7일 뒤</th><th title="7일 안 최고·최저 (신호 가격 대비)">7일 최고 / 최저</th><th class="l" title="+10%와 −10% 중 먼저 닿은 쪽 · 방향 규칙은 익절/손절 결과">결과</th></tr></thead><tbody id="t-sl"></tbody></table></div>
 
@@ -161,17 +161,17 @@ td.l small{color:var(--mute);margin-left:6px;font-size:12px}
   <div class="tbl" style="max-height:60vh"><table class="ev"><thead><tr><th class="l">시각</th><th class="l">코인</th><th>충족</th><th class="l">조건</th><th>미결제약정 24h</th><th>진입가</th><th>1일</th><th>3일</th><th>7일</th></tr></thead><tbody id="t-ev"></tbody></table></div>
 
   <details><summary>계산 방법과 한계</summary><ul>
-    <li>조건은 급등 준비 페이지와 같은 출처예요. 기본 기준은 아래와 같고, 위 '조건 기준'에서 바꿀 수 있어요. ① 가격 24시간 ±3% 안 + Bybit 미결제약정 24시간 +8% 이상, ② 펀딩비 0% 미만, ③ Gate 체결 기준 24시간·4시간 CVD 모두 플러스, ④ 위 +8% 안 숏 청산 추정 물량이 아래 롱 청산의 1.3배 이상(청산 압력 맵과 같은 모델), ⑤ 48시간 고저 범위 아래 40% 안. ⑥ 거래소 순유출은 과거 데이터를 무료로 못 받아서 빠져 있어요.</li>
+    <li>조건은 폰 알림의 급등 준비와 같은 출처예요. 기본 기준은 아래와 같고, 위 '조건 기준'에서 바꿀 수 있어요. ① 가격 24시간 ±3% 안 + Bybit 미결제약정 24시간 +8% 이상, ② 펀딩비 0% 미만, ③ Gate 체결 기준 24시간·4시간 CVD 모두 플러스, ④ 위 +8% 안 숏 청산 추정 물량이 아래 롱 청산의 1.3배 이상(청산 압력 맵과 같은 모델), ⑤ 48시간 고저 범위 아래 40% 안. ⑥ 거래소 순유출은 과거 데이터를 무료로 못 받아서 빠져 있어요.</li>
     <li>매시 정각마다 점검해서, 충족 개수가 '신호 기준' 이상이 되면 신호로 기록해요. 같은 코인은 24시간 안에 다시 신호로 세지 않아요(같은 상승을 여러 번 세지 않으려고).</li>
     <li>진입가는 신호 시점(또는 1시간 뒤) Bybit 1시간 봉 종가, 수익은 보유 기간 뒤 종가 기준이에요. 수수료와 보유 중 펀딩비는 설정에 따라 빼고, 슬리피지는 빼지 않았어요. 기준선에도 같은 비용을 적용해요.</li>
-    <li>Gate 체결 데이터는 시간 구간이 끝난 것만 써요(미래 데이터가 섞이지 않게). 실시간 페이지는 진행 중인 구간까지 보기 때문에, 신호가 최대 1시간 일찍 뜰 수 있어요.</li>
+    <li>Gate 체결 데이터는 시간 구간이 끝난 것만 써요(미래 데이터가 섞이지 않게). 한눈에 화면과 폰 알림은 진행 중인 구간까지 보기 때문에, 신호가 최대 1시간 일찍 뜰 수 있어요.</li>
     <li>펀딩비는 실시간 예상값 대신 그 시점 직전에 정산된 값을 썼어요.</li>
     <li><b>생존 편향</b>: 대상은 '지금' 거래대금 상위 코인이에요. 그 사이 상장폐지됐거나 거래가 줄어든 코인은 빠져 있어서, 결과가 실제보다 좋게 나올 수 있어요.</li>
     <li><b>표본 수</b>: 신호 수가 30개 미만인 줄은 흐리게 표시했어요. 그런 줄은 우연일 가능성이 커요. 과거 결과가 앞으로도 같다는 보장은 없어요.</li>
     <li>데이터: Bybit(가격·미결제약정·펀딩비), Gate.io(체결 CVD·롱숏 비율·미결제약정 달러값·캔들).</li>
   </ul></details>
 </section>
-<script src="./common.js?v=79"></script>
+<script src="./common.js?v=80"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -196,10 +196,10 @@ const CN=['① 포지션 누적','② 펀딩 음수','③ 체결 매수 우위',
 function pform(){const n=(k,step,w=60)=>`<input type="number" step="${step}" data-k="${k}" value="${P[k]}" style="width:${w}px">`;
   const F=[`가격 ±${n('c24',0.5)}% 안 · 미결제약정 ${n('oi',1)}% 이상`,`펀딩비 ${n('fr',0.005,70)}% 미만`,`<select data-k="cvd"><option value="both"${P.cvd==='both'?' selected':''}>24시간·4시간 모두 플러스</option><option value="24"${P.cvd==='24'?' selected':''}>24시간만 플러스</option></select>`,`위쪽 숏 청산이 아래의 ${n('ratio',0.1)}배 이상`,`48시간 범위 아래 ${n('pos',5)}% 안`];
   $('#pf').innerHTML=CN.map((nm,i)=>`<label class="pc${P.on[i]?'':' off'}"><span><input type="checkbox" data-on="${i}"${P.on[i]?' checked':''}> <b>${nm}</b></span><span>${F[i]}</span></label>`).join('');
-  const same=JSON.stringify(P)===JSON.stringify(OD.sigP());$('#apply').disabled=same;$('#apply').textContent=same?'급등 준비에 적용됨':'이 기준을 급등 준비에 적용';}
+  const same=JSON.stringify(P)===JSON.stringify(OD.sigP());$('#apply').disabled=same;$('#apply').textContent=same?'이 기준을 쓰는 중':'이 기준 적용';}
 let pt;$('#pf').addEventListener('input',e=>{const t=e.target;if(t.dataset.on!=null)P.on[+t.dataset.on]=t.checked?1:0;else if(t.dataset.k){P[t.dataset.k]=t.tagName==='SELECT'?t.value:+t.value}
-  clearTimeout(pt);pt=setTimeout(()=>{if(t.dataset.on!=null)pform();else{const s=JSON.stringify(P)===JSON.stringify(OD.sigP());$('#apply').disabled=s;$('#apply').textContent=s?'급등 준비에 적용됨':'이 기준을 급등 준비에 적용'}if(RES){applyP();render()}},250)});
-$('#apply').onclick=()=>{OD.sigSave(P);pform();OD.toast('급등 준비 기준을 바꿨어요','급등 준비 페이지를 새로 열면 이 기준으로 점검해요')};
+  clearTimeout(pt);pt=setTimeout(()=>{if(t.dataset.on!=null)pform();else{const s=JSON.stringify(P)===JSON.stringify(OD.sigP());$('#apply').disabled=s;$('#apply').textContent=s?'이 기준을 쓰는 중':'이 기준 적용'}if(RES){applyP();render()}},250)});
+$('#apply').onclick=()=>{OD.sigSave(P);pform();OD.toast('급등 준비 기준을 바꿨어요','한눈에 화면의 급등 준비 점수가 이 기준을 써요')};
 $('#reset').onclick=()=>{P={...OD.SIG_DEF,on:[...OD.SIG_DEF.on]};pform();if(RES){applyP();render()}};
 $('#fee').value=FEE;$('#fund').checked=!!FUND;
 $('#fee').oninput=()=>{FEE=Math.max(0,+$('#fee').value||0);store.set('bt-fee',FEE);if(RES)render()};

@@ -226,7 +226,7 @@ function coinLinks(host,base,here){shellStyle();navCoin(base);const b=encodeURIC
 /* ---- 연결 상태 확인: 사이트를 열 때(10분에 한 번) 거래소마다 가장 가벼운 요청 하나로 확인. 결과는 이 기기 탭끼리 공유 ---- */
 const NETS=[['binF','바이낸스 선물','https://fapi.binance.com/fapi/v1/time','오늘의 후보, 한눈에, 차트. 안 되면 차트는 그동안 Bybit로 보여주고 후보는 지난 결과를 둬요'],
   ['binS','바이낸스 현물','https://api.binance.com/api/v3/time','현물 순매수, CVD, 김프 기준 가격'],
-  ['bybit','Bybit','https://api.bybit.com/v5/market/time','급등 준비, 스캐너, 세력 의심, 연구, 대신 쓰는 차트'],
+  ['bybit','Bybit','https://api.bybit.com/v5/market/time','연구, 신호 검증, 대신 쓰는 차트'],
   ['okx','OKX','https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT','청산, 김프 비교'],
   ['gate','Gate','https://api.gateio.ws/api/v4/spot/tickers?currency_pair=BTC_USDT','바이낸스에 없는 코인, 김프 비교'],
   ['upbit','업비트','https://api.upbit.com/v1/ticker?markets=KRW-BTC','김프'],
@@ -389,11 +389,14 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();
     if(!b.dataset.sure){b.dataset.sure=1;b.textContent=`한 번 더 누르면 적용 (${syncOk(d).length}항목)`;m.textContent='이 기기의 설정이 붙여넣은 내용으로 바뀌어요. 관심 코인과 저장 지갑은 합쳐져요.';return}
     try{done(syncPut(d),m)}catch(e){fail(e,m)}}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
-const NAV=[['시장',[['./','홈'],['./cand.html','오늘의 후보'],['./os.html','과매도 반등'],['./listing.html','상장 되돌림'],['./burst.html','급등 되돌림'],['./surge.html','반등 숏·후보'],['./study.html','작업 신호 연구'],['./kimp.html','김프'],['./bt.html','신호 검증'],['./ready.html','급등 준비',1],['./scan.html','스캐너',1],['./pump.html','세력 의심',1]]],
-  ['코인',[['./fav.html','★ 관심'],['./view.html','한눈에'],['./coin.html','코인 분석'],['./watch.html','호가 감시'],['./cvd.html','CVD'],['./plan.html','진입 전 점검'],['./monitor.html','모니터'],['./gap.html','체인 갭'],['./gapfind.html','갭 찾기']]],
-  ['청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],
+/* 한 줄은 [주소, 이름, 탭]. 탭이 있으면 겹치는 화면을 메뉴 하나로 묶은 것: 메뉴는 첫 탭을 열고, 화면 위쪽 탭 줄로 오가요 */
+const NAV=[['매매 신호',[['./cand.html','오늘의 후보'],['./os.html','과매도 반등'],['./listing.html','상장 되돌림'],['./burst.html','급등 되돌림'],['./surge.html','반등 숏·후보'],['./plan.html','진입 전 점검']]],
+  ['코인',[['./fav.html','★ 관심',[['./fav.html','표'],['./monitor.html','모니터']]],['./view.html','코인 분석',[['./view.html','한눈에'],['./coin.html','자세히']]],['./watch.html','호가·체결',[['./watch.html','호가 감시'],['./cvd.html','금액별 CVD']]]]],
+  ['시장',[['./','홈'],['./kimp.html','김프'],['./liq.html','청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],['./gap.html','체인 갭',[['./gap.html','갭 보기'],['./gapfind.html','갭 찾기']]]]],
   ['온체인',[['./flow.html','입금 폭증'],['./unlock.html','언락'],['./wallet.html','지갑']]],
-  ['기록',[['./journal.html','매매 일지'],['./notes.html','분석 노트'],['./changes.html','업데이트 내역']]]];
+  ['기록·연구',[['./journal.html','매매 일지'],['./bt.html','신호 검증'],['./study.html','작업 신호 연구'],['./changes.html','업데이트 내역']]]];
+const inNav=(p,h)=>p[0]===h||!!p[2]&&p[2].some(t=>t[0]===h);
+const pageName=h=>{for(const g of NAV)for(const p of g[1]){if(p[2]){const t=p[2].find(t=>t[0]===h);if(t)return t[1]}else if(p[0]===h)return p[1]}return''};
 /* ---- 페이지마다 데이터 출처: 맨 아래 접이식 상자 ---- */
 const SRC_L={
   bybit:['Bybit 공개 시장 API','https://bybit-exchange.github.io/docs/v5/intro'],
@@ -429,10 +432,7 @@ const GATE_FB='바이낸스 선물에 없는 코인만 Gate.io 선물 contract_s
 const UNL_SRC='큰 언락 표시용 일정(emissionsIndex, PC에서 하루 한 번)';
 const FI_SRC='펀딩 정산 주기(fundingInfo)';
 const SRC_P={
-  './ready.html':[['bybit','종목·가격·24시간 변동·펀딩비(tickers), 미결제약정 변화(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','CVD와 청산 추정용 1시간 봉·시장가 매수 금액(fapi/v1/klines), 미결제약정 기록(futures/data/openInterestHist, Bybit와 합산)'],['gate',GATE_FB]],
   './':[['binF','오늘의 후보 요약과 관심 코인 판독: 24시간 시세, 1시간 봉 시장가 매수량, 미결제약정, 펀딩비, '+FI_SRC+', 롱숏 비율, 사이트를 안 연 동안의 후보 찾기용 8시간·1시간 봉(PC만)'],['binS','현물 1시간 봉 시장가 매수량'],['','거래소 갭: 바이낸스·OKX·Bybit·게이트·비트겟(폰은 빼고)·업비트·빗썸 현물 시세와 일 봉 200일(같은 코인인지, 며칠째 벌어졌는지)'],['llama',UNL_SRC]],
-  './scan.html':[['bybit','종목·가격·거래량·펀딩비(tickers, kline), 미결제약정(open-interest)'],['binF','CVD용 1시간 봉 시장가 매수량(klines)'],['gate',GATE_FB]],
-  './pump.html':[['bybit','종목·가격(tickers), 1시간 봉 240개(kline), 미결제약정(open-interest), 롱숏 계정 비율(account-ratio)'],['binF','CVD·청산 추정용 1시간 봉(klines), 미결제약정 기록(Bybit와 합산), 큰손 평단용 상위 트레이더 포지션 비율·전체 계정 비율·미결제약정 기록·시장가 매수/매도 비율(futures/data)'],['gate',GATE_FB],['','확률·검증 통과 조합: 이 사이트 신호 검증 결과(기본값은 pump-default.json)']],
   './kimp.html':[['upbit','원화 시세·마켓 목록·입출금 상태'],['bithumb','원화 시세·입출금 상태'],['binS','해외 기준가(현물 ticker/price, 기본)'],['bybit','해외 기준가(선택 시)'],['okx','해외 기준가(선택 시)'],['gate','해외 기준가(선택 시), 입출금 상태(spot/currencies, 바이낸스는 개인 키 없이 입출금 상태를 안 줌)'],['cg','달러/원 환율(10분마다)']],
   './bt.html':[['bybit','180일 1시간 봉(kline), 미결제약정(open-interest), 펀딩비 기록(funding/history), 롱숏 계정 비율(account-ratio), 실전 기록의 1·3·7일 뒤 가격(kline)'],['binF','180일 CVD·청산 추정용 1시간 봉 시장가 매수량(klines)'],['gate','바이낸스 선물에 없는 코인만 contract_stats·candlesticks (최근 180일까지만 제공)']],
   './fav.html':[['bybit','가격·펀딩비(tickers), 미결제약정(open-interest)'],['binS','현물 1시간 봉 시장가 매수량으로 CVD(data-api.binance.vision klines)'],['binF','현물이 없으면 선물 1시간 봉으로 CVD'],['upbit','원화 시세(김프)'],['bithumb','입출금 상태'],['gate','입출금 상태(spot/currencies)'],['cg','달러/원 환율(10분마다)'],['llama',UNL_SRC]],
@@ -446,7 +446,6 @@ const SRC_P={
   './unlock.html':[['llama','언락 일정·물량·유통량(emissionsIndex)'],['cg','유통량(coins/markets, 하루 한 번)'],['bybit','선물이 있는 코인과 가격(tickers)'],['binF','같은 코인인지 맞춰 볼 선물 가격(ticker/price)']],
   './wallet.html':[['bs','체인별 지갑 잔고·거래 내역(각 체인 blockscout.com)'],['rpc','토큰 잔고 흐름: 토큰 정보·잔고, BSC·Avalanche의 토큰 이동'],['pokt','토큰 잔고 흐름: BSC의 오래된 구간'],['binS','토큰 잔고 흐름의 가격(klines). 없으면 바이낸스 선물, Bybit 순서']],
   './cand.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉 시장가 매수량(klines), 펀딩비(premiumIndex, 지난 정산은 fundingRate), '+FI_SRC+', 미결제약정(openInterest), 결과 채우기와 사이트를 안 연 동안의 후보 찾기용 8시간·1시간 봉, 과열 코인의 롱숏 비율(futures/data)'],['binS','현물 1시간 봉 시장가 매수량(klines)'],['bybit','과열 코인의 계정 롱 비중(account-ratio)'],['bithumb','과열 코인의 원화 가격(ticker, 지난 것은 1시간 봉)'],['cg','유통량(coins/markets, 하루 한 번), 토큰 주소(coins/list, 일주일에 한 번)'],['rpc','거래소 순유입: 토큰 이동 원본 기록(솔라나는 하루치)'],['alch','거래소 순유입: BSC 거래소 지갑의 하루 전 잔고'],['pokt','거래소 순유입: 이더리움의 오래된 구간, Alchemy가 안 될 때의 BSC'],['llama',UNL_SRC]],
-  './notes.html':[['binF','기록 당시 바이낸스 선물·현물 체결(CVD 페이지), 일봉, 미결제약정, 펀딩비. 숫자는 기록 시각 기준']],
   './study.html':[['bybit','종목 목록(instruments-info), 1시간 봉(kline), 4시간 미결제약정(open-interest)'],['binF','CVD(1시간 봉 시장가 매수량, 바이낸스 선물에 있는 종목만)']],
   './gap.html':[['ds','DEX 가격·유동성(tokens), 안 되면 GeckoTerminal'],['gt','지난 기록 다시 보기용 1시간·15분 봉(ohlcv)'],['ston','TON 슬리피지 견적(swap/simulate), 토큰 소수 자릿수(assets)'],['rpc','BSC 슬리피지 견적(PancakeSwap v3 QuoterV2), 지갑 토큰 이동(eth_getLogs)'],['sym','브릿지 교환비·coverage·교환·유동성 기록(Octopool 직접 조회), 풀 목록(symbiosis-js-sdk 설정, jsDelivr)'],['gate','현물 가격(tickers), 체인별 입출금(currencies)'],['bithumb','원화 가격, 체인별 입출금(assetsstatus/multichain)'],['binS','현물 호가(bookTicker)'],['okx','현물 가격'],['upbit','원화 가격'],['fx','원화 환율'],['binF','선물 마크·인덱스·펀딩비(premiumIndex, fundingInfo), 미결제약정, 인덱스 구성(constituents)'],['bybit','현물·선물 가격과 펀딩비(tickers), 펀딩 주기·상하한(instruments-info), 인덱스 구성(index-price-components)'],['cf','쿠코인 체인별 입출금·호가(폰 알림 워커가 대신 읽음)'],['tonapi','TON 지갑 기록(jettons/{토큰}/accounts/{주소}/history)'],['lwc','차트']],
   './gapfind.html':[['gate','코인별 체인 목록·컨트랙트 주소·체인별 입출금(currencies)'],['cf','쿠코인 코인별 체인 목록·입출금(폰 알림 워커가 대신 읽음)'],['binF','선물 종목 목록(ticker/price)'],['bybit','선물 종목 목록(tickers)'],['ds','체인별 DEX 가격·유동성(tokens)'],['sym','브릿지 풀 목록(symbiosis-js-sdk 설정, jsDelivr)'],['','거래소끼리: 바이낸스·OKX·Bybit·게이트·비트겟·업비트·빗썸 현물 시세와 일 봉 200일(같은 코인인지, 며칠째 벌어졌는지)']],
@@ -775,12 +774,8 @@ function readHTML(R){if(!R)return'';if(R.none)return`<div class="od-read"><div c
   return`<div class="od-read"><div class="od-rh"><b>자동 판독</b><span>바이낸스 선물·현물 최근 24시간 · ${new Date(R.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</span><a href="./cvd.html#${encodeURIComponent(R.base)}">금액별 CVD →</a></div>
   ${readLines(R).map(readRow).join('')}
   <p class="od-rn">데이터를 규칙으로 읽은 문장이에요. 매수·매도 권유가 아니고, 지정가 주문은 직접 보이지 않아 '~일 수 있어요'는 추정이에요.${R.M.k?' '+esc(setupAt())+'.':''}</p></div>`}
-/* ---- 미검증 선별 화면 안내: 연구에서 방향 우위가 확인 안 된 조건을 쓰는 화면 위에 한 줄 ---- */
-const UNVER={'./ready.html':1,'./scan.html':1,'./pump.html':1};
-function unverNote(here){if(!UNVER[here]||document.getElementById('od-unv'))return;const h=document.querySelector('header.band');if(!h)return;const p=document.createElement('p');p.id='od-unv';p.className='od-unv';
-  p.innerHTML='참고용 화면이에요. 여기 조건들은 연구에서 "곧 크게 움직인다"까지만 맞았고 방향은 못 가렸어요. 조합마다 과거 성적을 같이 보려면 <a href="./cand.html">오늘의 후보</a>로 가요.';h.appendChild(p)}
 /* ---- 느린 화면: 지난 결과를 먼저 보여주고 새 결과가 오면 바꿈. 결과가 그려질 때마다 그 칸의 HTML을 이 기기에 저장(24시간) ---- */
-const SNAP={'./ready.html':'#rows','./pump.html':'#rows','./liqmap.html':'#cards'};
+const SNAP={'./liqmap.html':'#cards'};
 function snapInit(here){const sel=SNAP[here],el=sel&&document.querySelector(sel);if(!el)return;const K='od-snap:'+here;let shown=null,note=null,tm=0;
   try{const c=JSON.parse(localStorage.getItem(K)||'null');if(c&&c.h&&Date.now()-c.t<24*36e5&&el.children.length<=1){el.innerHTML=c.h;shown=el.innerHTML;el.classList.add('od-old');window.__snap=1;
       note=document.createElement('p');note.className='od-oldn';note.textContent=`지난 결과(${new Date(c.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})})를 먼저 보여주는 중이에요. 새로 받는 대로 바뀌어요.`;(el.closest('.tbl')||el).before(note)}}catch(e){}
@@ -798,17 +793,18 @@ function navCoin(base){if(!/^[A-Za-z0-9]{1,20}$/.test(base||''))return;base=base
   document.querySelectorAll('nav.top .od-sub a,nav.top .od-dm a').forEach(a=>{const h=a.getAttribute('href').split('#')[0];if(COINPG.test(h)&&!a.hasAttribute('aria-current')&&!a.dataset.on)a.setAttribute('href',h+'#'+encodeURIComponent(base))})}
 function buildNav(){const nav=document.querySelector('nav.top');if(!nav||nav.dataset.built)return;nav.dataset.built=1;
   const f=(location.pathname.split('/').pop()||'index.html').toLowerCase(),here=f==='index.html'?'./':'./'+f;
-  const gi=NAV.findIndex(g=>g[1].some(p=>p[0]===here));let lc='';try{lc=localStorage.getItem('od-coin')||''}catch(e){}
+  const gi=NAV.findIndex(g=>g[1].some(p=>inNav(p,here))),cur=gi>=0&&NAV[gi][1].find(p=>inNav(p,here));let lc='';try{lc=localStorage.getItem('od-coin')||''}catch(e){}
   const nh=h=>lc&&COINPG.test(h)&&h!==here?h+'#'+encodeURIComponent(lc):h;
   nav.innerHTML=`<div class="band"><a class="brand" href="./" aria-label="홈으로"><em>Onchain</em>Desk</a>`+
-    NAV.map((g,i)=>`<span class="od-dd"><a class="g" href="${g[1][0][0]}"${i===gi?' aria-current="true"':''} aria-haspopup="true">${g[0]}</a><span class="od-dm">${g[1].map(p=>`<a href="${nh(p[0])}"${p[0]===here?' data-on="1"':''}${p[2]?' class="od-ref"':''}>${p[1]}</a>`).join('')}</span></span>`).join('')+
+    NAV.map((g,i)=>`<span class="od-dd"><a class="g" href="${g[1][0][0]}"${i===gi?' aria-current="true"':''} aria-haspopup="true">${g[0]}</a><span class="od-dm">${g[1].map(p=>`<a href="${nh(p[0])}"${p===cur?' data-on="1"':''}>${p[1]}</a>`).join('')}</span></span>`).join('')+
     `<a class="g od-ph" href="./alert.html"${here==='./alert.html'?' aria-current="page"':''} title="사이트를 꺼도 텔레그램으로 알림">📱 폰 알림</a><span class="od-tools" id="od-tools"></span></div>`+
-    (gi>=0?`<div class="od-sub">${NAV[gi][1].map((p,i,A)=>(p[2]&&!(A[i-1]||[])[2]?'<span class="od-refl">참고</span>':'')+`<a href="${nh(p[0])}"${p[0]===here?' aria-current="page"':''}${p[2]?' class="od-ref"':''}>${p[1]}</a>`).join('')}</div>`:'')+
+    (gi>=0?`<div class="od-sub">${NAV[gi][1].map(p=>`<a href="${nh(p[0])}"${p===cur?` aria-current="${p[0]===here?'page':'true'}"`:''}>${p[1]}</a>`).join('')}</div>`:'')+
+    (cur&&cur[2]?`<div class="od-sub od-tabs" aria-label="${cur[1]} 탭">${cur[2].map(t=>`<a href="${nh(t[0])}"${t[0]===here?' aria-current="page"':''}>${t[1]}</a>`).join('')}</div>`:'')+
     `<div class="od-mood" id="od-mood" aria-live="polite"></div>`;
   const bb=document.createElement('div');bb.className='od-bb';
   bb.innerHTML=NAV.map((g,i)=>`<a href="${g[1][0][0]}"${i===gi?' aria-current="true"':''}>${g[0]}</a>`).join('')+'<a href="#" data-srch>검색</a>';
   document.body.appendChild(bb);bb.querySelector('[data-srch]').onclick=e=>{e.preventDefault();openSearch()};
-  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);folds();if(here==='./')homeUpd();pageUpd(here);unverNote(here);snapInit(here);
+  buildSrc(here);secNotes(here);setTimeout(()=>secNotes(here),1500);folds();if(here==='./')homeUpd();pageUpd(here);snapInit(here);
   mood()}
 /* ---- 폰: 긴 페이지를 제목별로 접기 ---- data-folds="h3"가 붙은 단락에서 그 제목마다 다음 제목 앞까지를 접어 둬요. PC에서는 아무것도 안 해요.
    제목 안의 .fs는 접혀 있을 때만 보이는 한 줄 결과예요. 주소(#)가 접힌 곳을 가리키면 펴서 보여 줘요 */
@@ -861,7 +857,7 @@ const SEC={
   './wallet.html':{'지갑 보유 토큰':'이 지갑이 지금 들고 있는 토큰과 가치예요. "흐름"을 누르면 그 토큰 잔고 변화를 가격과 겹쳐 봐요.'},
   './study.html':{'최근 3일':'연구 신호가 최근 3일 안에 뜬 코인들이에요. 지금 진행 중인 사례라 결과가 아직 안 끝났어요.'}};
 /* ---- 홈(급등 준비) 위쪽 '최근 업데이트': changes.json 최신 4개. 전체는 업데이트 내역 페이지 ---- */
-async function homeUpd(){const box=document.getElementById('od-upd');if(!box)return;try{const L=await (await fetch('./changes.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'})).json();const N=L.slice(0,4),nm=p=>{for(const g of NAV)for(const x of g[1])if(x[0]==='./'+p)return x[1];return''};
+async function homeUpd(){const box=document.getElementById('od-upd');if(!box)return;try{const L=await (await fetch('./changes.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'})).json();const N=L.slice(0,4),nm=p=>pageName('./'+p);
   box.innerHTML=`<div class="od-uh"><b>최근 업데이트</b><a href="./changes.html">전체 보기</a></div>`+N.map(x=>`<div class="od-ui"><span class="od-ud">${x.d.slice(5).replace('-','.')}</span><span class="od-uk k-${x.k}">${x.k}</span><span class="od-ux">${String(x.x).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}${x.p&&nm(x.p)?` <a href="./${x.p}">${nm(x.p)} →</a>`:''}</span></div>`).join('')}catch(e){box.remove()}}
 function secNotes(here){const M=SEC[here];if(!M)return;
   document.querySelectorAll('main h2,section h2,.band h2').forEach(h=>{if(h.dataset.why)return;const t=h.textContent.trim(),k=Object.keys(M).find(k=>t.startsWith(k));if(!k)return;h.dataset.why=1;
@@ -881,7 +877,7 @@ function tableCSV(tb,name){const rows=[...tb.querySelectorAll('tr')].filter(r=>r
   const csv=rows.map(r=>[...r.children].map(c=>q(cell(c))).join(',')).join('\r\n');
   const d=new Date(),p=n=>String(n).padStart(2,'0');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}));
   a.download=`${name}-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const CSVP={'ready.html':['.tbl','급등준비'],'cand.html':['#log','후보기록'],'study.html':['.res','작업신호연구'],'scan.html':['.tbl','스캐너'],'pump.html':['#rows','세력의심'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
+const CSVP={'cand.html':['#log','후보기록'],'study.html':['.res','작업신호연구'],'kimp.html':['.tbl','김프'],'fav.html':['.tbl','관심코인'],'unlock.html':['.tbl','언락'],'bt.html':['#t-sl','실전기록']};
 function csvButtons(){const pg=location.pathname.split('/').pop(),c=CSVP[pg];if(!c)return;const el=document.querySelector(c[0]);if(!el)return;const box=el.closest('.tbl')||el.closest('table')?.parentElement;if(!box||box.previousElementSibling?.classList?.contains('od-csv'))return;
   const w=document.createElement('div');w.className='od-csv';w.style.cssText='display:flex;justify-content:flex-end;margin:6px 0';w.innerHTML='<button type="button" class="ghost" style="min-height:30px;padding:0 10px;font-size:13px" title="지금 보이는 표를 CSV 파일로 저장">CSV 저장</button>';
   w.firstChild.onclick=()=>{const t=box.querySelector('table');if(t)tableCSV(t,c[1])};box.parentNode.insertBefore(w,box)}
