@@ -18,7 +18,7 @@ const ROOM=/^(od-snap:|od-last:|cg:|od-gapfind-last2$|od-os-h4$|od-bin-syms$|od-
   for(const x of Object.keys(localStorage))if(ROOM.test(x))localStorage.removeItem(x);
   try{return put.call(this,k,v)}catch(e2){if(Date.now()-fullAt>36e5){fullAt=Date.now();toast('저장 공간이 꽉 찼어요','방금 것은 저장하지 못했어요. ⇄에서 파일로 저장해 두고 오래된 기록을 지워 주세요')}throw e2}}}}
 /* 이 기기에 남기는 기록 수. 넘으면 오래된 것부터 빠져요. 후보 기록은 하루 20~30건이라 반 년 넘게 담겨요 */
-const CAP={'od-cand-log':5000,'od-cand-xlog':5000,'od-siglog':2000,'od-os-log':2000,'od-ul-log':2000};
+const CAP={'od-cand-log':5000,'od-cand-xlog':5000,'od-siglog':2000,'od-os-log':2000,'od-ul-log':2000,'od-rb-log':500};
 /* ---- 바이낸스 요청 한도와 거절 ----
    바이낸스는 인터넷 주소 하나가 1분 동안 보낼 수 있는 양을 정해 둬요 (선물 2,400, 현물 6,000. 요청마다 무게가 달라요).
    같은 인터넷을 쓰는 모든 탭·기기·프로그램이 그 한도를 나눠 써요. 그래서:
@@ -284,7 +284,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
 const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-siglog-t$|od-fx$|od-worker$|od-circ$|od-tokmap$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-bin-syms$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-flow$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-xflow$|od-xw$|od-pocket$|od-solrpc$|od-cand-fill$|od-cand-fill-at$|od-gapfind-last2$|od-gapseen-|od-gap-h:|od-gap-code$|od-gap-fired$|od-os-h4$|od-os-seen$|od-ul-(?:upk|btk|bnk|upl|at|w)$|od-bu-(?:snap|at)$|od-ln-at$|od-ln-w$|od-ring-seen$|od-study-sum$|od-bk-at$|od-bk-w$|od-rec-st$|od-dev$)/;
 const MINE=/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|bt-|jr-|pu-|st-|vw-|coin$|tf$)/;
 /* 기록은 파일에만 넣어요 (코드에 넣으면 수십만 글자가 돼요) */
-const RECS=/^(od-cand-log|od-cand-xlog|od-cand-cov|od-cand-clr|od-siglog|od-siglog-clr|od-journal|od-os-log|od-ul-log|od-plan-tm)$/;
+const RECS=/^(od-cand-log|od-cand-xlog|od-cand-cov|od-cand-clr|od-siglog|od-siglog-clr|od-journal|od-os-log|od-ul-log|od-rb-log|od-plan-tm)$/;
 function syncKeys(rec){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&MINE.test(k)&&!SKIP.test(k)&&(rec||!RECS.test(k)))o[k]=localStorage.getItem(k)}return o}
 /* 합치기: 같은 것은 내용이 더 채워진 쪽을 남겨요 */
 const mUni=(a,b,key,pick=(x,y)=>Object.keys(y).length>Object.keys(x).length?y:x)=>{const m=new Map();for(const x of [...(a||[]),...(b||[])]){if(x==null)continue;const k=key(x);m.set(k,m.has(k)?pick(m.get(k),x):x)}return[...m.values()]};
@@ -301,7 +301,9 @@ const MERGE={'od-fav':(a,b)=>[...new Set([...a,...b])],'od-wallets':(a,b)=>mUni(
   'od-cand-clr':(a,b)=>(b.n||0)>(a.n||0)?b:a,
   'od-siglog-clr':(a,b)=>Math.max(+a||0,+b||0),'od-siglog':(a,b)=>slMerge(b,a,+localStorage.getItem('od-siglog-clr')||0),
   'od-journal':(a,b)=>({trades:mUni(a.trades,b.trades,x=>x.id,mNew),memos:mUni(a.memos,b.memos,x=>x.id,mNew)}),
-  'od-os-log':(a,b,n=CAP['od-os-log'])=>mTop(mUni(a,b,mRow),n),'od-ul-log':(a,b,n=CAP['od-ul-log'])=>{const G=[...a];for(const e of b)ulMerge(G,e);return mTop(G,n)},'od-plan-tm':(a,b)=>mTop(mUni(a,b,mRow),20)};
+  'od-os-log':(a,b,n=CAP['od-os-log'])=>mTop(mUni(a,b,mRow),n),'od-ul-log':(a,b,n=CAP['od-ul-log'])=>{const G=[...a];for(const e of b)ulMerge(G,e);return mTop(G,n)},
+  /* 반등 숏 기록: 결과가 채워진 쪽을 남기고, 처음 본 때는 이른 쪽 */
+  'od-rb-log':(a,b,n=CAP['od-rb-log'])=>mTop(mUni(a,b,x=>x.s+'|'+x.t,(x,y)=>{const[w,l]=y.net!=null&&x.net==null?[y,x]:[x,y],f=(y.seen||0)<(x.seen||0)?y:x;return{...l,...w,seen:f.seen,late:f.late}}),n),'od-plan-tm':(a,b)=>mTop(mUni(a,b,mRow),20)};
 const syncOk=d=>Object.keys(d||{}).filter(k=>MINE.test(k)&&!SKIP.test(k)&&typeof d[k]==='string');
 /* 파일과 코드는 남이 만든 것일 수도 있어요. 글자에 태그 모양이 섞여 있으면 태그로 읽히지 않게 '<' 뒤에 보이지 않는 글자를 넣어 둬요 */
 const noTag=s=>{if(/\\u003c/i.test(s))try{s=JSON.stringify(JSON.parse(s))}catch(e){}return s.replace(/<(?=[a-z!?\/])/gi,'<\u200b')};
@@ -321,7 +323,7 @@ async function syncRead(s){s=s.replace(/\s+/g,'');const v=s.slice(0,4),u=u8b64(s
 /* ---- 기록 저절로 저장: 내 워커 ----
    설정, 지갑, 알림선, 매매 일지까지 '파일로 저장'과 같은 내용을 여섯 시간에 한 번(바뀐 것이 있을 때) 폰 알림 워커의 저장소에 넣어요. 내 Cloudflare 계정 안이고 SITE_KEY가 맞아야 열려요.
    기기마다 하루 하나씩 45일, 달마다 하나씩은 계속 남아서 지난 날로 되돌릴 수 있어요. API 키, 토큰, 워커 주소는 여기에도 넣지 않아요 ---- */
-const len=v=>Array.isArray(v)?v.length:0,bkJ=(k,d)=>{try{return JSON.parse(d?d[k]:localStorage.getItem(k))}catch(e){return null}},bkRec=d=>['od-cand-log','od-cand-xlog','od-siglog','od-os-log','od-ul-log'].reduce((s,k)=>s+len(bkJ(k,d)),0);
+const len=v=>Array.isArray(v)?v.length:0,bkJ=(k,d)=>{try{return JSON.parse(d?d[k]:localStorage.getItem(k))}catch(e){return null}},bkRec=d=>['od-cand-log','od-cand-xlog','od-siglog','od-os-log','od-ul-log','od-rb-log'].reduce((s,k)=>s+len(bkJ(k,d)),0);
 const bkSum=d=>{const jr=bkJ('od-journal',d),live=a=>(a||[]).filter(x=>!x.del).length,j=jr?live(jr.trades)+live(jr.memos):0;return[`기록 ${bkRec(d).toLocaleString()}건`,j?`매매 일지 ${j}건`:'',`관심 코인 ${len(bkJ('od-fav',d))}개`,`저장 지갑 ${len(bkJ('od-wallets',d))}개`].filter(Boolean).join(' · ')};
 const bkWhen=t=>{const d=new Date(t),n=new Date(),day=x=>new Date(x).toDateString(),h=d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});return(day(d)===day(n)?'오늘':day(d)===day(n-864e5)?'어제':`${d.getMonth()+1}월 ${d.getDate()}일`)+' '+h};
 const bkName=()=>{const u=navigator.userAgent;return(/iPhone/.test(u)?'아이폰':/iPad/.test(u)?'아이패드':/Android/.test(u)?'안드로이드':/Windows/.test(u)?'윈도우 PC':/Mac/.test(u)?'맥':'PC')+' '+(/Edg/.test(u)?'엣지':/SamsungBrowser/.test(u)?'삼성 인터넷':/Whale/.test(u)?'웨일':/Firefox|FxiOS/.test(u)?'파이어폭스':/Chrome|CriOS/.test(u)?'크롬':'사파리')};
@@ -454,7 +456,7 @@ const SRC_P={
   './os.html':[['binF','24시간 시세(ticker/24hr), 4시간 봉과 15분 봉(klines), 시장 투매 판단용 비트코인 15분·4시간 봉, 결과 채우기용 봉'],['llama',UNL_SRC],['','검증 수치는 2020-01~2026-11 바이낸스 USDT 무기한 900여 종목(상장폐지 포함)으로 미리 계산한 값']],
   './listing.html':[['upbit','원화 마켓 목록(market/all), 첫 1분 봉(candles)으로 거래 시작 시각, 원화 시세(ticker)'],['bithumb','원화 마켓 목록(market/all), 첫 1분 봉(candles)으로 거래 시작 시각, 원화 시세(ticker)'],['binS','현물 목록과 가격(ticker/price), 첫 1분 봉(klines)'],['binF','선물 가격과 펀딩비(premiumIndex, fundingRate), 종목 종류(exchangeInfo), 5분 봉과 1시간 봉(klines)'],['cf','페이지를 닫아도 잡아 둔 상장 신호 기록(내 워커, Bybit나 MEXC 선물 값)'],['','과거 410건은 세 거래소의 첫 거래 시각과 바이낸스 선물 봉·펀딩비로 미리 계산한 값']],
   './burst.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉과 5분 봉(klines), 펀딩비(premiumIndex, fundingRate), 종목 종류(exchangeInfo), 지금 가격(ticker/price)'],['cf','페이지를 닫아도 잡아 둔 급등 신호 기록(내 워커, Bybit 선물 값)'],['','과거 1,836건은 바이낸스 공개 기록(data.binance.vision)의 1시간·5분 봉과 펀딩비로 미리 계산한 값']],
-  './surge.html':[['binF','종목 종류·상장일(exchangeInfo), 24시간 시세(ticker/24hr), 일 봉과 1시간 봉(klines)'],['','점수 규칙과 과거 성적은 바이낸스 공개 기록으로 미리 계산한 값']],
+  './surge.html':[['binF','종목 종류·상장일(exchangeInfo), 24시간 시세(ticker/24hr), 일 봉과 1시간 봉(klines), 펀딩비(premiumIndex, fundingRate), '+FI_SRC],['','점수 규칙과 과거 성적은 바이낸스 공개 기록으로 미리 계산한 값']],
   './plan.html':[['binF','24시간 시세(ticker/24hr), 5분·1시간·일 봉(klines), 펀딩비(premiumIndex), '+FI_SRC],['llama',UNL_SRC],['','손절 배수별 흔들림 비율은 2026년 6~12월 무작위 70종목 5분 봉으로 미리 계산한 값']],
   './journal.html':[['gh','일지 동기화(내 GitHub 토큰, 암호화한 뒤 저장)'],['','매매 기록은 내가 입력한 값']],
   './alert.html':[['tg','텔레그램 알림 보내기'],['cf','사이트를 꺼도 도는 알림 워커(내 Cloudflare 계정)'],['bybit','워커가 보는 가격·펀딩비·지수 가격·미결제약정·계정 비율, 상장 되돌림과 급등 되돌림, 급등락 기록의 봉'],['mexc','워커의 투매 반등 봉과 거래대금 순위, Bybit가 막힌 분의 가격'],['upbit','원화 마켓 목록과 원화 가격'],['bithumb','원화 마켓 목록과 원화 가격'],['bs','지갑 토큰 이동'],['binF','미리보기의 투매 반등(워커는 바이낸스가 막혀서 못 씀)']]};
@@ -517,7 +519,9 @@ const setupAt=()=>{const ss=studyNow();return`연구 ${new Date(ss.at).toLocaleD
    r은 한 번치(0.0001 = 0.01%), h는 몇 시간마다인지. 주기를 모르면(null) 하루치를 지어내지 않고 한 번치를 그대로 적어요.
    BIG(하루 1%)부터는 들고 있는 비용이 커서 코인 이름 옆에 표시하고, CROWD(하루 0.15%, 8시간마다 0.05%와 같은 값)부터는 쏠림으로 봐요 ---- */
 let FHP=null;
-const FUND={BIG:.01,CROWD:.0015,
+/* 급변 주의: 1시간마다 정산하는데 펀딩비가 −1.5% 이하. 지난 시험(226건)에서 7일 안 20% 하락 57%, 30% 상승 34%라 방향 신호는 아니에요 */
+const SWING=(r,h)=>h===1&&r<=-.015,swingTag=(r,h)=>SWING(r,h)?'<span class="tg wn" title="펀딩비가 −1.5% 이하인데 1시간마다 정산해요. 이렇게 바뀐 코인은 7일 안에 20% 넘게 빠진 경우가 57%, 30% 넘게 오른 경우가 34%였어요. 방향이 아니라 크게 흔들린다는 표시예요">급변 주의</span>':'';
+const FUND={BIG:.01,CROWD:.0015,swing:SWING,swingTag,
   /* 한 번만 물어봐요: 못 받아도 화면이 기다리지 않게. 여러 곳에서 같이 불러도 요청은 하나 */
   hours:()=>FHP||(FHP=memo('bin-fund-h',10*6e4,async()=>{const r=await tfetch('https://fapi.binance.com/fapi/v1/fundingInfo',{},8e3),m={};if(!r.ok)throw r.status;for(const x of await r.json()){const h=+x.fundingIntervalHours;if(h>0&&h!==8)m[x.symbol]=h}return m}).catch(()=>null).finally(()=>{FHP=null})),
   of:(m,sym)=>m?m[sym]||8:null,day:(r,h)=>r==null||!isFinite(r)||!(h>0)?null:r*24/h,
@@ -525,9 +529,9 @@ const FUND={BIG:.01,CROWD:.0015,
   per:(r,h)=>(h>0?h+'시간마다 ':'정산 한 번에 ')+FUND.one(r),
   txt:(r,h)=>{const d=FUND.day(r,h);return d==null?FUND.per(r,h):`하루 ${FUND.p(d)} (${FUND.per(r,h)})`},
   /* 표 칸. 주기를 모르면 한 번치 뒤에 /회 */
-  cell:(r,h)=>{if(r==null||!isFinite(r))return'–';const d=FUND.day(r,h),c=r>0?'up':r<0?'dn':'';return d==null?`<span class="${c}" title="정산 주기를 확인하지 못해서 한 번치를 적었어요">${FUND.one(r)}<span class="sm">/회</span></span>`:`<span class="${c}" title="${FUND.per(r,h)}, 하루에 ${24/h}번 정산해요">${FUND.p(d)}</span>`},
+  cell:(r,h)=>{if(r==null||!isFinite(r))return'–';const d=FUND.day(r,h),c=r>0?'up':r<0?'dn':'';return d==null?`<span class="${c}" title="정산 주기를 확인하지 못해서 한 번치를 적었어요">${FUND.one(r)}<span class="sm">/회</span></span>`:`<span class="${c}" title="${FUND.per(r,h)}, 하루에 ${24/h}번 정산해요">${FUND.p(d)}</span>${swingTag(r,h)}`},
   /* 코인 이름 옆 표시: 비용이 크면 하루 얼마인지, 아니면 어느 쪽이 붐비는지 */
-  tag:(r,h)=>{if(r==null||!isFinite(r))return'';const d=FUND.day(r,h),a=Math.abs(d??r*3),[me,ot]=r<0?['숏','롱']:['롱','숏'];
+  tag:(r,h)=>{if(r==null||!isFinite(r))return'';if(SWING(r,h))return swingTag(r,h);const d=FUND.day(r,h),a=Math.abs(d??r*3),[me,ot]=r<0?['숏','롱']:['롱','숏'];
     return d!=null&&a>=FUND.BIG?`<span class="tg wn" title="펀딩비가 ${FUND.per(r,h)}예요. 지금 값이 이어지면 ${me}을 들고 있는 동안 하루에 ${(a*100).toFixed(1)}%를 내고, ${ot}은 그만큼 받아요">${me} 비용 하루 ${(a*100).toFixed(1)}%</span>`:a>=FUND.CROWD?`<span class="tg" title="펀딩비 ${FUND.txt(r,h)}: ${me}이 붐벼서 ${me}이 내요">${me} 붐빔</span>`:''},
   /* 정산 기록 [{time 초, value %}]을 하루치로: 앞 정산과 몇 시간 떨어졌는지로 바꿔요 (중간에 주기가 바뀌어도 맞게) */
   hist:L=>L.map((x,i)=>{const a=L[i?i-1:i],b=L[i?i:i+1],h=a&&b?Math.max(1,Math.round((b.time-a.time)/3600)):8;return{...x,value:x.value*24/Math.min(h,24)}}),
@@ -819,8 +823,7 @@ function folds(){if(!isNarrow())return;let n=0;
 /* ---- 단락 설명: 각 페이지의 소제목(h2) 아래에 "이 칸은 무엇을 보는 곳인지" 한 줄을 붙임.
    페이지 HTML은 그대로 두고 여기 표만 고치면 됨. 키는 소제목 앞부분(그 글자로 시작하면 맞음) ---- */
 const SEC={
-  './coin.html':{'차트':'가격 흐름과 어느 가격대에서 거래가 많이 쌓였는지(매물대)를 같이 봐요.',
-    'CVD':'시장가로 산 돈과 판 돈의 차이를 쌓은 선이에요. 가격은 그대로인데 CVD만 오르면 누군가 조용히 사는 중일 수 있어요.',
+  './coin.html':{'CVD':'시장가로 산 돈과 판 돈의 차이를 쌓은 선이에요. 가격은 그대로인데 CVD만 오르면 누군가 조용히 사는 중일 수 있어요.',
     '거래소 유입':'거래소로 들어온 코인과 나간 코인이에요. 하루 순유입이 플러스든 마이너스든 그 뒤 가격과는 관계가 없었고, 평소의 10배 넘게 들어온 날 뒤에는 크게 흔들렸어요.',
     '언락':'앞으로 풀릴 물량과 날짜예요. 큰 언락 앞뒤로는 매도 압력이 생기기 쉬워요.',
     '주요 보유자':'코인을 가장 많이 든 지갑들이에요. 거래소·팀·고래 비중으로 물량이 얼마나 몰려 있는지 봐요.',
@@ -1323,7 +1326,9 @@ async function buScan0(full,onProg){const H=36e5,F='https://fapi.binance.com',T=
     if(!S[0]||S[0].t<T)LS.set('od-bu-snap',[{t:now,v:Object.fromEntries(all.map(x=>[x.symbol,Math.round(x.quoteVolume/1e3)]))},...S].slice(0,2));
     LS.set('od-bu-at',{T,t:now,ok:full||o?now:A.ok,f:full?now:A.f});if(found.length)await listTick(false,found.sort((a,b)=>a.st-b.st));dispatchEvent(new CustomEvent('od-ul'));return{all:all.length,n:pick.length,found:found.length}};
   return navigator.locks?navigator.locks.request('od-bu',{ifAvailable:!full},l=>l?go():null):go()}
-setTimeout(()=>{const f=()=>{listTick();buScan().catch(()=>{})};f();setInterval(f,60e3)},9e3);addEventListener('storage',e=>{if(/^od-(ul-(upl|log|at)|bu-at)$/.test(e.key||''))dispatchEvent(new CustomEvent('od-ul'))});
+/* 반등 숏(surge.js)은 다른 화면에서는 필요할 때 불러와요 */
+let SGP=null;const surgeMod=()=>typeof SURGE!=='undefined'?Promise.resolve(SURGE):SGP||(SGP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./surge.js?v=2';s.onload=()=>ok(SURGE);s.onerror=()=>{SGP=null;s.remove();no(new Error('surge.js'))};document.head.appendChild(s)}));
+setTimeout(()=>{const f=()=>{listTick();buScan().catch(()=>{});if(!isPhone())surgeMod().then(m=>m.tick()).catch(()=>{})};f();setInterval(f,60e3)},9e3);addEventListener('storage',e=>{if(/^od-(ul-(upl|log|at)|bu-at)$/.test(e.key||''))dispatchEvent(new CustomEvent('od-ul'))});
 /* 어디 값인지: 폰에 보낸 신호와 같은 값인지, 폰에는 없던 신호인지. 워커와 연결된 기기에서만 붙여요. 바이낸스 현물 상장은 워커가 보지 않아서 늘 사이트에서만 나와요 */
 const phTag=x=>x.ph?' <span class="mu" title="폰에 보낸 알림과 같은 값이에요. Bybit 선물 가격으로 계산해요">폰 알림 값</span>':phOn()&&x.ta&&!x.late?' <span class="mu" title="폰 알림에는 없던 신호예요. 바이낸스 선물 가격으로 여기서 계산했어요">사이트에서만</span>':'';
 /* 거래가 시작된 지 7일이 안 된 코인이면 [상장한 곳, 시작 시각]. 바이낸스 선물 이름으로도 찾아요 (업비트 MEME2 = 바이낸스 MEME) */
@@ -1532,7 +1537,7 @@ function sigLogAdd(e){/* e: {kind, base, sym, p, why, dir?, tp?, sl?} 같은 종
    onchaindesk-siglog.json   실전 기록 {v, clr, L}. 같은 신호(id)는 결과가 더 채워진 쪽. '기록 지우기'를 누른 시각(clr) 이전 신호는 모든 기기에서 지워짐
    onchaindesk-records.json  후보 기록, 새 데이터 조건, 빠짐없는 기간, 과매도 반등, 상장 되돌림 {v, keys}. 이 기기에는 CAP건까지, 여기에는 2만 건까지 둬요
    비밀 gist는 주소를 아는 사람이면 볼 수 있어요. 그래서 매매 일지, 지갑, 알림선, 설정은 여기 넣지 않아요 (전부는 내 워커에, 일지는 일지 페이지가 암호로 잠가서) ---- */
-const SIGF='onchaindesk-siglog.json',RECF='onchaindesk-records.json',GREC=['od-cand-clr','od-cand-log','od-cand-xlog','od-cand-cov','od-os-log','od-ul-log'];
+const SIGF='onchaindesk-siglog.json',RECF='onchaindesk-records.json',GREC=['od-cand-clr','od-cand-log','od-cand-xlog','od-cand-cov','od-os-log','od-ul-log','od-rb-log'];
 function slMerge(a,b,clr){const score=e=>Object.keys(e).length+(e.done?50:0),M=new Map();for(const e of [...(a||[]),...(b||[])]){if(!e||!e.id||e.at<clr)continue;const o=M.get(e.id);if(!o||score(e)>score(o))M.set(e.id,e)}return[...M.values()].sort((x,y)=>x.at-y.at).slice(-CAP[SLK])}
 const ghErr=e=>{const m=e&&e.message||String(e),c=+(/^GitHub (\d+)/.exec(m)||[])[1];return e instanceof SyntaxError?'깃허브에 있는 기록 파일을 읽지 못했어요. 덮어쓰지 않으려고 멈췄어요':c===401?'토큰이 만료됐거나 맞지 않아요':c===403||c===404?'토큰에 gist 권한이 없어요':c?'깃허브가 잠시 답하지 않아요 ('+c+')':e instanceof TypeError?'인터넷이나 깃허브에 연결이 안 돼요':m};
 let recP=null;const sigSync=()=>recP||(recP=sigSync0().then(r=>{if(!r.skip)LS.set('od-rec-st',{t:Date.now()});return r},e=>{LS.set('od-rec-st',{t:LS.get('od-rec-st',{}).t,e:ghErr(e),at:Date.now()});throw e}).finally(()=>{recP=null;bkPaint()}));
