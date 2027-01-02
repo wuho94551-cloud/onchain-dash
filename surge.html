@@ -42,7 +42,7 @@ details .tbl{margin-top:10px;max-height:460px}
 /* 폰: 결과 칸은 수익률 아래에 끝난 까닭과 R */
 @media(max-width:700px){#log td.k{white-space:normal}#log td.k .mu{display:block}}
 </style>
-<link rel="stylesheet" href="./theme.css?v=39">
+<link rel="stylesheet" href="./theme.css?v=40">
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
 </head>
 <body>
@@ -88,7 +88,7 @@ details .tbl{margin-top:10px;max-height:460px}
       <li>점수는 하루에 한 번, 오전 9시에 일봉이 끝난 뒤 바뀌어요. 상장 45일 전에는 점수를 내지 않아요.</li>
     </ul></details>
 </section>
-<script src="./common.js?v=82"></script>
+<script src="./common.js?v=83"></script>
 <script src="./surge.js?v=2"></script>
 <script>
 {
@@ -107,7 +107,7 @@ async function run(){if(busy)return;busy=true;const btn=$('#scan'),st=$('#stat')
 /* 실전 기록: 이 기기에 적힌 것 */
 function drawRec(){const L=LS.get('od-rb-log',[]),D=L.filter(x=>x.net!=null),n=D.length,avg=n?D.reduce((a,x)=>a+x.net,0)/n:0,win=n?D.filter(x=>x.net>0).length/n*100:0;
   $('#rec').innerHTML=(n?`<div class="kp"><div><small>결과가 나온 신호</small><b>${n}건</b><i>${n<30?'30건 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>평균 (손절 폭 대비)</small><b>${avg>0?'+':''}${avg.toFixed(2)}R</b><i>승률 ${win.toFixed(0)}% · 과거 2026년 7~12월 +0.28R</i></div></div>`:'')+
-    (L.length?`<div class="tbl" style="max-height:420px"><table class="pt"><thead><tr><th class="l nm">코인</th><th class="l">들어간 때</th><th>진입가</th><th>손절 폭</th><th class="l">결과</th></tr></thead><tbody>${L.slice(0,100).map(o=>`<tr><td class="l nm">${link(o.s,o.b)}${major(o.b)}</td><td class="l" data-l="때">${hm(o.t)}${o.late?' <span class="mu">나중에 채움</span>':''}</td><td data-l="진입가">${px(o.e)}</td><td data-l="손절 폭">+${o.sp.toFixed(1)}%</td><td class="l" data-l="결과">${o.out?`${OUT[o.out]}${o.net!=null?` (${o.net>0?'+':''}${o.net.toFixed(2)}R)`:''}`:o.half?'절반 덜었고 진행 중':'진행 중'}</td></tr>`).join('')}</tbody></table></div>`:none('아직 적힌 신호가 없어요.'))}
+    (L.length?`<div class="tbl" style="max-height:420px"><table class="pt"><thead><tr><th class="l nm">코인</th><th class="l">들어간 때</th><th>진입가</th><th>손절 폭</th><th class="l">결과</th></tr></thead><tbody>${L.slice(0,100).map(o=>`<tr class="${o.out?'r-fin':'r-on'}"><td class="l nm">${link(o.s,o.b)}${major(o.b)}</td><td class="l" data-l="때">${hm(o.t)}${o.late?' <span class="mu">나중에 채움</span>':''}</td><td data-l="진입가">${px(o.e)}</td><td data-l="손절 폭">+${o.sp.toFixed(1)}%</td><td class="l" data-l="결과">${o.out?`${OUT[o.out]}${o.net!=null?` (${o.net>0?'+':''}${o.net.toFixed(2)}R)`:''}`:o.half?'절반 덜었고 진행 중':'진행 중'}</td></tr>`).join('')}</tbody></table></div>`:none('아직 적힌 신호가 없어요.'))}
 /* 급변 주의: 1시간 정산 + 펀딩 −1.5% 이하. 요청 두 개라 폰에서도 바로 받아요 */
 async function swing(){try{const[PR,FH]=await Promise.all([OD.binTry(()=>OD.fjson('https://fapi.binance.com/fapi/v1/premiumIndex')),OD.FUND.hours()]);if(!FH)throw 0;
     const L=PR.filter(x=>/USDT$/.test(x.symbol)&&OD.FUND.swing(+x.lastFundingRate,OD.FUND.of(FH,x.symbol))).sort((a,b)=>a.lastFundingRate-b.lastFundingRate);
@@ -121,7 +121,7 @@ function drawRb(){const now=Date.now(),all=RB.flatMap(c=>c.sigs.map(o=>({...o,s:
   $('#live').innerHTML=all.filter(o=>now<o.t+H&&!o.out).map(o=>`<div class="live"><h3>${link(o.s,o.b)}${major(o.b)} <span class="mu" style="font-weight:400;font-size:14px">급등 +${(o.pump*100).toFixed(0)}% 뒤 반등이 막힘 · ${clk(o.t+H)}까지만 유효</span></h3><div class="kp"><div><small>지금 가격</small><b>${px(o.p)}</b><i>기준가 ${px(o.e)}</i></div><div><small>손절 (숏)</small><b>${px(o.sl)}</b><i>+${o.sp.toFixed(1)}%</i></div><div><small>절반 익절</small><b>${px(o.t1)}</b><i>손절 폭 1배</i></div><div><small>나머지 익절</small><b>${px(o.t2)}</b><i>손절 폭 2배</i></div></div></div>`).join('');
   const W=RB.filter(c=>c.act&&!c.used&&c.pump>=SURGE.RB.PUMP).sort((a,b)=>b.below-a.below);
   $('#wait').innerHTML=W.length?`<div class="tbl"><table class="pt"><thead><tr><th class="l nm">코인</th><th>급등 크기</th><th class="l">상태</th><th>지금 가격</th><th>꼭대기 VWAP</th><th>선까지</th></tr></thead><tbody>${W.map(c=>`<tr><td class="l nm">${link(c.s,c.b)}${major(c.b)}</td><td data-l="급등">+${(c.pump*100).toFixed(0)}%</td><td class="l" data-l="상태">${c.below>=SURGE.RB.BELOW?'준비됨 · 선까지 반등 기다림':c.below?`꺾이는 중 · 선 아래 ${c.below}/${SURGE.RB.BELOW}봉`:'아직 선 위'}</td><td data-l="가격">${px(c.p)}</td><td data-l="VWAP">${px(c.vw)}</td><td data-l="선까지">${c.vw>c.p?'+':''}${((c.vw/c.p-1)*100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div>`:none('지금은 150% 넘게 오른 뒤 신호를 기다리는 코인이 없어요.');
-  $('#log').innerHTML=all.length?`<div class="tbl"><table class="pt"><thead><tr><th class="l nm">코인</th><th class="l">들어간 때</th><th>진입가</th><th>손절 폭</th><th class="l">결과</th></tr></thead><tbody>${all.map(o=>`<tr><td class="l nm">${link(o.s,o.b)}${major(o.b)}</td><td class="l" data-l="때">${hm(o.t)}</td><td data-l="진입가">${px(o.e)}</td><td data-l="손절 폭">+${o.sp.toFixed(1)}%</td><td class="l" data-l="결과">${o.out?`${OUT[o.out]} (${o.R>0?'+':''}${o.R.toFixed(2)}R)`:o.half?'절반 덜었고 진행 중':'진행 중'}</td></tr>`).join('')}</tbody></table></div><p class="sub">결과의 R은 수수료와 펀딩비를 빼기 전이에요.</p>`:none('최근 7일 동안 신호가 없었어요. 1년에 30~80번쯤 나와요.')}
+  $('#log').innerHTML=all.length?`<div class="tbl"><table class="pt"><thead><tr><th class="l nm">코인</th><th class="l">들어간 때</th><th>진입가</th><th>손절 폭</th><th class="l">결과</th></tr></thead><tbody>${all.map(o=>`<tr class="${o.out?'r-fin':'r-on'}"><td class="l nm">${link(o.s,o.b)}${major(o.b)}</td><td class="l" data-l="때">${hm(o.t)}</td><td data-l="진입가">${px(o.e)}</td><td data-l="손절 폭">+${o.sp.toFixed(1)}%</td><td class="l" data-l="결과">${o.out?`${OUT[o.out]} (${o.R>0?'+':''}${o.R.toFixed(2)}R)`:o.half?'절반 덜었고 진행 중':'진행 중'}</td></tr>`).join('')}</tbody></table></div><p class="sub">결과의 R은 수수료와 펀딩비를 빼기 전이에요.</p>`:none('최근 7일 동안 신호가 없었어요. 1년에 30~80번쯤 나와요.')}
 function drawScore(){const L=SC.filter(x=>filt==='all'||!!x.m===(filt==='moved'));
   $('#score').innerHTML=L.length?`<div class="tbl" style="max-height:520px"><table class="pt"><thead><tr><th class="l nm">코인</th><th>점수</th><th class="l">구분</th><th class="l">지금 상태</th><th>30일 고저 폭</th></tr></thead><tbody>${L.slice(0,80).map(x=>`<tr><td class="l nm">${link(x.s,x.b)}</td><td data-l="점수">${x.sc.toFixed(1)}</td><td class="l" data-l="구분">${x.sc>=16?'<b>높음</b>':'조금 높음'}</td><td class="l" data-l="상태">${x.m?'이미 한 번 튐':'아직 조용함'}${Date.now()-x.born<240*DAY&&!x.m?' <span class="mu">새 상장 · 확률 확인 안 됨</span>':''}</td><td data-l="30일 폭">${(x.w*100).toFixed(0)}%</td></tr>`).join('')}</tbody></table></div>`:none('지금은 10점 넘는 코인이 없어요.')}
 $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;for(const x of $('#flt').children){const on=x===b;x.className=on?'':'ghost';x.setAttribute('aria-pressed',on)}if(SC)drawScore()};

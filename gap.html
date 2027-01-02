@@ -65,7 +65,7 @@ table.ov tbody tr{cursor:pointer}
 .tag{font-size:12px;color:var(--mute);font-family:var(--sans)}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=39">
+<link rel="stylesheet" href="./theme.css?v=40">
 </head>
 <body>
 <nav class="top"><div class="band"></div></nav>
@@ -225,7 +225,7 @@ table.ov tbody tr{cursor:pointer}
     </ul>
   </details>
 </section>
-<script src="./common.js?v=82"></script>
+<script src="./common.js?v=83"></script>
 <script>
 {
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -440,7 +440,7 @@ const CHS={};
 const rxs=v=>v>=10?v.toFixed(1)+'×':v>=2?v.toFixed(2)+'×':v.toFixed(3)+'×';
 function chart(id,kind){if(CHS[id])return CHS[id];const box=$('#'+id),L=LightweightCharts;
   const c=L.createChart(box.querySelector('.cv'),{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:cvar('--mute'),fontFamily:'JetBrains Mono, monospace',fontSize:11},
-    grid:{vertLines:{visible:false},horzLines:{color:cvar('--line')}},rightPriceScale:{borderColor:cvar('--line'),mode:kind==='ratio'?1:0,scaleMargins:{top:.14,bottom:.08}},
+    grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{borderColor:cvar('--line'),mode:kind==='ratio'?1:0,scaleMargins:{top:.14,bottom:.08}},
     timeScale:{borderColor:cvar('--line'),timeVisible:true,secondsVisible:false,tickMarkFormatter:(t,ty)=>{const d=new Date(t*1000);return ty<3?`${d.getMonth()+1}/${d.getDate()}`:hm(t*1000)}},
     localization:{locale:'ko-KR',timeFormatter:t=>dt(t*1000),priceFormatter:kind==='ratio'?rxs:(v=>(v*100).toFixed(1)+'%')},crosshair:{mode:0},...OD.CHART_NAV,handleScale:{...OD.CHART_NAV.handleScale,axisPressedMouseMove:{time:true,price:false}}});OD.chartNav(c,box.querySelector('.cv'));
   const o={c,kind,box,ser:[],ref:null,rows:new Map()};
@@ -468,7 +468,7 @@ function draw(id,kind,rows,series,opt={}){const box=$('#'+id),emp=box.querySelec
   for(const r of rows)if(opt.tip){const x=opt.tip(r);if(x)o.rows.set(Math.floor(r.t/1000),x)}
   if(opt.fit!==false)o.c.timeScale().fitContent()}
 const legend=(el,series,extra='')=>{$(el).innerHTML=series.map(s=>`<span><i class="${s.dots?'dot':''}" style="background:${s.gray?'var(--mute)':`var(${s.col})`}"></i>${esc(s.n)}</span>`).join('')+extra};
-addEventListener('od-theme',()=>{for(const o of Object.values(CHS)){o.c.applyOptions({layout:{textColor:cvar('--mute')},grid:{horzLines:{color:cvar('--line')}},rightPriceScale:{borderColor:cvar('--line')},timeScale:{borderColor:cvar('--line')}})}drawHist(item());if(LASTRB)LASTRB()});
+addEventListener('od-theme',()=>{for(const o of Object.values(CHS)){o.c.applyOptions({layout:{textColor:cvar('--mute')},rightPriceScale:{borderColor:cvar('--line')},timeScale:{borderColor:cvar('--line')}})}drawHist(item());if(LASTRB)LASTRB()});
 
 /* ---- 화면: 감시 목록 ---- */
 let S={},GEN=0,CEX=null,cexAt=0,LPEV=null,lpSeen=null,LAST=null;

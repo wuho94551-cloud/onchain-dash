@@ -73,7 +73,7 @@ async function binWait(h=BINF,max=5*60e3+5e3){for(;;){const b=binBlock(h),w=b?b.
 async function binTry(fn,n=3,onWait){for(;;){try{return await fn()}catch(e){if(!e||!e.binBlock||n--<=0)throw e;if(onWait)onWait();if(!await binWait(e.host))throw e}}}
 /* 노란 띠(막힘)와 작은 안내(한도에 맞춰 천천히). 띠가 사라질 때 'od-bin-up' */
 function binBanner(){const at=()=>binBlock()||binBlock(BINS);let el=document.getElementById('od-blk');if(!at()){if(el){el.remove();binUp()}return}if(el)return;
-  el=document.createElement('div');el.id='od-blk';el.style.cssText='position:sticky;top:0;z-index:45;background:#e0a33a;color:#161614;font-size:14px;line-height:1.5;padding:8px 14px;text-align:center';
+  el=document.createElement('div');el.id='od-blk';el.style.cssText='position:sticky;top:0;z-index:45;background:var(--actbg);color:var(--ink);border-bottom:1px solid var(--act);font-size:14px;line-height:1.5;padding:8px 14px;text-align:center';
   el.innerHTML='<span role="status">바이낸스가 요청이 많다고 잠시 막았어요.</span> <b aria-hidden="true"></b> 풀리면 알아서 다시 받아요. 그때까지 바이낸스 숫자는 비어 있거나 막히기 전 값이에요. 계정이나 거래와는 상관없어요. <button type="button" style="background:none;border:0;padding:3px 6px;margin:-3px 0;min-height:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">자세히</button>';
   el.querySelector('button').onclick=e=>{e.stopPropagation();openNet()};(document.body||document.documentElement).prepend(el);
   (function tick(){const b=at();if(!b||!el.isConnected)return binBanner();const s=Math.ceil((b.until-Date.now())/1e3);el.querySelector('b').textContent=s<=120?s+'초 뒤':new Date(b.until).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+'에';setTimeout(tick,s<=121?1000:15e3)})()}
@@ -188,7 +188,7 @@ const shcss=`.od-sync{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.4
 .odl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:6px 0 0;font-family:var(--sans);align-items:center}
 .odl span{color:var(--mute)}.odl a{color:var(--ink);text-underline-offset:3px}
 .odl button{background:transparent;border:1px solid var(--line);color:var(--ink);min-height:32px;padding:0 10px;font:inherit;font-size:13px;cursor:pointer}
-.odl button[aria-pressed=true]{color:#c99400;border-color:#c99400}`;
+.odl button[aria-pressed=true]{color:var(--act);border-color:var(--act)}`;
 function shellStyle(){if(document.getElementById('od-shcss'))return;const st=document.createElement('style');st.id='od-shcss';st.textContent=shcss;document.head.appendChild(st)}
 /* 브라우저 알림 상태: 마우스가 있는 기기에서만 물어봐요 */
 const noteState=()=>'Notification'in window&&matchMedia('(hover:hover)').matches?Notification.permission:'';
@@ -245,13 +245,13 @@ const netBad=L=>L?Object.entries(L.S).filter(([k,v])=>!v.ok).map(([k])=>k):[];
 const netName=k=>k==='worker'?'폰 알림 워커':(NETS.find(n=>n[0]===k)||[])[1]||k;
 /* 바이낸스는 마지막 확인보다 지금 막혔는지가 먼저 */
 const netLive=()=>{const L=netGet();if(L&&L.S)for(const[k,h]of[['binF',BINF],['binS',BINS]]){const b=binBlock(h),v=L.S[k];if(b)L.S[k]={ok:false,blk:b.until,code:b.code};else if(v&&v.blk)L.S[k]={ok:true,code:200,ms:0}}return L};
-function netPaint(){const b=document.getElementById('od-net');if(!b)return;const L=netLive(),bad=netBad(L),c=!L?'var(--mute)':!bad.length?'#1f9d63':bad.includes('binF')||bad.length>=3?'#d23b3b':'#e0a33a';
+function netPaint(){const b=document.getElementById('od-net');if(!b)return;const L=netLive(),bad=netBad(L),c=!L?'var(--mute)':!bad.length?'var(--ok)':bad.includes('binF')||bad.length>=3?'var(--bad)':'var(--act)';
   b.innerHTML=`<i style="display:block;width:10px;height:10px;border-radius:50%;background:${c};margin:0 auto"></i>`;const t=!L?'연결 상태 확인 중':!bad.length?'연결 상태: 모두 정상':'연결 안 됨: '+bad.map(netName).join(', ');b.title=t;b.setAttribute('aria-label',t);
   const p=document.querySelector('.od-netp');if(p)netPanel(p)}
 function netPanel(p){const L=netLive(),tm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
   /* 이 브라우저(차트 사이트 포함)가 최근 1분에 쓴 양과, 한 시간 안에 거절당했다면 그때 쓴 양 */
   const binUse=h=>{const m=BINLIM[h][0],b=LS.get(binKey(h),null),pc=v=>Math.round(v/m*100)+'%';return`. 최근 1분 동안 이 브라우저가 쓴 양은 한도의 ${pc(binUsed(h))}`+(b&&b.at&&Date.now()-b.at<36e5?`. ${tm(b.at)}에 거절됐고 그때 쓴 양은 ${pc(b.u||0)}`+((b.u||0)<m*.7?'라서, 같은 인터넷의 다른 기기나 프로그램이 한도를 함께 쓴 것 같아요':'예요'):'')};
-  const row=(k,nm,use)=>{const v=L&&L.S[k];const st=!v?['확인 중','var(--mute)']:v.lim?['정상 (요청이 많아 잠시 쉬는 중)','#1f9d63']:k==='worker'&&v.ok&&v.v<WORKER_V?[`옛 버전 (v${v.v}) · 폰 알림에서 새 코드로 바꿔 주세요`,'#e0a33a']:v.ok?[v.ms>3000?`느림 ${(v.ms/1000).toFixed(1)}초`:v.ms?`정상 ${v.ms}ms`:'정상',v.ms>3000?'#e0a33a':'#1f9d63']:v.blk?[`막힘 · ${tm(v.blk)}쯤 풀려요`,'#d23b3b']:[v.to?'응답 없음 (8초)':v.code?`거절 (HTTP ${v.code})`:'연결 실패','#d23b3b'];
+  const row=(k,nm,use)=>{const v=L&&L.S[k];const st=!v?['확인 중','var(--mute)']:v.lim?['정상 (요청이 많아 잠시 쉬는 중)','var(--ok)']:k==='worker'&&v.ok&&v.v<WORKER_V?[`옛 버전 (v${v.v}) · 폰 알림에서 새 코드로 바꿔 주세요`,'var(--act)']:v.ok?[v.ms>3000?`느림 ${(v.ms/1000).toFixed(1)}초`:v.ms?`정상 ${v.ms}ms`:'정상',v.ms>3000?'var(--act)':'var(--ok)']:v.blk?[`막힘 · ${tm(v.blk)}쯤 풀려요`,'var(--bad)']:[v.to?'응답 없음 (8초)':v.code?`거절 (HTTP ${v.code})`:'연결 실패','var(--bad)'];
     return`<div style="padding:9px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-weight:600">${esc(nm)}</b><span style="color:${st[1]};white-space:nowrap">● ${esc(st[0])}</span></div><div style="font-size:12px;color:var(--mute);margin-top:2px">${esc(use)}</div></div>`};
   p.innerHTML=`<header><b>연결 상태</b><button type="button" data-re>지금 다시 확인</button></header>`+NETS.map(n=>row(n[0],n[1],n[3]+(n[0]==='binF'?binUse(BINF):n[0]==='binS'?binUse(BINS):''))).join('')+(workerCfg()?row('worker','폰 알림 워커','사이트를 꺼도 오는 텔레그램 알림과 신호 기록'):`<div style="padding:9px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px"><b style="font-weight:600">폰 알림 워커</b><span style="color:var(--mute);white-space:nowrap">● 이 기기는 연결 안 됨</span></div><div style="font-size:12px;color:var(--mute);margin-top:2px"><a href="./alert.html">폰 알림</a> 3번에서 워커 주소와 SITE_KEY를 넣으면 연결돼요</div></div>`)+
     `<div style="padding:9px 12px;font-size:12px;color:var(--mute)">${L?tm(L.t)+' 확인 · ':''}사이트를 열 때 10분에 한 번 확인해요. 계정이나 로그인과는 상관없는 공개 시세 연결이에요.</div>`;
@@ -339,7 +339,7 @@ const keepStore=()=>{if(navigator.storage?.persist&&!/Firefox/.test(navigator.us
 /* 이 기기의 기록이 다른 곳에도 있는지. 없으면 까닭 한 줄 */
 function bkBad(){const g=LS.get('od-rec-st',{}),D=864e5,ago=t=>Date.now()-(t||0),tok=!!localStorage.getItem('od-gh-token');if(ago(g.t)<2*D||ago(LS.get('od-bk-w',{}).t)<8*D)return'';
   if(tok&&g.e)return'깃허브에 기록을 저장하지 못하고 있어요: '+g.e;const n=tok||ago(+localStorage.getItem('od-bk-at'))<30*D?0:bkRec();return n<30?'':`기록 ${n.toLocaleString()}건이 이 브라우저에만 있어요`}
-function bkPaint(){const b=document.getElementById('od-sync');if(!b)return;const t=bkBad();let d=b.querySelector('i');if(t&&!d){d=document.createElement('i');d.className='od-phd';d.style.cssText='display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;vertical-align:middle;background:#e0a33a';b.append(d)}else if(!t&&d)d.remove();b.title=t||'설정 옮기기 · 백업';b.setAttribute('aria-label',t?'백업 · '+t:b.title);
+function bkPaint(){const b=document.getElementById('od-sync');if(!b)return;const t=bkBad();let d=b.querySelector('i');if(t&&!d){d=document.createElement('i');d.className='od-phd';d.style.cssText='display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;vertical-align:middle;background:var(--act)';b.append(d)}else if(!t&&d)d.remove();b.title=t||'설정 옮기기 · 백업';b.setAttribute('aria-label',t?'백업 · '+t:b.title);
   dispatchEvent(new Event('od-bk'))}
 function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();
   const o=syncKeys(),phone=matchMedia('(hover:none)').matches,at=+localStorage.getItem('od-bk-at')||0;
@@ -362,7 +362,7 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();
   /* 읽은 백업을 보여 주고, 누르면 합치기 */
   const offer=(d,t,m,b)=>{m.textContent=`${bkWhen(t)}에 저장한 것이에요. ${bkSum(d)}. 설정은 그때 것으로 바뀌고, 기록·관심 코인·저장 지갑은 지금 것에 합쳐져요.`;b.hidden=false;b.textContent='이 기기에 합치기';b.onclick=()=>{try{done(syncPut(d),m)}catch(e){fail(e,m)}}};
   /* 저절로 하는 백업: 깃허브(기록)와 내 워커(전부)의 상태 한 줄씩 */
-  const am=q('[data-amsg]'),line=(c,h)=>`<div class="au"><i style="background:${c}"></i><span>${h}</span></div>`,OKC='#1f9d63',WC='#e0a33a',NO='#9a9a9a';
+  const am=q('[data-amsg]'),line=(c,h)=>`<div class="au"><i style="background:${c}"></i><span>${h}</span></div>`,OKC='var(--ok)',WC='var(--act)',NO='var(--mute)';
   const form=`<form data-tk><input type="password" placeholder="깃허브 토큰" aria-label="깃허브 토큰" autocomplete="off"><button type="submit">넣기</button><a href="https://github.com/settings/tokens/new?scopes=gist&description=OnchainDesk" target="_blank" rel="noopener">토큰 만들기</a></form>`;
   const paint=()=>{if(!p.isConnected)return removeEventListener('od-bk',paint);const ti=q('[data-tk] input');if(ti&&(ti.value||ti===document.activeElement))return;const g=LS.get('od-rec-st',{}),w=LS.get('od-bk-w',{}),h=whGet(),W=workerCfg(),n=bkRec().toLocaleString(),tok=!!localStorage.getItem('od-gh-token'),A=`<b>기록 ${n}건</b> (깃허브)`,B='<b>설정·지갑·일지까지 전부</b> (내 워커)',ph=t=>`<a href="./alert.html">${t}</a>`;
     q('[data-au]').innerHTML=(!tok?line(NO,`${A}: 토큰을 넣으면 한 시간에 한 번 내 깃허브의 비밀 gist에 저장해요. 다른 기기에 같은 토큰을 넣으면 하나로 합쳐져요.${form}`):g.e?line(WC,`${A}: 저장하지 못했어요. ${esc(g.e)}.${g.t?` 마지막 저장 ${bkWhen(g.t)}.`:''}${/토큰/.test(g.e)?form:''}`):g.t?line(OKC,`${A}: ${bkWhen(g.t)} 저장. 같은 토큰을 넣은 기기끼리 합쳐져요.`):line(NO,`${A}: 곧 처음으로 저장해요.`))+
@@ -510,6 +510,9 @@ function setupSt(k){const S=SETUP[k],x=studySet(k),ok=Math.round(x.ok*100);
     rg=y.n>=20?` · 지금 같은 BTC ${nm}(30일 ${r30})에는 ${y.n}건 중 ${Math.round(y.ok*100)}% 맞음, 거래당 ${sPct(y.a15)}${S.fam==='L'?'':' (손절 15%, 펀딩비를 빼기 전)'}${y.ok<.55&&!weak?' ⚠':''}`:` · 지금 같은 BTC ${nm}(30일 ${r30}) 사례는 ${y.n}건뿐이라 판단하기 어려워요`}
   return (S.fam==='L'?`과거 ${x.n}건 · 3일 뒤 오른 비율 ${ok}% · 거래당 ${sPct(x.a15)} (바로 진입, 손절 15%, 3일 보유)`:`과거 ${x.n}건 · 3일 뒤 내린 비율 ${ok}% · 3일 뒤 중앙값 ${sPct(x.med)} · 숏은 손절 15%면 ${sPct(x.a15)}, 30%면 ${sPct(x.a30)} (펀딩비를 빼기 전. 일부가 몇 배로 튀는 꼬리 위험) · ${(h=>`펀딩비까지 뺀 ${h.src}은 손절 15%면 ${sPct(h.a15)}, 30%면 ${sPct(h.a30)}`)(hotShort(k))}`)+weak+rg+(k==='hotS'?' · 진입 시험(2026-12-03, 1년 747건, 펀딩비 포함): 신호 뒤 고점에서 10% 꺾인 종가에 숏, 손절 15%, 2일 보유면 거래당 +0.9% · 승률 58%. BTC 상승기에는 우위 없음':'')}
 /* 지금 BTC 장세: 직전에 닫힌 일봉 기준 30일 수익률 (연구 페이지와 같은 기준) */
+/* 지난 장세: 차트 맨 아래 띠. regimeNow와 같은 기준(그날 전에 끝난 일봉까지의 30일 수익률 ±10%)을 날마다 매긴 것. Map(그날 0시 초 → u·f·d), 한 시간 기억 */
+let RGH=null,RGT=0;function regimeHist(){if(RGH&&Date.now()-RGT<36e5)return RGH;RGT=Date.now();
+  RGH=fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=1000').then(D=>{const M=new Map();for(let i=31;i<D.length;i++){const x=+D[i-1][4]/+D[i-31][4]-1;M.set(D[i][0]/1000,x>=.1?'u':x<=-.1?'d':'f')}return M}).catch(e=>{RGH=null;throw e});return RGH}
 async function regimeNow(){try{const c=JSON.parse(localStorage.getItem('od-regime')||'null');if(c&&Date.now()-c.t<36e5)return c}catch(e){}
   try{const r=await fjson('https://fapi.binance.com/fapi/v1/klines?symbol=BTCUSDT&interval=1d&limit=33');const D=r.filter(k=>k[6]<Date.now());if(D.length<31)return null;const x=+D.at(-1)[4]/+D.at(-31)[4]-1,o={t:Date.now(),g:x>=.1?'u':x<=-.1?'d':'f',r:x};localStorage.setItem('od-regime',JSON.stringify(o));return o}catch(e){return null}}
 const setupAt=()=>{const ss=studyNow();return`연구 ${new Date(ss.at).toLocaleDateString('ko-KR')} 기준 (${ss.n}종목, ${ss.days}일, 수수료 0.15% 반영)`};
@@ -1048,9 +1051,13 @@ function volumeProfile(K,nb=48){
 /* ---- 캔들 색 설정 (모든 차트 공통, 기기마다 저장) ---- */
 const isDark=()=>{const m=cvar('--bg').match(/[\d.]+/g);return m?(+m[0]+ +m[1]+ +m[2])/3<128:false};
 const hexOf=c=>{const m=c.match(/[\d.]+/g);return m?'#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('').toUpperCase():'#808080'};
-const defCol=()=>{const dk=isDark(),u=['#5B9CF6',1],d=[dk?'#D1D4DC':'#5C5F66',1];return{v:4,prev:false,body:{on:true,up:[...u],dn:[...d]},border:{on:true,up:[...u],dn:[...d]},wick:{on:true,up:[...u],dn:[...d]}}};
-const PRESETS=[['기본(파랑·회색)',null],['초록·빨강 채움',['GREENRED']],['민트·화이트',['#81D8D0','#FFFFFF']],['초록·빨강',['#26A69A','#EF5350']],['빨강·파랑',['#E8384F','#2F6BFF']],['흑백',['#9E9E9E','#424242']]];
-const getCol=()=>{try{const s=JSON.parse(localStorage.getItem('odc-col'));if(s&&s.body&&s.v===4)return s}catch(e){}return defCol()};
+/* 기본: 오른 봉 초록, 내린 봉 회색, 거래량이 앞 20봉 평균의 2.5배를 넘은 봉은 진하게 (theme.css --cu·--cd·--cub·--cdb). def는 저장하지 않고 색으로 알아봐요.
+   예전 기본(파랑·회색)이 저장돼 있으면 새 기본으로 보고, 새 설정 창에서 직접 고른 것(c)은 그대로 둬요 */
+const OLDDEF=['#5B9CF6/#D1D4DC','#5B9CF6/#5C5F66'],NEWDEF=['#129A86/#A09B95','#26A69A/#6F7686'];
+const isDef=s=>['body','border','wick'].every(k=>{const x=s[k],p=x.up[0]+'/'+x.dn[0];return x.on&&x.up[1]===1&&x.dn[1]===1&&(NEWDEF.includes(p)||!s.c&&OLDDEF.includes(p))});
+const defCol=()=>{const u=[hexOf(cvar('--cu')),1],d=[hexOf(cvar('--cd')),1];return{v:4,prev:false,body:{on:true,up:[...u],dn:[...d]},border:{on:true,up:[...u],dn:[...d]},wick:{on:true,up:[...u],dn:[...d]}}};
+const PRESETS=[['기본(초록·회색)',null],['파랑·회색',['#5B9CF6','#5C5F66']],['초록·빨강 채움',['GREENRED']],['민트·화이트',['#81D8D0','#FFFFFF']],['초록·빨강',['#26A69A','#EF5350']],['빨강·파랑',['#E8384F','#2F6BFF']],['흑백',['#9E9E9E','#424242']]];
+const getCol=()=>{try{const s=JSON.parse(localStorage.getItem('odc-col'));if(s&&s.body&&s.v===4)return isDef(s)?{...defCol(),prev:!!s.prev}:s}catch(e){}return defCol()};
 const setCol=s=>{s.v=4;localStorage.setItem('odc-col',JSON.stringify(s));window.dispatchEvent(new Event('odc-col'))};
 const rgba=([hx,a])=>{const n=parseInt(hx.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
 const PAL=(()=>{const g=['#FFFFFF','#EBEBEB','#D6D6D6','#BDBDBD','#9E9E9E','#808080','#616161','#424242','#262626','#000000'];
@@ -1087,7 +1094,7 @@ function colorPanel(box){
     ${rows.map(([k,l])=>`<div class="r"><b>${l} · 상승 · 하락</b><input type="checkbox" data-on="${k}" ${s[k].on?'checked':''} aria-label="${l} 보이기">${sw(k,'up')}${sw(k,'dn')}</div>`).join('')}
     <div class="pre"><b style="font-weight:500;align-self:center;margin-right:6px">색 바로 고르기</b>${PRESETS.map(([n],i)=>`<button type="button" data-p="${i}">${n}</button>`).join('')}</div>
     <div class="ft"><button type="button" data-a="cancel">취소</button><button type="button" class="ok" data-a="ok">확인</button></div>`};
-  const live=()=>{s.v=4;localStorage.setItem('odc-col',JSON.stringify(s));window.dispatchEvent(new Event('odc-col'))};
+  const live=()=>{s.v=4;s.c=1;localStorage.setItem('odc-col',JSON.stringify(s));window.dispatchEvent(new Event('odc-col'))};
   draw();box.hidden=false;
   box.onchange=e=>{const t=e.target;if(t.dataset.prev!=null)s.prev=t.checked;else if(t.dataset.on)s[t.dataset.on].on=t.checked;live()};
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -1100,12 +1107,12 @@ function colorPanel(box){
 /* mount a chart into an element. returns {setSymbol, destroy} */
 async function mountChart(host,base,opt={}){
   style();await loadLWC();
-  host.innerHTML=`<div class="odc-tools" data-r="tools"></div><div class="odc-set" data-r="set" hidden></div><div class="odc-wrap" data-r="wrap"><canvas class="vp" data-r="vp"></canvas></div><div class="odc-info" data-r="info"></div><p class="odc-note"><span data-r="src">Binance 무기한 선물 캔들</span> · 오른쪽 막대는 화면에 보이는 구간의 볼륨 프로파일 (진한 선 POC, 점선 VAH·VAL, 옅은 칸은 매물 공백 LVN). 차트를 움직이면 다시 계산돼요.</p>`;
+  host.innerHTML=`<div class="odc-tools" data-r="tools"></div><div class="odc-set" data-r="set" hidden></div><div class="odc-wrap" data-r="wrap"><canvas class="vp" data-r="vp"></canvas></div><div class="odc-info" data-r="info"></div><p class="odc-note"><span data-r="src">Binance 무기한 선물 캔들</span> · 오른쪽 막대는 화면에 보이는 구간의 볼륨 프로파일 (진한 선 POC, 점선 VAH·VAL, 옅은 칸은 매물 공백 LVN). 차트를 움직이면 다시 계산돼요. 가격표의 %는 지금 가격에서 그 선까지예요. 거래량이 앞 20봉 평균의 2.5배를 넘은 봉은 진한 색이에요.<span data-r="rg" hidden> 맨 아래 띠는 BTC 30일 장세예요 (<span style="color:var(--ok)">■</span> 상승기 <span style="color:var(--cd)">■</span> 횡보기 <span style="color:var(--bad)">■</span> 하락기).</span></p>`;
   const $=r=>host.querySelector(`[data-r="${r}"]`);const wrap=$('wrap'),cv=$('vp');
-  let tf=opt.tf||localStorage.getItem('odc-tf')||'60',sym=null,K=[],vp=null,lines=[],dec=-1;
+  let tf=opt.tf||localStorage.getItem('odc-tf')||'60',sym=null,K=[],vp=null,lines=[],dec=-1,AL=[],alines=[];
   let ink=cvar('--ink'),mute=cvar('--mute'),line=cvar('--line');
   const chart=LightweightCharts.createChart(wrap,{autoSize:true,layout:{background:{type:'solid',color:'transparent'},textColor:mute,fontFamily:'JetBrains Mono, monospace',fontSize:11},
-    grid:{vertLines:{color:alpha(line,.05)},horzLines:{color:alpha(line,.07)}},rightPriceScale:{borderColor:line,scaleMargins:{top:.08,bottom:.22}},timeScale:{borderColor:line,timeVisible:true,secondsVisible:false},crosshair:{mode:0},
+    grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{borderColor:line,scaleMargins:{top:.08,bottom:.22}},timeScale:{borderColor:line,timeVisible:true,secondsVisible:false},crosshair:{mode:0},
     localization:CHART_LOC,...CHART_NAV});chartNav(chart,wrap);
   const cs=chart.addCandlestickSeries({});
   let COL=getCol();
@@ -1113,7 +1120,7 @@ async function mountChart(host,base,opt={}){
     cs.applyOptions({upColor:c.body.on?rgba(c.body.up):T,downColor:c.body.on?rgba(c.body.dn):T,borderVisible:c.border.on,borderUpColor:rgba(c.border.up),borderDownColor:rgba(c.border.dn),wickVisible:c.wick.on,wickUpColor:rgba(c.wick.up),wickDownColor:rgba(c.wick.dn)})};
   applyCol();
   const vs=chart.addHistogramSeries({priceScaleId:'v',priceFormat:{type:'volume'},color:mute});
-  chart.priceScale('v').applyOptions({scaleMargins:{top:.82,bottom:0}});
+  chart.priceScale('v').applyOptions({scaleMargins:{top:.82,bottom:.035}});
   wrap.insertBefore(cv,wrap.firstChild);
   const tools=$('tools');
   const renderTools=()=>{tools.innerHTML=TFS.map(([v,l])=>`<button type="button" data-tf="${v}" aria-pressed="${v===tf}">${l}</button>`).join('')+'<span class="sp"></span><button type="button" data-set>차트 설정</button>'+(opt.links!==false?`<a href="./watch.html#${encodeURIComponent(base)}">호가 감시 →</a><a href="./coin.html#${encodeURIComponent(base)}">코인 분석 →</a>${csu?`<a href="${esc(csu)}" target="od-chart" title="${CHARTTIP}">차트 사이트 →</a>`:''}`:'')};
@@ -1130,26 +1137,39 @@ async function mountChart(host,base,opt={}){
       const h=Math.max(1,Math.abs(yA-yB)-1),w=vp.bins[i]/mx*maxW;const inVA=i>=vp.lo&&i<=vp.hi;
       g.globalAlpha=i===vp.poc?.5:inVA?.26:.12;g.fillStyle=i===vp.poc?ink:mute;g.fillRect(x1-w,Math.min(yA,yB),w,h)}
     g.globalAlpha=1;
+    /* 맨 아래 띠: 그 봉 때의 BTC 장세. 바뀐 곳에는 세로 점선 */
+    if(RG){const ts=chart.timeScale(),yB=H-ts.height(),xs=i=>ts.logicalToCoordinate(i),hw=(ts.options().barSpacing||6)/2,CL={u:cvar('--ok'),f:cvar('--cd'),d:cvar('--bad')};
+      let a=Math.max(0,Math.floor(r.from));const z=Math.min(K.length-1,Math.ceil(r.to));g.save();g.beginPath();g.rect(0,0,W-psw,yB);g.clip();
+      while(a<=z){let b=a;const k=RG[a];while(b<z&&RG[b+1]===k)b++;const x=xs(a)-hw,e=xs(b)+hw;
+        if(k){g.fillStyle=CL[k];g.fillRect(x,yB-7,e-x,6)}
+        if(b<z&&k&&RG[b+1]){g.strokeStyle=mute;g.globalAlpha=.5;g.setLineDash([3,4]);g.beginPath();g.moveTo(e,0);g.lineTo(e,yB-8);g.stroke();g.globalAlpha=1}
+        a=b+1}
+      g.restore()}
+    const last=K.at(-1).close,far=p=>{const v=(p/last-1)*100;return(v>=0?' +':' −')+Math.abs(v).toFixed(1)+'%'};
     for(const l of lines)cs.removePriceLine(l);lines=[
-      cs.createPriceLine({price:vp.POC,color:alpha(ink,.45),lineWidth:1,lineStyle:0,axisLabelVisible:true,title:'POC'}),
-      cs.createPriceLine({price:vp.VAH,color:alpha(mute,.4),lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'VAH'}),
-      cs.createPriceLine({price:vp.VAL,color:alpha(mute,.4),lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'VAL'})];
-    const last=K.at(-1).close,ib=Math.floor((last-vp.L)/vp.st),inL=vp.lvn.includes(ib);
+      cs.createPriceLine({price:vp.POC,color:alpha(ink,.45),lineWidth:1,lineStyle:0,axisLabelVisible:true,title:'POC'+far(vp.POC)}),
+      cs.createPriceLine({price:vp.VAH,color:alpha(mute,.4),lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'VAH'+far(vp.VAH)}),
+      cs.createPriceLine({price:vp.VAL,color:alpha(mute,.4),lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'VAL'+far(vp.VAL)})];
+    const ib=Math.floor((last-vp.L)/vp.st),inL=vp.lvn.includes(ib);
     const f=n=>n>=1000?n.toLocaleString('en-US',{maximumFractionDigits:2}):n>=1?(+n.toFixed(4)).toString():n.toPrecision(4);
     $('info').innerHTML=`<span><i>현재가</i>${f(last)}</span><span><i>POC</i>${f(vp.POC)}</span><span><i>VAH</i>${f(vp.VAH)}</span><span><i>VAL</i>${f(vp.VAL)}</span><span><i>위치 (보이는 구간)</i>${last>vp.VAH?'가치 영역 위':last<vp.VAL?'가치 영역 아래':'가치 영역 안'}${inL?' · 매물 공백(LVN) 안':''}</span>`;
   }
+  /* 봉마다 BTC 장세(g). 장세를 못 받으면 띠만 안 그려요 */
+  let RG=null;const setRG=async()=>{try{const D=await regimeHist(),k=K;if(!D||!k.length)return;const day=tf==='D';RG=k.map(x=>D.get(Math.floor((x.time-(day?0:CHART_TZ))/86400)*86400)||'');const e=$('rg');if(e)e.hidden=!RG.some(Boolean);sched()}catch(e){}};
   let raf=0;const sched=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(drawVP)};
   chart.timeScale().subscribeVisibleLogicalRangeChange(sched);
   const ro=new ResizeObserver(sched);ro.observe(wrap);
   let mq;const watchDpr=()=>{mq=matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);mq.addEventListener('change',()=>{sched();watchDpr()},{once:true})};watchDpr();
-  function paint(){if(!K.length)return;const c=COL;
+  function paint(){if(!K.length)return;const c=COL,df=isDef(c),UB=[hexOf(cvar('--cub')),1],DB=[hexOf(cvar('--cdb')),1];
+    /* 앞 20봉 평균 거래대금의 2.5배를 넘은 봉 */const big=K.map((k,i)=>{if(i<20)return false;let s=0;for(let n=i-20;n<i;n++)s+=K[n].q;return k.q>s/20*2.5});
     const isUp=(k,i)=>c.prev&&i>0?k.close>=K[i-1].close:k.close>=k.open;
     cs.setData(K.map((k,i)=>{const o={time:k.time,open:k.open,high:k.high,low:k.low,close:k.close};
-      if(c.prev){const u=isUp(k,i)?'up':'dn';o.color=c.body.on?rgba(c.body[u]):'rgba(0,0,0,0)';o.borderColor=rgba(c.border[u]);o.wickColor=rgba(c.wick[u])}return o}));
-    vs.setData(K.map((k,i)=>{const u=isUp(k,i)?'up':'dn';return{time:k.time,value:k.q,color:rgba([c.border[u][0],.4])}}));
+      if(c.prev){const u=isUp(k,i)?'up':'dn';o.color=c.body.on?rgba(c.body[u]):'rgba(0,0,0,0)';o.borderColor=rgba(c.border[u]);o.wickColor=rgba(c.wick[u])}
+      /* 색을 따로 고른 사람은 그 색 그대로, 거래량 막대만 진하게 */if(df&&big[i])o.color=o.borderColor=o.wickColor=rgba(isUp(k,i)?UB:DB);return o}));
+    vs.setData(K.map((k,i)=>{const u=isUp(k,i)?'up':'dn';return{time:k.time,value:k.q,color:df&&big[i]?rgba([(u==='up'?UB:DB)[0],.85]):rgba([c.border[u][0],big[i]?.9:.4])}}));
   }
   const onCol=()=>{applyCol();paint()};window.addEventListener('odc-col',onCol);
-  const onTheme=()=>{ink=cvar('--ink');mute=cvar('--mute');line=cvar('--line');const m=mute,l=line;chart.applyOptions({layout:{textColor:m},grid:{vertLines:{color:alpha(l,.05)},horzLines:{color:alpha(l,.07)}},rightPriceScale:{borderColor:l},timeScale:{borderColor:l}});onCol();sched()};window.addEventListener('od-theme',onTheme);
+  const onTheme=()=>{ink=cvar('--ink');mute=cvar('--mute');line=cvar('--line');const m=mute,l=line;chart.applyOptions({layout:{textColor:m},rightPriceScale:{borderColor:l},timeScale:{borderColor:l}});onCol();sched()};window.addEventListener('od-theme',onTheme);
   /* 캔들은 Binance 무기한 선물이 먼저, 없는 코인만 Bybit. 바이낸스가 막히거나 연결이 안 되면 그동안만 Bybit로 보여주고(alt에 이유) 되는 대로 돌아가요 */
   let src='bybit',alt='',got='',gotAt=0,seq=0;const BTF={'5':'5m','15':'15m','60':'1h','240':'4h','D':'1d'};
   async function resolve(no=''){const bs=await binFind(base),why=no||(binBlock()?'blk':bs==null?'net':'');
@@ -1168,15 +1188,15 @@ async function mountChart(host,base,opt={}){
     if(late())return;
     /* 가격 소수 자리: 글자 끝의 0을 뺀 자리 수. 기본값(2자리)이면 싼 코인이 0.00으로 보여요 */
     let d=0;for(const a of R.slice(-300))for(let i=1;i<5;i++){const m=/\.(\d*?)0*$/.exec(String(a[i]));if(m&&m[1].length>d)d=m[1].length}if(d!==dec){dec=d;cs.applyOptions({priceFormat:{type:'price',precision:d,minMove:10**-d}})}
-    const day=tf==='D',same=got===src+sym+tf;K=R.map(a=>({time:chartT(Math.floor(a[0]/1000),day),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[5]}));got=src+sym+tf;gotAt=Date.now();label();paint();
+    const day=tf==='D',same=got===src+sym+tf;K=R.map(a=>({time:chartT(Math.floor(a[0]/1000),day),open:+a[1],high:+a[2],low:+a[3],close:+a[4],q:+a[5]}));got=src+sym+tf;gotAt=Date.now();if(!same)RG=null;label();paint();drawAl();setRG();
     /* 새로 받을 때마다 보던 자리와 확대가 풀리지 않게, 코인·간격이 바뀔 때만 맞춤 */const N=K.length;if(!same){chart.applyOptions({timeScale:{timeVisible:!day}});chart.timeScale().setVisibleLogicalRange({from:Math.max(0,N-200),to:N+3})}sched();
   }
   const fail=e=>{if(got!==src+sym+tf)$('info').textContent='차트를 불러오지 못했어요: '+e.message};
   await load().catch(fail);const onUp=()=>load().catch(fail);window.addEventListener('od-bin-up',onUp);
   const timer=setInterval(()=>{if(!document.hidden)load().catch(fail)},60e3);
   /* 알림선 표시 + 차트 클릭 가격 전달 */
-  let alines=[];
-  const setAlerts=list=>{for(const l of alines)cs.removePriceLine(l);alines=(list||[]).map(a=>cs.createPriceLine({price:a.price,color:alpha(ink,.8),lineWidth:1,lineStyle:1,axisLabelVisible:true,title:'🔔 '+(a.dir==='above'?'↑':'↓')}))};
+  const setAlerts=list=>{AL=list||[];drawAl()};
+  function drawAl(){for(const l of alines)cs.removePriceLine(l);const q=K.length?K.at(-1).close:0;alines=AL.map(a=>cs.createPriceLine({price:a.price,color:alpha(ink,.8),lineWidth:1,lineStyle:1,axisLabelVisible:true,title:'🔔 '+(a.dir==='above'?'↑':'↓')+(q?` ${a.price>=q?'+':'−'}${Math.abs((a.price/q-1)*100).toFixed(1)}%`:'')}))}
   if(opt.onClick)chart.subscribeClick(pr=>{if(!pr.point)return;const v=cs.coordinateToPrice(pr.point.y);if(v!=null&&isFinite(v))opt.onClick(v)});
   return{setAlerts,destroy(){window.removeEventListener('od-bin-up',onUp);window.removeEventListener('odc-col',onCol);window.removeEventListener('od-theme',onTheme);clearInterval(timer);ro.disconnect();chart.remove()},reload:load};
 }
@@ -1232,10 +1252,10 @@ async function workerHealth(force){const w=workerCfg();if(!w)return{ok:false,non
     o={t:Date.now(),url:w.url,ok:r.ok&&!!h&&h.v!=null,code:r.status,ms:Date.now()-t0,v:h&&h.v!=null?h.v:null,good:!!(h&&h.ok),keyOk:!!(h&&h.keyOk),tg:!!(h&&h.tg),kv:!!(h&&h.kv),chat:!!(h&&h.chat),cfgFrom:h&&h.cfgFrom||null,cron:h&&h.cron||null}}
   catch(e){o={t:Date.now(),url:w.url,ok:false,code:0}}
   try{localStorage.setItem('od-wh',JSON.stringify(o))}catch(e){}phPaint();try{dispatchEvent(new Event('od-wh'))}catch(e){}return o}
-function phState(){const w=workerCfg();if(!w)return['#9a9a9a','폰 알림: 이 기기는 워커와 연결 안 됨 (사이트를 꺼도 오는 알림은 워커에서 보내요)','이 기기는 연결 안 됨'];const h=whGet();
-  if(!h||h.url!==w.url)return['#9a9a9a','폰 알림 워커 확인 중','확인 중'];if(!h.ok)return['#d23b3b','폰 알림 워커에 연결이 안 돼요'+(h.code?` (HTTP ${h.code})`:''),'연결 안 됨'];
-  if(!h.keyOk)return['#d23b3b','폰 알림 워커: SITE_KEY가 맞지 않아요','SITE_KEY 다름'];if((h.v||0)<WORKER_V)return['#e0a33a',`폰 알림 워커가 옛 버전(v${h.v})이에요. 새 코드로 바꿔 주세요`,`옛 버전 (v${h.v})`];
-  if(!h.good)return['#e0a33a','폰 알림 워커 설정이 덜 됐어요. 폰 알림 페이지의 "워커 상태 보기"를 눌러 보세요','설정이 덜 됨'];return['#1f9d63','폰 알림 워커 정상','정상']}
+function phState(){const w=workerCfg();if(!w)return['var(--mute)','폰 알림: 이 기기는 워커와 연결 안 됨 (사이트를 꺼도 오는 알림은 워커에서 보내요)','이 기기는 연결 안 됨'];const h=whGet();
+  if(!h||h.url!==w.url)return['var(--mute)','폰 알림 워커 확인 중','확인 중'];if(!h.ok)return['var(--bad)','폰 알림 워커에 연결이 안 돼요'+(h.code?` (HTTP ${h.code})`:''),'연결 안 됨'];
+  if(!h.keyOk)return['var(--bad)','폰 알림 워커: SITE_KEY가 맞지 않아요','SITE_KEY 다름'];if((h.v||0)<WORKER_V)return['var(--act)',`폰 알림 워커가 옛 버전(v${h.v})이에요. 새 코드로 바꿔 주세요`,`옛 버전 (v${h.v})`];
+  if(!h.good)return['var(--act)','폰 알림 워커 설정이 덜 됐어요. 폰 알림 페이지의 "워커 상태 보기"를 눌러 보세요','설정이 덜 됨'];return['var(--ok)','폰 알림 워커 정상','정상']}
 function phPaint(){const a=document.querySelector('nav.top a.od-ph');if(!a)return;const [c,t]=phState();let d=a.querySelector('.od-phd');
   if(!d){d=document.createElement('i');d.className='od-phd';d.style.cssText='display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:middle';a.appendChild(d)}d.style.background=c;a.title=t;a.setAttribute('aria-label','폰 알림 · '+t)}
 async function workerPut(path,body){const w=workerCfg();if(!w)return{skipped:true};const r=await fetch(w.url.replace(/\/$/,'')+path,{method:'POST',headers:{'content-type':'application/json','x-key':w.key},body:JSON.stringify(body)});const o=await r.json().catch(()=>({}));if(!r.ok)throw new Error(o.error||('HTTP '+r.status));return o}

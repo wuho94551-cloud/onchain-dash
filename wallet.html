@@ -70,8 +70,8 @@ td .ic{width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-rig
 td .ic.ph{display:inline-grid;place-items:center;font-size:10px;color:var(--mute);font-family:var(--sans)}
 td .nm{font-size:12px;color:var(--mute);margin-left:4px}
 .tag{display:inline-block;font-family:var(--sans);font-size:12px;border:1px solid var(--line);padding:0 5px;margin-left:5px;color:var(--mute)}
-.tag.cex{border-color:#d23b3b;color:#d23b3b;font-weight:600}
-tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
+.tag.cex{border-color:var(--bad);color:var(--bad);font-weight:600}
+tr.cexout td{background:color-mix(in srgb,var(--bad) 9%,transparent)}
 .addr{font-family:var(--mono);font-size:12px;color:var(--ink)}
 .opt{display:flex;gap:16px;align-items:center;font-size:13px;color:var(--mute)}
 .opt input{min-height:0;width:16px;height:16px;vertical-align:middle}
@@ -79,7 +79,7 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
 @media(max-width:700px){#pf table th:nth-child(2),#pf table td:nth-child(2),#pf table th:nth-child(3),#pf table td:nth-child(3),#pf table th:nth-child(6),#pf table td:nth-child(6){display:none}#hist table th:nth-child(2),#hist table td:nth-child(2){display:none}.nw{text-align:left}.prof{align-items:flex-start}td .nm{display:none}}
 </style>
 <link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
-<link rel="stylesheet" href="./theme.css?v=39">
+<link rel="stylesheet" href="./theme.css?v=40">
 </head>
 <body>
 <nav class="top"><div class="band">
@@ -136,7 +136,7 @@ tr.cexout td{background:color-mix(in srgb,#d23b3b 9%,transparent)}
     <li>'내 지갑 연결'은 확장프로그램에서 주소만 받아와요. 서명이나 거래 요청은 하지 않아요.</li>
   </ul></details>
 </section>
-<script src="./common.js?v=82"></script>
+<script src="./common.js?v=83"></script>
 <script src="./cexw.js?v=7"></script>
 <script>
 {
@@ -344,10 +344,10 @@ function drawFlow(F){const {E,PR,from,now,sup}=F,X=FL[F.c][3],W0=1000,H0=340,ml=
     <span style="color:var(--up)">▲ 거래소에서 받음 ${exIn.length}번 <b>${num(sum(exIn))}</b>${sp(sum(exIn))}</span><span style="color:var(--dn)">▼ 거래소로 보냄 ${exOut.length}번 <b>${num(sum(exOut))}</b>${sp(sum(exOut))}</span><span>이동 ${E.length}건</span>${F.cut?'<span class="dn">BSC는 무료 노드가 천천히 줘서 최근 '+BSCD+'일만 봐요</span>':''}${F.GAP?`<span class="dn">앞쪽 약 ${F.GAP}시간은 기록이 없어 못 봤어요</span>`:''}</div>
   <svg viewBox="0 0 ${W0} ${H0}" style="width:100%;height:auto;display:block;border:1px solid var(--line)" role="img" aria-label="잔고와 가격">
     <path d="${area}" fill="var(--ink)" opacity=".07"/><path d="${path}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>
-    ${pl?`<path d="${pl}" fill="none" stroke="#e0a33a" stroke-width="1.3" opacity=".9"/>`:''}${mk}${ticks.join('')}
-    <text x="${ml+4}" y="${mt+10}" font-size="11" fill="var(--mute)">잔고 최대 ${num(bmax)}</text>${pl?`<text x="${W0-mr-4}" y="${mt+10}" text-anchor="end" font-size="11" fill="#c08a2a">가격 ${price(pmin)} ~ ${price(pmax)}</text>`:''}
+    ${pl?`<path d="${pl}" fill="none" stroke="var(--blue)" stroke-width="1.3" opacity=".9"/>`:''}${mk}${ticks.join('')}
+    <text x="${ml+4}" y="${mt+10}" font-size="11" fill="var(--mute)">잔고 최대 ${num(bmax)}</text>${pl?`<text x="${W0-mr-4}" y="${mt+10}" text-anchor="end" font-size="11" fill="var(--blue)">가격 ${price(pmin)} ~ ${price(pmax)}</text>`:''}
   </svg>
-  <p class="sub" style="margin:6px 0 12px"><span style="display:inline-block;width:14px;border-top:2px solid var(--ink);vertical-align:middle"></span> 잔고 · ${pl?`<span style="display:inline-block;width:14px;border-top:2px solid #e0a33a;vertical-align:middle"></span> 가격 (${esc(PR.src)}, 자기 범위로 맞춤)`:'가격 없음 (바이낸스·Bybit에 없는 토큰)'} · ▲ 거래소에서 받음(출금) · ▼ 거래소로 보냄(입금) · ○ 그 외 이동. 표시에 손을 올리면 내용이 나와요.</p>
+  <p class="sub" style="margin:6px 0 12px"><span style="display:inline-block;width:14px;border-top:2px solid var(--ink);vertical-align:middle"></span> 잔고 · ${pl?`<span style="display:inline-block;width:14px;border-top:2px solid var(--blue);vertical-align:middle"></span> 가격 (${esc(PR.src)}, 자기 범위로 맞춤)`:'가격 없음 (바이낸스·Bybit에 없는 토큰)'} · ▲ 거래소에서 받음(출금) · ▼ 거래소로 보냄(입금) · ○ 그 외 이동. 표시에 손을 올리면 내용이 나와요.</p>
   <div class="tbl"><table><thead><tr><th class="l">시각</th><th class="l">방향</th><th>수량</th><th>이후 잔고</th><th class="l">상대</th></tr></thead><tbody>${E.length?E.slice().reverse().slice(0,150).map(e=>`<tr${e.ex?'':' class="mu"'}><td class="l"><a href="https://${X}/tx/${e.tx}" target="_blank" rel="noopener" style="color:inherit">${new Date(e.t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</a></td><td class="l"><span class="${e.v>0?'up':'dn'}">${e.v>0?(e.ex?'▲ 거래소에서 받음':'↙ 받음'):(e.ex?'▼ 거래소로 보냄':'↗ 보냄')}</span></td><td>${num(Math.abs(e.v))}${sp(Math.abs(e.v))}</td><td>${num(e.after)}</td><td class="l"><a class="addr" href="https://${X}/address/${e.o}" target="_blank" rel="noopener">${short(e.o)}</a>${e.ex?`<span class="tag">${esc(e.ex)}${e.ex==='거래소급'&&e.n?` · ${e.n>=1e6?(e.n/1e6).toFixed(1)+'M':Math.round(e.n/1e3)+'K'}건`:''}</span>`:e.fm?`<span class="tag">${esc(e.fm)}</span>`:e.ct?'<span class="tag">컨트랙트</span>':''}</td></tr>`).join(''):`<tr><td colspan="5" class="empty">${F.days}일 동안 이 토큰 이동이 없어요</td></tr>`}</tbody></table></div>
   <p class="src">${FL[F.c][1]?'Blockscout 토큰 이동 기록':'공개 RPC 원본 로그'} · 지금 잔고는 RPC balanceOf · 그 전 잔고는 이동을 거꾸로 뺀 값</p>`}
 function openFlow(c,tok){if(!CUR)return;TAB='flow';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==='flow'));$('#pf').hidden=$('#hist').hidden=true;$('#flow').hidden=false;$('#fch').value=c;$('#ftk').value=tok;loadFlow(c,tok,CUR.addr)}
