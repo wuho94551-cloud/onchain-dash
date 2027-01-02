@@ -136,7 +136,7 @@ async function record(coins){const now=Date.now(),L=LS.get('od-rb-log',[]),have=
 let P=null;
 const scan=(say,onScore)=>P||(P=(async()=>{const T=Math.floor(Date.now()/HOUR)*HOUR;const go=async()=>{const r=await scan0(say,onScore);LS.set('od-rb-at',{T,t:Date.now()});return r};
   return navigator.locks?navigator.locks.request('od-rb',go):go()})().finally(()=>{P=null}));
-/* 어느 화면이든 열려 있으면 한 시간에 한 번 (PC만: 폰은 데이터가 커서 화면에서 눌렀을 때만). 못 받으면 5분 뒤에 다시 */
+/* 반등 숏 화면이 열려 있을 때만 한 시간에 한 번. 다른 화면에서 돌리면 그 화면의 바이낸스 요청이 1분 가까이 밀려요 (PC만: 폰은 데이터가 커서 화면에서 눌렀을 때만). 못 받으면 5분 뒤에 다시 */
 let failed=0;
 function tick(){const now=Date.now(),T=Math.floor(now/HOUR)*HOUR;if(OD.isPhone()||now-T<30e3||now-failed<3e5||(LS.get('od-rb-at',{}).T||0)>=T||OD.binBlock())return;scan().catch(()=>{failed=Date.now()})}
 return{score,rebound,usual,follow,trade,RB,trees,scan,tick}})();
