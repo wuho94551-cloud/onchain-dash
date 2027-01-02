@@ -289,7 +289,8 @@ nav.top .od-sub:not(.od-tabs) a[aria-current]{background:var(--acc)}
 /* 접힌 상자: 글이 위아래 가운데 오게 */
 details>summary{line-height:28px}
 .od-read{max-width:none}
-.now small{display:block;line-height:1.45;margin-top:3px}.now a{word-break:keep-all}
+header .now small{display:block;line-height:1.45;margin-top:3px}header .now a{word-break:keep-all}
+section .now{background:var(--card);border-radius:8px}
 /* 맨 아래 접힌 상자 둘 사이의 큰 빈칸 줄이기 */
 .od-src:has(~.od-src){padding-bottom:0}.od-src~.od-src{margin-top:10px}
 /* 오늘의 후보: 제목 옆 막대만큼 아래 글도 들여서 왼쪽을 맞춤 */
