@@ -281,7 +281,7 @@ function coinIcon(sym,px=20){sym=String(sym||'').toUpperCase().replace(/^1000+/,
    저절로: 기록은 한 시간에 한 번 깃허브에(sigSync), 설정까지 전부는 여섯 시간에 한 번 내 워커에(bkPush).
    파일: 설정과 기록(후보 기록·매매 일지·실전 기록) 전부. 불러오면 설정은 파일 것으로 바뀌고, 기록·관심 코인·저장 지갑은 지우지 않고 합쳐요.
    코드: 설정만 짧게. 어느 쪽에도 API 키·토큰·워커 주소는 넣지 않고, 다시 받으면 되는 저장본(캐시)도 빼요 */
-const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-siglog-t$|od-fx$|od-worker$|od-circ$|od-tokmap$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-bin-syms$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-flow$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-xflow$|od-xw$|od-pocket$|od-solrpc$|od-cand-fill$|od-cand-fill-at$|od-gapfind-last2$|od-gapseen-|od-gap-h:|od-gap-code$|od-gap-fired$|od-os-h4$|od-os-seen$|od-ul-(?:upk|btk|bnk|upl|at|w)$|od-bu-(?:snap|at)$|od-ln-at$|od-ln-w$|od-ring-seen$|od-study-sum$|od-bk-at$|od-bk-w$|od-rec-st$|od-dev$)/;
+const SKIP=/^(cg:|k-|uk-|od-alerts?$|od-alerts-seen$|kimp-names$|od-icons$|od-gh-token$|od-gist-id$|od-sig-gist$|od-siglog-sync$|od-siglog-t$|od-fx$|od-worker$|od-circ$|od-tokmap$|od-cand-last$|od-regime$|od-coin$|od-last:|od-bin-block$|od-bin-syms$|od-net$|od-snap:|od-upb$|od-upb-at$|od-wh$|od-liq-ev$|od-unlock-sum$|od-unlock-try$|od-flow$|od-upb-warn$|od-cfg-pushed$|od-xgap$|od-xgap-at$|od-xsame$|od-xflow$|od-xw$|od-pocket$|od-solrpc$|od-cand-fill$|od-cand-fill-at$|od-gapfind-last2$|od-gapseen-|od-gap-h:|od-gap-code$|od-gap-fired$|od-os-h4$|od-os-seen$|od-ul-(?:upk|btk|bnk|upl|at|w)$|od-bu-(?:snap|at)$|od-ln-at$|od-ln-w$|od-ring-seen$|od-study-sum$|od-bk-at$|od-bk-w$|od-rec-st$|od-dev$|od-top20-seen$)/;
 const MINE=/^(od-|odc-|scvd-|liq-|kimp-|lm-|sc-|su-|ul-|w-|bt-|jr-|pu-|st-|vw-|coin$|tf$)/;
 /* 기록은 파일에만 넣어요 (코드에 넣으면 수십만 글자가 돼요) */
 const RECS=/^(od-cand-log|od-cand-xlog|od-cand-cov|od-cand-clr|od-siglog|od-siglog-clr|od-journal|od-os-log|od-ul-log|od-rb-log|od-plan-tm)$/;
@@ -392,7 +392,7 @@ function openSync(){shellStyle();document.querySelector('.od-sync')?.remove();
     try{done(syncPut(d),m)}catch(e){fail(e,m)}}}
 /* ---- 공통 메뉴: 4묶음 + 지금 묶음의 페이지 줄. 모든 페이지가 같은 메뉴를 쓰도록 여기서 그림 ---- */
 /* 한 줄은 [주소, 이름, 탭]. 탭이 있으면 겹치는 화면을 메뉴 하나로 묶은 것: 메뉴는 첫 탭을 열고, 화면 위쪽 탭 줄로 오가요 */
-const NAV=[['매매 신호',[['./cand.html','오늘의 후보'],['./os.html','과매도 반등'],['./listing.html','상장 되돌림'],['./burst.html','급등 되돌림'],['./surge.html','반등 숏·후보'],['./plan.html','진입 전 점검']]],
+const NAV=[['매매 신호',[['./cand.html','오늘의 후보'],['./top20.html','20개 코인 신호'],['./os.html','과매도 반등'],['./listing.html','상장 되돌림'],['./burst.html','급등 되돌림'],['./surge.html','반등 숏·후보'],['./plan.html','진입 전 점검']]],
   ['코인',[['./fav.html','★ 관심',[['./fav.html','표'],['./monitor.html','모니터']]],['./view.html','코인 분석',[['./view.html','한눈에'],['./coin.html','자세히']]],['./watch.html','호가·체결',[['./watch.html','호가 감시'],['./cvd.html','금액별 CVD']]]]],
   ['시장',[['./','홈'],['./kimp.html','김프'],['./liq.html','청산',[['./liq.html','실시간 청산'],['./liqmap.html','청산 압력']]],['./gap.html','체인 갭',[['./gap.html','갭 보기'],['./gapfind.html','갭 찾기']]]]],
   ['온체인',[['./flow.html','입금 폭증'],['./unlock.html','언락'],['./wallet.html','지갑']]],
@@ -456,6 +456,7 @@ const SRC_P={
   './os.html':[['binF','24시간 시세(ticker/24hr), 4시간 봉과 15분 봉(klines), 시장 투매 판단용 비트코인 15분·4시간 봉, 결과 채우기용 봉'],['llama',UNL_SRC],['','검증 수치는 2020-01~2026-11 바이낸스 USDT 무기한 900여 종목(상장폐지 포함)으로 미리 계산한 값']],
   './listing.html':[['upbit','원화 마켓 목록(market/all), 첫 1분 봉(candles)으로 거래 시작 시각, 원화 시세(ticker)'],['bithumb','원화 마켓 목록(market/all), 첫 1분 봉(candles)으로 거래 시작 시각, 원화 시세(ticker)'],['binS','현물 목록과 가격(ticker/price), 첫 1분 봉(klines)'],['binF','선물 가격과 펀딩비(premiumIndex, fundingRate), 종목 종류(exchangeInfo), 5분 봉과 1시간 봉(klines)'],['cf','페이지를 닫아도 잡아 둔 상장 신호 기록(내 워커, Bybit나 MEXC 선물 값)'],['','과거 410건은 세 거래소의 첫 거래 시각과 바이낸스 선물 봉·펀딩비로 미리 계산한 값']],
   './burst.html':[['binF','24시간 시세(ticker/24hr), 1시간 봉과 5분 봉(klines), 펀딩비(premiumIndex, fundingRate), 종목 종류(exchangeInfo), 지금 가격(ticker/price)'],['cf','페이지를 닫아도 잡아 둔 급등 신호 기록(내 워커, Bybit 선물 값)'],['','과거 1,836건은 바이낸스 공개 기록(data.binance.vision)의 1시간·5분 봉과 펀딩비로 미리 계산한 값']],
+  './top20.html':[['binF','20개 코인의 1시간 봉과 비트코인 일 봉(klines)'],['','규칙과 과거 성적은 바이낸스 공개 기록의 1시간·4시간·일 봉으로 미리 계산한 값']],
   './surge.html':[['binF','종목 종류·상장일(exchangeInfo), 24시간 시세(ticker/24hr), 일 봉과 1시간 봉(klines), 펀딩비(premiumIndex, fundingRate), '+FI_SRC],['','점수 규칙과 과거 성적은 바이낸스 공개 기록으로 미리 계산한 값']],
   './plan.html':[['binF','24시간 시세(ticker/24hr), 5분·1시간·일 봉(klines), 펀딩비(premiumIndex), '+FI_SRC],['llama',UNL_SRC],['','손절 배수별 흔들림 비율은 2026년 6~12월 무작위 70종목 5분 봉으로 미리 계산한 값']],
   './journal.html':[['gh','일지 동기화(내 GitHub 토큰, 암호화한 뒤 저장)'],['','매매 기록은 내가 입력한 값']],

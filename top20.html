@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try{const t=localStorage.getItem("od-theme");if(t)document.documentElement.dataset.theme=t;const u=localStorage.getItem("od-ud");if(u)document.documentElement.dataset.ud=u}catch(e){}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>20개 코인 신호 · 온체인 데스크</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;overflow-x:clip}
+.band{padding:clamp(14px,2.4vw,32px) max(4vw,14px);max-width:1240px;margin:0 auto}
+h1,h2{margin:0;line-height:1.02}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0;max-width:860px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:0;cursor:pointer;white-space:nowrap}
+button[disabled]{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.fm{max-width:420px;margin:12px 0 0}[hidden]{display:none!important}
+.fm label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.fm input{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1px solid var(--line);min-height:40px;padding:0 10px}
+.tbl{overflow:auto;border:1px solid var(--line);margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:right;font-family:var(--mono)}
+th{font-size:12px;color:var(--mute);font-weight:600;font-family:var(--sans);background:var(--bg)}
+th.l,td.l{text-align:left;font-family:var(--sans)}
+td small{font-size:12px;color:var(--mute)}td a{color:inherit;text-underline-offset:3px}
+.up{color:var(--up)}.dn{color:var(--dn)}.mu{color:var(--mute)}
+h2.s{margin:28px 0 6px;font-size:18px}
+.note{border:1px solid var(--line);padding:10px 14px;margin:12px 0;font-size:14px;max-width:860px}
+.note.warn{border-color:var(--dn)}
+.act{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0}
+.now{border:1px solid var(--ink);padding:14px 16px;margin:12px 0;max-width:860px}.now b{display:block;font-size:clamp(20px,3.4vw,26px);line-height:1.25}.now p{margin:6px 0 0;font-size:14px}
+details{border:1px solid var(--line);padding:12px 16px;margin-top:22px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+details li,details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+.todo{white-space:normal;min-width:230px}
+</style>
+<link rel="stylesheet" href="./theme.css?v=40">
+<link rel="icon" href="./icon.svg?v=3" type="image/svg+xml"><link rel="icon" href="./icon-32.png?v=3" sizes="32x32"><link rel="apple-touch-icon" href="./icon-180.png?v=3">
+</head>
+<body>
+<nav class="top"><div class="band"></div></nav>
+<header class="band" style="padding-bottom:0">
+  <h1>20개 코인 신호</h1>
+  <p class="sub">거래대금이 큰 20개 코인에서 지금 들어갈 자리를 찾아 한 표로 보여줘요. 트레이딩뷰 지표 '통합 타점 v6.1'과 같은 규칙을 바이낸스 선물 값으로 계산해요.</p>
+</header>
+<section class="band" style="padding-top:0">
+  <div class="act"><button type="button" id="scan">다시 확인</button><span class="sub" id="stat" style="margin:0" role="status"></span></div>
+  <div class="now" id="now" aria-live="polite"><b>확인하는 중이에요</b></div>
+  <div class="note"><b>★란</b> 하루 안에 <b>4개 이상의 코인</b>에서 같은 방향 신호가 난 자리예요. 과거에 ★는 100번 가운데 68번, 나머지 신호는 53번 이겼어요. ★가 없으면 쉬어도 돼요.</div>
+  <div class="fm" id="fm" hidden><label>1회 손실 한도 (USDT, 넣으면 물량을 계산해요)<input id="risk" type="number" inputmode="decimal" min="0" step="any" placeholder="예: 10"></label></div>
+  <div hidden><h2 class="s">★ 지금 들어갈 자리</h2><div id="star"></div></div>
+  <div hidden><h2 class="s">쉬어도 되는 자리</h2><div id="plain"></div></div>
+  <div hidden><h2 class="s">진행 중인 신호</h2>
+  <p class="sub">들어갈 때가 지난 신호예요. 들어갔다면 이대로 관리하고, 안 들어갔으면 새로 들어가지 마세요. 손익은 손절 폭 대비(R)라 손절에 걸리면 −1R이에요.</p>
+  <div id="hold"></div></div>
+  <div hidden><h2 class="s">준비 중</h2>
+  <p class="sub">적힌 가격 너머에서 거래량이 평소의 1.5배를 넘기며 봉이 끝나면 신호가 돼요.</p>
+  <div id="ready"></div></div>
+  <h2 class="s">성적표</h2>
+  <p class="sub">2027년 1월 2일부터 나온 신호를 규칙대로 들고 갔다고 보고 세요. 사이트를 안 열어도 빠지지 않아요. 수수료 0.11%는 뺐고 펀딩비는 안 뺐어요.</p>
+  <div id="score"></div>
+  <h2 class="s">최근 끝난 신호</h2>
+  <div id="log"></div>
+  <div class="note warn"><b>미리 알아두세요</b> ★는 드물고 몰려서 나와요. 지난 5년 동안 ★가 나온 날은 한 해에 30일쯤(22~44일)이었고, 길게는 넉 달 동안 없었어요. 한꺼번에 나온 신호는 한꺼번에 지기도 해요. '4개 이상'이라는 기준은 지난 기록을 보고 정한 것이라 위의 성적표가 진짜 시험이에요. 매매 권유가 아니에요.</div>
+  <details><summary>코인 20개의 지금 상태</summary><div id="all"></div></details>
+  <details><summary>규칙과 과거 성적</summary>
+    <div class="tbl"><table class="pt"><thead><tr><th class="l nm">2022~2026년</th><th>★ 신호</th><th>나머지 신호</th></tr></thead><tbody>
+      <tr><td class="l nm">4시간봉 · 1시간봉</td><td data-l="★">379번 · 75% · +0.65R</td><td data-l="나머지">488번 · 55% · +0.15R</td></tr>
+      <tr><td class="l nm">추세돌파</td><td data-l="★">300번 · 60% · +0.28R</td><td data-l="나머지">147번 · 45% · +0.01R</td></tr>
+      <tr><td class="l nm"><b>합쳐서</b></td><td data-l="★"><b>679번 · 68% · +0.49R</b></td><td data-l="나머지">635번 · 53% · +0.12R</td></tr>
+      <tr><td class="l nm">2022년</td><td data-l="★">104번 · 71% · +0.55R</td><td data-l="나머지">91번 · 53% · +0.09R</td></tr>
+      <tr><td class="l nm">2023년</td><td data-l="★">181번 · 61% · +0.24R</td><td data-l="나머지">167번 · 53% · +0.18R</td></tr>
+      <tr><td class="l nm">2024년</td><td data-l="★">156번 · 69% · +0.71R</td><td data-l="나머지">137번 · 56% · +0.26R</td></tr>
+      <tr><td class="l nm">2025년</td><td data-l="★">101번 · 74% · +0.53R</td><td data-l="나머지">126번 · 52% · +0.07R</td></tr>
+      <tr><td class="l nm">2026년</td><td data-l="★">137번 · 72% · +0.49R</td><td data-l="나머지">114번 · 50% · −0.07R</td></tr></tbody></table></div>
+    <ul>
+      <li><b>어떻게 쟀나</b>: 해마다 지난해 거래대금 순위로 고른 20개를 그다음 해에 썼어요. 지금 목록도 2026년 순위예요. 규칙과 기준은 이 기록을 보고 정했으니 실제로는 조금 덜 좋을 수 있어요.</li>
+      <li><b>추세돌파</b> (롱만): 일봉이 앞 20일 최고가 위에서 마감하고 비트코인이 100일 평균 위일 때, 다음 날 오전 9시 시가에 들어가요. 손절은 20일 평균 변동폭의 2배예요. 손절 폭만큼 오르면 절반 익절하고 손절을 진입가로 옮겨요. 나머지는 일봉이 앞 10일 최저가 아래로 마감하면 정리해요.</li>
+      <li><b>4시간봉 롱·숏, 1시간봉 숏</b>: 앞 48봉의 고가나 저가를 벗어났다가 3봉 안에 되돌아오고, 12봉쯤 안에 처음 벗어났던 끝을 넘어 마감하면 다음 봉 시가에 들어가요. 30일 수익률이 같은 방향이고, 거래량이 앞 20봉 평균의 1.5배를 넘고, 평일(월 9시~토 9시)이어야 해요. 손절은 그 사이 반대쪽 끝에서 ATR의 0.25배 밖이에요. 손절 폭의 1배에서 절반, 3배에서 나머지를 익절하고, 144봉(6일 또는 24일)이 지나면 정리해요.</li>
+      <li><b>약한 신호</b>: 20일 최저가(숏)나 최고가(롱)까지 손절 폭의 1.5배 넘게 남은 신호예요. 과거 53%, +0.05R이라 표에서 뺐고 성적표에만 따로 세요.</li>
+      <li><b>지금 들어갈 자리</b>: 절반 익절 전이고, 지금 가격이 진입가에서 손절 쪽으로 손절 폭의 4분의 1, 익절 쪽으로 절반을 넘지 않은 신호예요. 1시간봉은 6시간, 4시간봉은 24시간, 추세돌파는 12시간 안에만 보여줘요. 늦게 들어가도 손절과 익절은 처음 값 그대로예요.</li>
+      <li><b>보는 시간</b>: 하루 네 번(9시, 13시, 18시, 23시)만 봐도 4시간봉·1시간봉 신호 열 개 가운데 일곱 개를 잡았고 승률은 같았어요. 추세돌파는 오전 9시에만 나와요.</li>
+      <li><b>한 방향에 5개까지</b>: 먼저 나온 것부터, 들고 있는 것까지 합쳐 5개로 막으면 348번에 72%, +0.52R이고 가장 나쁜 날이 −3.2R이었어요. 막지 않으면 가장 나쁜 날이 −8.1R이었어요. 가장 길게 이어진 손실은 막으면 8번, 막지 않으면 15번이었어요.</li>
+      <li><b>★를 세는 때</b>: 표에서는 먼저 난 신호도 뒤따라 난 코인이 모이면 ★로 바뀌어요. 성적표와 과거 숫자는 신호가 처음 난 순간까지 센 수로 나눴어요.</li>
+    </ul></details>
+</section>
+<script src="./common.js?v=83"></script>
+<script src="./top20.js?v=1"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const{H,DAY,T0,R,can,gone,week}=TOP20,FEE=.11,CAP=5,KIND=['추세돌파','4시간봉','1시간봉'],END=['','손절','절반 익절 뒤 본전','모두 익절','기한 정리','추세 끝'];
+const T24={hour:'2-digit',minute:'2-digit',hourCycle:'h23'},hm=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',...T24}),clk=t=>new Date(t).toLocaleTimeString('ko-KR',T24);
+const DP={},px=(v,b)=>v==null||!isFinite(v)?'–':v.toLocaleString('en-US',{minimumFractionDigits:DP[b]||0,maximumFractionDigits:DP[b]||0}),raw=(v,b)=>v.toFixed(DP[b]||0);
+const sg=(v,d)=>{const s=Math.abs(v).toFixed(d);return(+s?v>0?'+':'−':'')+s},rr=v=>`<span class="${v>0?'up':v<0?'dn':''}">${sg(v,2)}R</span>`,far=(v,p)=>`<small>${sg((v/p-1)*100,1)}%</small>`;
+const link=b=>`<a href="./view.html#${encodeURIComponent(OD.symBase(b))}">${esc(b)}</a>`,chart=b=>`<a href="${esc(OD.chartUrl(b+'USDT'))}" target="od-chart" title="${OD.CHARTTIP}"><small>차트</small></a>`;
+const side=d=>d>0?'<span class="up">롱</span>':'<span class="dn">숏</span>',kind=o=>`${KIND[o.k]} ${side(o.d)}`,none=t=>`<p class="mu" style="font-size:14px;margin:8px 0 0">${t}</p>`;
+/* 비어 있는 칸은 제목까지 숨겨요 */
+const put=(q,h)=>{$(q).innerHTML=h;$(q).parentNode.hidden=!h};
+const risk=OD.ulRisk,usd=v=>'$'+(v>=100?Math.round(v).toLocaleString('en-US'):v.toFixed(1)),first=(a,b)=>a.t-b.t||a.i-b.i;
+let ST=null,last=0,lastAll=0,lastH=Math.floor(Date.now()/H);
+/* 지금 들어갈 수 있는 신호: 손절과 익절은 처음 값, 물량은 지금 가격에서 손절까지의 거리로 */
+function table(L){const r=risk();return`<div class="tbl"><table class="pt" style="--k:112px"><thead><tr><th class="l nm">코인</th><th class="l">신호</th><th class="k">지금 가격</th><th>손절</th><th>절반 익절</th><th>나머지 익절</th><th>물량</th><th class="l">언제까지</th><th>함께 난 코인</th><th class="l">기록</th></tr></thead><tbody>${L.map(o=>{
+    const sp=Math.abs(o.px-o.s0)/o.px*100,size=r?r/((sp+FEE)/100):0,nm=`${KIND[o.k]} ${o.d>0?'롱':'숏'}`,jr=new URLSearchParams({new:OD.symBase(o.b),p:raw(o.px,o.b),side:o.d>0?'L':'S',stop:raw(o.s0,o.b),setup:`20개 코인 ${o.star?'★ ':''}${nm}`,note:`절반 익절 ${raw(o.t1,o.b)}${o.k?` / 나머지 ${raw(o.t2,o.b)}`:''}`});if(size)jr.set('size',Math.round(size));
+    return`<tr><td class="l nm">${o.star?'★ ':''}<b>${link(o.b)}</b> ${chart(o.b)}</td><td class="l" data-l="신호">${kind(o)} <small>${hm(o.t)}</small></td><td class="k">${px(o.px,o.b)}</td><td data-l="손절">${px(o.s0,o.b)} ${far(o.s0,o.px)}</td><td data-l="절반 익절">${px(o.t1,o.b)} ${far(o.t1,o.px)}</td><td data-l="나머지">${o.k?`${px(o.t2,o.b)} ${far(o.t2,o.px)}`:`<small title="일봉이 ${px(o.lo10,o.b)} 아래로 마감하면 정리해요">추세 끝까지</small>`}</td><td data-l="물량">${size?usd(size):'–'}</td><td class="l" data-l="언제까지">${hm(o.t+R.WIN[o.k])}</td><td data-l="함께">${o.n}개</td><td class="l fw"><a href="./journal.html#${esc(jr.toString())}">일지에 적기</a></td></tr>`}).join('')}</tbody></table></div>`}
+const todo=o=>`${o.tk?'절반 익절했고 손절은 진입가예요.':`${px(o.t1,o.b)}에서 절반 익절하고 손절을 진입가로 옮겨요.`} ${o.k?`나머지는 ${px(o.t2,o.b)}에서 익절해요. <small>늦어도 ${hm(o.end)}에 정리</small>`:`일봉이 ${px(o.lo10,o.b)} 아래로 마감하면 정리해요.`}`;
+function draw(){if(!ST)return;const now=Date.now(),{A,C,up,bad}=ST,open=A.filter(o=>!o.x&&o.g),go=open.filter(o=>can(o,now)).sort(first),S=go.filter(o=>o.star),P=go.filter(o=>!o.star),Hd=open.filter(o=>!go.includes(o)).sort((a,b)=>b.star-a.star||b.t-a.t);
+  const why=[];if(!week(now))why.push('주말(토요일 오전 9시~월요일 오전 9시)에는 4시간봉과 1시간봉 신호를 받지 않아요.');if(!up)why.push('비트코인이 100일 평균 아래라 추세돌파 롱은 쉬는 중이에요.');
+  const cnt=L=>[1,-1].map(d=>[d,L.filter(o=>o.d===d).length]).filter(x=>x[1]).map(([d,n])=>`${d>0?'롱':'숏'} ${n}개`).join(', ');
+  const W=C.flatMap(c=>c.ready.map(w=>({...w,b:c.b,px:c.px,gap:Math.abs(w.line/c.px-1)}))).sort((a,b)=>a.gap-b.gap);
+  $('#now').innerHTML=(S.length?`<b>★ 들어갈 자리가 ${S.length}개 있어요</b><p>${cnt(S)}. 위에서부터, 들고 있는 것까지 합쳐 한 방향에 ${CAP}개까지만 들어가세요.</p>`
+    :P.length?`<b>지금은 쉬어도 돼요</b><p>★ 없이 난 신호만 ${P.length}개 있어요 (${cnt(P)}). ${why.join(' ')}</p>`:`<b>지금은 들어갈 자리가 없어요</b><p>${why.length?why.join(' '):'새 신호를 기다리는 중이에요. 봉이 끝날 때마다 다시 봐요.'}</p>`)
+    +`<p class="mu">진행 중인 신호 ${Hd.length}개 · 준비 중 ${W.length}개</p>`;
+  document.title=(S.length?`★${S.length} `:'')+'20개 코인 신호 · 온체인 데스크';$('#fm').hidden=!go.length;put('#star',S.length?table(S):'');put('#plain',P.length?table(P):'');
+  put('#hold',Hd.length?`<div class="tbl"><table class="pt" style="--k:112px"><thead><tr><th class="l nm">코인</th><th class="l">신호</th><th class="k">지금 손익</th><th>진입가</th><th>지금 가격</th><th>손절</th><th class="l">할 일</th></tr></thead><tbody>${Hd.map(o=>`<tr><td class="l nm">${o.star?'★ ':''}<b>${link(o.b)}</b> ${chart(o.b)}</td><td class="l" data-l="신호">${kind(o)} <small>${hm(o.t)}</small></td><td class="k">${rr(o.R)}</td><td data-l="진입가">${px(o.e,o.b)}</td><td data-l="지금">${px(o.px,o.b)}</td><td data-l="손절">${px(o.s,o.b)}${o.tk?' <small>(진입가)</small>':''}</td><td class="l todo fw">${todo(o)}</td></tr>`).join('')}</tbody></table></div>`:'');
+  const top=innerWidth>700?12:6;put('#ready',W.length?`<div class="tbl"><table class="pt" style="--k:112px"><thead><tr><th class="l nm">코인</th><th class="l">기다리는 것</th><th class="k">지금 가격</th><th>남은 거리</th></tr></thead><tbody>${W.slice(0,top).map(w=>`<tr><td class="l nm"><b>${link(w.b)}</b> ${chart(w.b)}</td><td class="l fw">${KIND[w.k]}이 <b>${px(w.line,w.b)}</b> ${w.d>0?'위':'아래'}로 마감하면 ${side(w.d)}</td><td class="k">${px(w.px,w.b)}</td><td data-l="거리">${sg((w.line/w.px-1)*100,1)}%</td></tr>`).join('')}</tbody></table></div>${W.length>top?none(`더 먼 ${W.length-top}개는 뺐어요.`):''}`:'');
+  score(A);
+  $('#all').innerHTML=`<p>최근 30일 수익률이 플러스인 코인은 4시간봉 롱만, 마이너스인 코인은 4시간봉과 1시간봉 숏만 봐요. 추세돌파 롱은 모두 봐요.</p><div class="tbl"><table class="pt" style="--k:112px"><thead><tr><th class="l nm">코인</th><th class="k">가격</th><th>30일 (어제까지)</th><th class="l">보는 방향</th><th class="l">지금</th></tr></thead><tbody>${C.map(c=>{const L=open.filter(o=>o.b===c.b);return`<tr><td class="l nm"><b>${link(c.b)}</b> ${chart(c.b)}</td><td class="k">${px(c.px,c.b)}</td><td data-l="30일">${sg(c.r30*100,1)}%</td><td class="l" data-l="방향">${side(c.r30>0?1:-1)}</td><td class="l" data-l="지금">${L.length?L.map(kind).join(', ')+' 진행 중':c.ready.length?'준비 중':'<span class="mu">신호 없음</span>'}</td></tr>`}).join('')}</tbody></table></div>${bad.length?none(`받지 못한 코인: ${bad.map(esc).join(', ')}`):''}`}
+/* ★를 과거와 견주기: 과거에 잇따라 끝난 n번의 평균이 이보다 낮은 때가 네 번에 한 번(Q25), 스무 번에 한 번(Q05) */
+const QN=[10,20,30,50,75,100,150,200,300],Q25=[-.06,.08,.11,.24,.33,.33,.33,.33,.35],Q05=[-.71,-.35,-.16,-.07,.02,.02,.11,.17,.3],PAST=.49;
+const lerp=(Y,x)=>{if(x<=QN[0])return Y[0];for(let i=1;i<QN.length;i++)if(x<QN[i])return Y[i-1]+(Y[i]-Y[i-1])*(x-QN[i-1])/(QN[i]-QN[i-1]);return Y[Y.length-1]};
+function score(A){const N=A.filter(o=>o.t>=T0),D=N.filter(o=>o.x).sort((a,b)=>a.tx-b.tx||a.t-b.t),G=D.filter(o=>o.g),X=G.filter(o=>o.star),O=N.filter(o=>!o.x&&o.g),sum=L=>L.reduce((s,o)=>s+o.R,0);let run=0,max=0;for(const o of X){run=o.R>0?0:run+1;max=Math.max(max,run)}
+  const row=(nm,L,past)=>`<tr><td class="l nm">${nm}</td><td data-l="끝난 것">${L.length}번</td><td data-l="이긴 비율">${L.length?Math.round(L.filter(o=>o.R>0).length/L.length*100)+'%':'–'}</td><td data-l="평균">${L.length?rr(sum(L)/L.length):'–'}</td><td data-l="합계">${L.length?rr(sum(L)):'–'}</td><td data-l="과거" class="mu">${past}</td></tr>`,av=X.length?sum(X)/X.length:0,lo=lerp(Q05,X.length);
+  const say=X.length<10?`★가 10번은 끝나야 과거와 견줄 수 있어요. 지금 ${X.length}번 끝났어요.`:av<lo?'★가 과거보다 많이 처져요. 과거에는 스무 번에 한 번쯤 있던 구간이에요. 쉬면서 다시 따져 볼 때예요.':av<lerp(Q25,X.length)?'★가 과거보다 처지는 편이에요. 과거에도 네 번에 한 번은 이랬어요.':av<PAST?'★가 과거 평균보다 낮지만 흔한 범위예요.':'★가 과거 평균 이상이에요.';
+  $('#score').innerHTML=`<div class="tbl"><table class="pt"><thead><tr><th class="l nm">신호</th><th>끝난 것</th><th>이긴 비율</th><th>평균</th><th>합계</th><th>과거 (2022~2026년)</th></tr></thead><tbody>${row('★ 신호',X,'68% · +0.49R')}${row('나머지 신호',G.filter(o=>!o.star),'53% · +0.12R')}${row('<b>둘 합쳐</b>',G,'61% · +0.31R')}${row('<span class="mu">약한 신호 (참고, 표에 없음)</span>',D.filter(o=>!o.g),'53% · +0.05R')}</tbody></table></div><p class="sub" style="margin-top:8px"><b>${say}</b>${X.length?` ★ 연속 손실은 지금 ${run}번, 가장 길게 ${max}번이에요 (과거에는 15번까지).`:''}${O.length?` 아직 진행 중인 신호는 ${O.length}개, 지금까지 ${sg(sum(O),1)}R이에요.`:''}</p>`;
+  const B=A.filter(o=>o.x&&o.g&&o.t>=T0-32*DAY).sort((a,b)=>b.tx-a.tx||a.i-b.i).slice(0,80),old=B.some(o=>o.t<T0);
+  $('#log').innerHTML=B.length?`${old?'<p class="sub">성적표를 시작하기 전(2026년 12월) 신호는 흐리게 보여줘요. 규칙을 정할 때 이미 본 기간이라 세지 않아요.</p>':''}<div class="tbl" style="max-height:460px"><table class="pt" style="--k:112px"><thead><tr><th class="l nm">코인</th><th class="l">신호</th><th class="l">들어간 때</th><th class="l">끝난 때</th><th class="l">끝난 까닭</th><th class="k">결과</th></tr></thead><tbody>${B.map(o=>`<tr${o.t<T0?' style="opacity:.6"':''}><td class="l nm">${o.star?'★ ':''}${link(o.b)}</td><td class="l" data-l="신호">${kind(o)}</td><td class="l" data-l="들어간 때">${hm(o.t)}</td><td class="l" data-l="끝난 때">${hm(o.tx)}</td><td class="l" data-l="까닭">${END[o.x]}</td><td class="k">${rr(o.R)}</td></tr>`).join('')}</tbody></table></div>`:none('아직 없어요.')}
+/* 새 ★: 이 화면을 탭에 열어 둔 동안 소리로 알려요. 처음 열 때 이미 떠 있던 것은 울리지 않아요 */
+const id=o=>`${o.b}|${o.k}|${o.d}|${o.t}`;
+function alarm(quiet){const now=Date.now(),seen=LS.get('od-top20-seen',[]),L=ST.A.filter(o=>o.star&&can(o,now)&&!seen.includes(id(o))).sort(first);if(!L.length)return;LS.set('od-top20-seen',[...L.map(id),...seen].slice(0,200));if(quiet)return;
+  const d=L.every(o=>o.d===L[0].d)?L[0].d:0;OD.notify(`★ ${d?d>0?'롱 ':'숏 ':''}자리 ${L.length}개`,L.slice(0,CAP).map(o=>`${o.b} ${KIND[o.k]} ${o.d>0?'롱':'숏'} (손절 ${px(o.s0,o.b)})`).join('\n')+(L.length>CAP?`\n외 ${L.length-CAP}개`:''),{side:d>0?'B':d<0?'S':'',href:'./top20.html',from:'20개 코인 신호',ring:1})}
+async function run(all){last=Date.now();if(all)lastAll=last;const b=$('#scan'),st=$('#stat'),fresh=!ST,h=Math.floor(last/H);if(all)b.disabled=true;if(fresh)st.textContent='1시간 봉을 받는 중…';
+  try{ST=await TOP20.update(all,(n,m)=>{if(fresh)st.textContent=`1시간 봉을 받는 중… ${n}/${m}`});for(const c of ST.C)DP[c.b]=c.dp;if(all)lastH=h;draw();alarm(fresh);
+    st.textContent=`코인 ${ST.C.length}개를 ${clk(ST.full)}에 확인했어요 · 봉이 끝나는 ${clk(Math.floor(ST.full/H)*H+H)}에 다시 봐요${ST.bad.length?` · ${ST.bad.length}개는 받지 못해서 다시 시도해요`:''}`}
+  catch(e){st.textContent='확인하지 못했어요: '+(e&&e.message||e);if(!ST)$('#now').innerHTML='<b>값을 받지 못했어요</b><p>잠시 뒤에 저절로 다시 시도해요.</p>'}
+  finally{b.disabled=false}}
+$('#risk').value=risk()||'';$('#risk').onchange=()=>{LS.set('od-ul',{risk:$('#risk').value});draw()};$('#scan').onclick=()=>run(true);addEventListener('od-bin-up',()=>run(true));
+run(true);
+/* 새 1시간 봉이 시작되고 20초쯤 지나면 20개 모두(PC는 숨은 탭에서도. 안 되면 1분 뒤 다시), 그 사이에는 1분마다 화면에 떠 있는 코인만 */
+setInterval(()=>{const n=Date.now(),hid=document.hidden;if(hid&&OD.isPhone())return;
+  if(Math.floor(n/H)!==lastH){if(n%H>20e3&&n-lastAll>=6e4)run(true)}else if(n-last>=(hid?3e5:6e4)&&(!hid||!ST||ST.bad.length))run(!ST)},5e3);
+}
+</script>
+</body>
+</html>
