@@ -1,4 +1,4 @@
-/* 급등 뒤 반등 숏 v1 · 급등 후보 점수 v1 (TradingView 지표를 그대로 옮김). 화면은 surge.html. 계산만 하고 화면은 안 만져요 */
+/* 급등 뒤 반등 숏 v1 · 급등 후보 점수 v1 (TradingView 지표를 그대로 옮김). 화면은 surge.html. 위쪽은 계산만, 아래쪽은 시세를 받아 알리고 기록해요 */
 const SURGE=(()=>{
 const DAY=864e5,HOUR=36e5,na=Number.isNaN;
 /* ---- 점수: 작은 결정나무 40개. 숫자는 지표에서 옮긴 그대로라 손으로 바꾸지 않아요 ---- */
@@ -88,5 +88,56 @@ function trade(K,j,s,atr,pump,born){if(j>=K.length)return null;const b=K[j],e=b.
     if(!o.half){if(x.l<=o.t1){o.half=true;stop=e}}else if(x.l<=o.t2){o.out='tp';o.R=1.5;o.end=x.t;return o}
     if(i===j+RB.HOLD-1){const r=(e-x.c)/d;o.out='time';o.R=o.half?.5+.5*r:r;o.end=x.t}}
   return o}
-return{score,rebound,usual,RB,trees}})();
+/* 적어 둔 신호를 그 뒤 1시간 봉(진입 봉부터)으로 따라가요. trade()와 같은 규칙 */
+function follow(K,o){const d=o.sl-o.e;let stop=o.sl,half=false;
+  for(let i=0;i<Math.min(RB.HOLD,K.length);i++){const x=K[i];
+    if(x.h>=stop)return{half,out:half?'be':'stop',R:half?.5:-1,end:x.t};
+    if(!half){if(x.l<=o.t1){half=true;stop=o.e}}else if(x.l<=o.t2)return{half,out:'tp',R:1.5,end:x.t};
+    if(i===RB.HOLD-1&&x.t+HOUR<=Date.now()){const r=(o.e-x.c)/d;return{half,out:'time',R:half?.5+.5*r:r,end:x.t}}}
+  return{half,out:null}}
+/* ==== 아래는 브라우저에서만: 시세 받기, 알림, 실전 기록 (common.js의 OD를 써요) ==== */
+const F='https://fapi.binance.com';
+const bars=async(s,iv,q)=>(await OD.binTry(()=>OD.fjson(`${F}/fapi/v1/klines?symbol=${encodeURIComponent(s)}&interval=${iv}&${q}`),3)).map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5],end:+r[6]}));
+const pool=async(L,k,f)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<L.length)await f(L[i++])}))};
+const closed=(K,now)=>K.filter(b=>b.end<now);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* 일봉 한 바퀴(하루 한 번): 점수와, 반등 숏을 볼 만큼 오른 적이 있는지 */
+async function daily(U,now,say){const day=Math.floor(now/DAY),C=LS.get('od-surge',null);if(C&&C.day===day)return C;
+  const btcD=closed(await bars('BTCUSDT','1d','limit=200'),now),btc=new Map(btcD.map(b=>[b.t,b.c])),R={};let dn=0,bad=0;
+  await pool(U,6,async u=>{try{const D=closed(await bars(u.s,'1d','limit=200'),now);if(D.length){const age=Math.round((D[D.length-1].t-Math.floor(u.born/DAY)*DAY)/DAY),sc=u.s==='BTCUSDT'?null:score(D,btc,age);
+        let hot=0;const L=D.slice(-60);let lo=Infinity;for(let i=0;i<L.length;i++){lo=Math.min(lo,L[i].l);if(i>=L.length-25&&L[i].h>=2.5*lo)hot=1}
+        R[u.s]={lo,hot,...(sc?{sc:+sc.score.toFixed(1),w:+sc.w30.toFixed(3),m:sc.moved?1:0}:{})}}}catch(e){bad++}say(`일봉 확인 중… ${++dn}/${U.length}`)});
+  if(bad>Math.max(5,U.length*.05))throw OD.binBlock()?new Error('바이낸스가 요청을 잠시 막았어요. 잠시 뒤에 다시 눌러 주세요'):new Error(`${U.length}종목 중 ${bad}종목의 일봉을 받지 못했어요`);
+  const o={day,R,bad};if(!bad)LS.set('od-surge',o);return o}
+/* 전체 확인. onScore(점수 10 이상)는 일봉이 끝나는 대로 먼저 불러요 */
+async function scan0(say=()=>{},onScore){const now=Date.now(),[EX,TK]=await Promise.all([OD.binTry(()=>OD.fjson(F+'/fapi/v1/exchangeInfo')),OD.binTry(()=>OD.fjson(F+'/fapi/v1/ticker/24hr'))]);
+  const U=EX.symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING'&&x.quoteAsset==='USDT'&&!OD.isStable(x.symbol)&&!/^(PAXG|XAUT)USDT$/.test(x.symbol)).map(x=>({s:x.symbol,b:OD.symBase(x.symbol),born:+x.onboardDate}));
+  const D=await daily(U,now,say),scores=U.filter(u=>D.R[u.s]&&D.R[u.s].sc>=10).map(u=>({...u,...D.R[u.s]})).sort((a,b)=>b.sc-a.sc);onScore&&onScore(scores);
+  const high=new Map(TK.map(x=>[x.symbol,+x.highPrice])),pick=U.filter(u=>{const r=D.R[u.s];return r&&now-u.born>=RB.AGE*DAY&&(r.hot||high.get(u.s)>=2.5*r.lo)});
+  const out=[];let dn=0,bad=0;
+  await pool(pick,4,async u=>{try{const[K,dd]=await Promise.all([bars(u.s,'1h','limit=1500'),bars(u.s,'1d','limit=200')]),t=Date.now();
+      out.push({...u,...rebound(K,closed(K,t).length,usual(closed(dd,t)),u.born),p:K[K.length-1].c})}catch(e){bad++}say(`크게 오른 코인의 1시간 봉 확인 중… ${++dn}/${pick.length}`)});
+  await record(out);
+  return{all:U.length,n:pick.length,bad,coins:out}}
+/* 실전 기록 od-rb-log: 신호를 처음 본 때 적고 소리로 알려요. 끝난 신호는 수수료 0.10%와 실제 펀딩비를 뺀 net을 채워요 */
+const rid=x=>x.s+'|'+x.t;
+async function record(coins){const now=Date.now(),L=LS.get('od-rb-log',[]),have=new Set(L.map(rid)),fresh=[];
+  for(const c of coins)for(const o of c.sigs)if(now-o.t<7*DAY&&!have.has(c.s+'|'+o.t)){const r={s:c.s,b:c.b,t:o.t,e:o.e,sl:o.sl,t1:o.t1,t2:o.t2,sp:o.sp,pump:o.pump,seen:now,late:now>o.t+6e5?1:0};L.push(r);have.add(rid(r));if(now<o.t+HOUR&&!o.out)fresh.push(r)}
+  const up=new Map();
+  for(const r of L.filter(r=>r.net==null)){try{const K=await bars(r.s,'1h',`startTime=${r.t}&limit=${RB.HOLD}`),f=follow(K,r);
+      if(!f.out){up.set(rid(r),{half:f.half});continue}
+      const FR=await OD.binTry(()=>OD.fjson(`${F}/fapi/v1/fundingRate?symbol=${encodeURIComponent(r.s)}&startTime=${r.t}&endTime=${f.end+HOUR}&limit=1000`)),risk=r.sp/100,fund=FR.reduce((a,x)=>a+ +x.fundingRate,0);
+      up.set(rid(r),{half:f.half,out:f.out,R:f.R,end:f.end,net:f.R+(fund-.001)/risk})}catch(e){}}
+  /* 받는 동안 다른 탭이 적은 것을 덮지 않게 다시 읽어서 합쳐요 */
+  const M=new Map([...LS.get('od-rb-log',[]),...L].map(r=>[rid(r),r]));for(const[k,v]of up)if(M.has(k))M.set(k,{...M.get(k),...v});
+  LS.set('od-rb-log',[...M.values()].sort((a,b)=>b.t-a.t).slice(0,500));
+  for(const r of fresh){const p=v=>+v.toPrecision(5);OD.notify(`반등 숏 후보: ${r.b}`,`급등 +${(r.pump*100).toFixed(0)}% 뒤 반등이 막혔어요. 손절 ${p(r.sl)} (+${r.sp.toFixed(1)}%). 이번 1시간 안에만 유효해요`,{side:'S',href:'./surge.html',from:'반등 숏',ring:1})}
+  dispatchEvent(new CustomEvent('od-rb'))}
+let P=null;
+const scan=(say,onScore)=>P||(P=(async()=>{const T=Math.floor(Date.now()/HOUR)*HOUR;const go=async()=>{const r=await scan0(say,onScore);LS.set('od-rb-at',{T,t:Date.now()});return r};
+  return navigator.locks?navigator.locks.request('od-rb',go):go()})().finally(()=>{P=null}));
+/* 어느 화면이든 열려 있으면 한 시간에 한 번 (PC만: 폰은 데이터가 커서 화면에서 눌렀을 때만). 못 받으면 5분 뒤에 다시 */
+let failed=0;
+function tick(){const now=Date.now(),T=Math.floor(now/HOUR)*HOUR;if(OD.isPhone()||now-T<30e3||now-failed<3e5||(LS.get('od-rb-at',{}).T||0)>=T||OD.binBlock())return;scan().catch(()=>{failed=Date.now()})}
+return{score,rebound,usual,follow,trade,RB,trees,scan,tick}})();
 if(typeof module!=='undefined')module.exports=SURGE;

@@ -49,18 +49,24 @@ details .tbl{margin-top:10px;max-height:460px}
 <nav class="top"><div class="band"></div></nav>
 <header class="band" style="padding-bottom:0">
   <h1>반등 숏 · 급등 후보</h1>
-  <p class="sub" style="max-width:860px">크게 오른 알트가 꺾인 뒤 다시 반등하다 막히는 자리(숏 후보)와, 앞으로 크게 튈 만한 상태인 코인(지켜볼 목록)을 보여줘요. 둘 다 바이낸스 선물 값으로 이 화면을 열었을 때 계산해요.</p>
+  <p class="sub" style="max-width:860px">크게 오른 알트가 꺾인 뒤 다시 반등하다 막히는 자리(숏 후보)와, 앞으로 크게 튈 만한 상태인 코인(지켜볼 목록)을 보여줘요. 모두 바이낸스 선물 값으로 계산해요.</p>
 </header>
 <section class="band" style="padding-top:0">
   <div class="act"><button type="button" id="scan">다시 확인</button><span class="sub" id="stat" style="margin:0" role="status"></span></div>
   <h2 class="s">급등 뒤 반등 숏</h2>
   <div class="note" style="max-width:860px"><b>규칙</b> 72시간 저점에서 30% 넘게 오르며 거래대금이 평소의 5배를 넘은 뒤, 저점에서 꼭대기까지 <b>150% 이상</b> 오른 코인만 봐요. 꼭대기부터 잰 평균 단가(VWAP) 아래에서 24시간 넘게 마감한 다음, 고가가 그 선에 닿고 선 아래 음봉으로 끝나면 <b>다음 1시간 봉 시가</b>에 숏이에요. 손절은 최근 12시간 고점 + ATR 0.25배, 절반은 손절 폭만큼 내리면 덜고 손절을 진입가로, 나머지는 2배에서 정리해요. 7일이 지나면 모두 정리해요.</div>
-  <div class="note warn" style="max-width:860px"><b>아직 후보예요</b> 과거 기록에서 건수가 적고, <b>한 시간 늦게 들어가면 남는 것이 크게 줄어요.</b> 작게 하거나 지켜보기만 하세요. 폰 알림은 아직 없어요. 매매 권유가 아니에요.</div>
+  <div class="note warn" style="max-width:860px"><b>아직 후보예요</b> 과거 기록에서 건수가 적고, <b>한 시간 늦게 들어가면 남는 것이 크게 줄어요.</b> 작게 하거나 지켜보기만 하세요. PC에서는 사이트의 아무 화면이나 열려 있으면 새 신호를 소리로 알려요. 폰 알림은 아직 없어요. 매매 권유가 아니에요.</div>
   <div id="live" aria-live="polite"></div>
   <h2 class="s">신호를 기다리는 급등</h2>
   <div id="wait"><p class="mu" style="font-size:14px">확인 중…</p></div>
   <h2 class="s">최근 7일 신호</h2>
   <div id="log"><p class="mu" style="font-size:14px">확인 중…</p></div>
+  <h2 class="s">신호 기록과 실제 결과</h2>
+  <p class="sub" style="max-width:860px">이 기기에서 잡은 신호를 적어 두고 결과를 채워요. 수수료 0.10%와 실제 펀딩비를 뺀 값이에요. '나중에 채움'은 사이트를 안 연 동안 나온 신호예요.</p>
+  <div id="rec"></div>
+  <h2 class="s">급변 주의</h2>
+  <p class="sub" style="max-width:860px">1시간마다 정산하는데 펀딩비가 −1.5% 이하인 코인이에요. 이렇게 바뀐 날부터 잰 지난 시험(226건)에서 7일 안에 20% 넘게 빠진 경우가 57%, 30% 넘게 오른 경우가 34%였어요. <b>방향 신호가 아니라 크게 흔들린다는 표시</b>예요.</p>
+  <div id="swing"><p class="mu" style="font-size:14px">확인 중…</p></div>
   <h2 class="s">급등 후보 점수</h2>
   <p class="sub" style="max-width:860px">14일 안에 50% 넘게 튈 만한 상태인지를 어제까지의 일봉으로 매긴 점수예요. <b>사라는 신호가 아니에요.</b> 점수가 높은 코인은 그만큼 크게 빠지기도 하고, 점수의 힘은 대부분 원래 많이 흔들리는 코인을 고르는 데서 나와요. 16점 이상이 '높음', 10점 이상이 '조금 높음'이에요.</p>
   <div class="tbl" style="margin-top:10px"><table class="pt"><thead><tr><th class="l nm">지금 상태 · 점수 (2026년 6~12월, 100번 중)</th><th>14일 안 +50%</th><th>14일 안 −30%</th></tr></thead><tbody>
@@ -82,40 +88,31 @@ details .tbl{margin-top:10px;max-height:460px}
       <li>점수는 하루에 한 번, 오전 9시에 일봉이 끝난 뒤 바뀌어요. 상장 45일 전에는 점수를 내지 않아요.</li>
     </ul></details>
 </section>
-<script src="./common.js?v=80"></script>
-<script src="./surge.js?v=1"></script>
+<script src="./common.js?v=81"></script>
+<script src="./surge.js?v=2"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const H=36e5,DAY=864e5,F='https://fapi.binance.com';
+const H=36e5,DAY=864e5;
 const px=v=>{if(v==null||!isFinite(v))return'–';const a=Math.abs(v);return a>=1000?v.toFixed(1):a>=1?v.toFixed(3):v.toPrecision(4)};
 const T24={hour:'2-digit',minute:'2-digit',hourCycle:'h23'},hm=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',...T24}),clk=t=>new Date(t).toLocaleTimeString('ko-KR',T24);
 const link=(s,b)=>`<a href="./view.html#${encodeURIComponent(b)}">${esc(b)}</a>`;
-const bars=async(s,iv,n)=>(await OD.binTry(()=>OD.fjson(`${F}/fapi/v1/klines?symbol=${encodeURIComponent(s)}&interval=${iv}&limit=${n}`),3)).map(r=>({t:+r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5],end:+r[6]}));
-const pool=async(L,k,f)=>{let i=0;await Promise.all(Array.from({length:k},async()=>{while(i<L.length)await f(L[i++])}))};
-const closed=(K,now)=>K.filter(b=>b.end<now);
 let SC=null,RB=null,filt='all',busy=false;
-/* 일봉 한 바퀴(하루 한 번): 점수와, 반등 숏을 볼 만큼 오른 적이 있는지 */
-async function daily(U,now,say){const day=Math.floor(now/DAY),C=LS.get('od-surge',null);if(C&&C.day===day)return C;
-  const btcD=closed(await bars('BTCUSDT','1d',200),now),btc=new Map(btcD.map(b=>[b.t,b.c])),R={};let dn=0,bad=0;
-  await pool(U,6,async u=>{try{const D=closed(await bars(u.s,'1d',200),now);if(D.length){const age=Math.round((D[D.length-1].t-Math.floor(u.born/DAY)*DAY)/DAY),sc=u.s==='BTCUSDT'?null:SURGE.score(D,btc,age);
-        let hot=0;const L=D.slice(-60);let lo=Infinity;for(let i=0;i<L.length;i++){lo=Math.min(lo,L[i].l);if(i>=L.length-25&&L[i].h>=2.5*lo)hot=1}
-        R[u.s]={lo,hot,...(sc?{sc:+sc.score.toFixed(1),w:+sc.w30.toFixed(3),m:sc.moved?1:0}:{})}}}catch(e){bad++}say(`일봉 확인 중… ${++dn}/${U.length}`)});
-  if(bad>Math.max(5,U.length*.05))throw OD.binBlock()?new Error('바이낸스가 요청을 잠시 막았어요. 잠시 뒤에 다시 눌러 주세요'):new Error(`${U.length}종목 중 ${bad}종목의 일봉을 받지 못했어요`);
-  const o={day,R,bad};if(!bad)LS.set('od-surge',o);return o}
 async function run(){if(busy)return;busy=true;const btn=$('#scan'),st=$('#stat'),say=t=>st.textContent=t;btn.disabled=true;say('바이낸스 종목을 받는 중…');
-  try{const now=Date.now(),[EX,TK]=await Promise.all([OD.binTry(()=>OD.fjson(F+'/fapi/v1/exchangeInfo')),OD.binTry(()=>OD.fjson(F+'/fapi/v1/ticker/24hr'))]);
-    const U=EX.symbols.filter(x=>x.underlyingType==='COIN'&&x.contractType==='PERPETUAL'&&x.status==='TRADING'&&x.quoteAsset==='USDT'&&!OD.isStable(x.symbol)&&!/^(PAXG|XAUT)USDT$/.test(x.symbol)).map(x=>({s:x.symbol,b:OD.symBase(x.symbol),born:+x.onboardDate}));
-    const D=await daily(U,now,say);SC=U.filter(u=>D.R[u.s]&&D.R[u.s].sc>=10).map(u=>({...u,...D.R[u.s]})).sort((a,b)=>b.sc-a.sc);drawScore();
-    const high=new Map(TK.map(x=>[x.symbol,+x.highPrice])),pick=U.filter(u=>{const r=D.R[u.s];return r&&now-u.born>=SURGE.RB.AGE*DAY&&(r.hot||high.get(u.s)>=2.5*r.lo)});
-    const out=[];let dn=0,bad=0;
-    await pool(pick,4,async u=>{try{const[K,dd]=await Promise.all([bars(u.s,'1h',1500),bars(u.s,'1d',200)]),t=Date.now(),nc=closed(K,t).length;
-          out.push({...u,...SURGE.rebound(K,nc,SURGE.usual(closed(dd,t)),u.born),p:K[K.length-1].c})}catch(e){bad++}say(`크게 오른 코인의 1시간 봉 확인 중… ${++dn}/${pick.length}`)});
-    RB=out;drawRb();say(`${clk(Date.now())} 확인 · 코인 ${U.length}개 가운데 크게 오른 적이 있는 ${pick.length}개의 1시간 봉을 봤어요${bad?` · ${bad}개는 받지 못했어요`:''}`)}
+  try{const r=await SURGE.scan(say,sc=>{SC=sc;drawScore()});RB=r.coins;drawRb();say(`${clk(Date.now())} 확인 · 코인 ${r.all}개 가운데 크게 오른 적이 있는 ${r.n}개의 1시간 봉을 봤어요${r.bad?` · ${r.bad}개는 받지 못했어요`:''}`)}
   catch(e){say('확인하지 못했어요: '+(e&&e.message||e));for(const id of ['#wait','#log','#score'])if($(id).textContent==='확인 중…')$(id).innerHTML='<p class="mu" style="font-size:14px">받지 못했어요.</p>'}
   finally{btn.disabled=false;busy=false}}
+/* 실전 기록: 이 기기에 적힌 것 */
+function drawRec(){const L=LS.get('od-rb-log',[]),D=L.filter(x=>x.net!=null),n=D.length,avg=n?D.reduce((a,x)=>a+x.net,0)/n:0,win=n?D.filter(x=>x.net>0).length/n*100:0;
+  $('#rec').innerHTML=(n?`<div class="kp"><div><small>결과가 나온 신호</small><b>${n}건</b><i>${n<30?'30건 전에는 판단 보류':'판단해 볼 만함'}</i></div><div><small>평균 (손절 폭 대비)</small><b>${avg>0?'+':''}${avg.toFixed(2)}R</b><i>승률 ${win.toFixed(0)}% · 과거 2026년 7~12월 +0.28R</i></div></div>`:'')+
+    (L.length?`<div class="tbl" style="max-height:420px"><table class="pt"><thead><tr><th class="l nm">코인</th><th class="l">들어간 때</th><th>진입가</th><th>손절 폭</th><th class="l">결과</th></tr></thead><tbody>${L.slice(0,100).map(o=>`<tr><td class="l nm">${link(o.s,o.b)}${major(o.b)}</td><td class="l" data-l="때">${hm(o.t)}${o.late?' <span class="mu">나중에 채움</span>':''}</td><td data-l="진입가">${px(o.e)}</td><td data-l="손절 폭">+${o.sp.toFixed(1)}%</td><td class="l" data-l="결과">${o.out?`${OUT[o.out]}${o.net!=null?` (${o.net>0?'+':''}${o.net.toFixed(2)}R)`:''}`:o.half?'절반 덜었고 진행 중':'진행 중'}</td></tr>`).join('')}</tbody></table></div>`:none('아직 적힌 신호가 없어요.'))}
+/* 급변 주의: 1시간 정산 + 펀딩 −1.5% 이하. 요청 두 개라 폰에서도 바로 받아요 */
+async function swing(){try{const[PR,FH]=await Promise.all([OD.binTry(()=>OD.fjson('https://fapi.binance.com/fapi/v1/premiumIndex')),OD.FUND.hours()]);if(!FH)throw 0;
+    const L=PR.filter(x=>/USDT$/.test(x.symbol)&&OD.FUND.swing(+x.lastFundingRate,OD.FUND.of(FH,x.symbol))).sort((a,b)=>a.lastFundingRate-b.lastFundingRate);
+    $('#swing').innerHTML=L.length?`<div class="tbl"><table class="pt"><thead><tr><th class="l nm">코인</th><th>펀딩비 (1시간마다)</th><th>가격</th></tr></thead><tbody>${L.map(x=>`<tr><td class="l nm">${link(x.symbol,OD.symBase(x.symbol))}</td><td data-l="펀딩비">${(x.lastFundingRate*100).toFixed(2)}%</td><td data-l="가격">${px(+x.markPrice)}</td></tr>`).join('')}</tbody></table></div>`:none('지금은 해당하는 코인이 없어요.')}
+  catch(e){$('#swing').innerHTML=none('받지 못했어요.')}}
 const none=t=>`<p class="mu" style="font-size:14px">${t}</p>`;
 const major=b=>SURGE.RB.MAJOR.has(b)?' <span class="mu">대형 코인 · 참고만</span>':'';
 const OUT={stop:'손절',be:'절반 덜고 본전',tp:'익절',time:'7일 정리'};
@@ -128,7 +125,8 @@ function drawRb(){const now=Date.now(),all=RB.flatMap(c=>c.sigs.map(o=>({...o,s:
 function drawScore(){const L=SC.filter(x=>filt==='all'||!!x.m===(filt==='moved'));
   $('#score').innerHTML=L.length?`<div class="tbl" style="max-height:520px"><table class="pt"><thead><tr><th class="l nm">코인</th><th>점수</th><th class="l">구분</th><th class="l">지금 상태</th><th>30일 고저 폭</th></tr></thead><tbody>${L.slice(0,80).map(x=>`<tr><td class="l nm">${link(x.s,x.b)}</td><td data-l="점수">${x.sc.toFixed(1)}</td><td class="l" data-l="구분">${x.sc>=16?'<b>높음</b>':'조금 높음'}</td><td class="l" data-l="상태">${x.m?'이미 한 번 튐':'아직 조용함'}${Date.now()-x.born<240*DAY&&!x.m?' <span class="mu">새 상장 · 확률 확인 안 됨</span>':''}</td><td data-l="30일 폭">${(x.w*100).toFixed(0)}%</td></tr>`).join('')}</tbody></table></div>`:none('지금은 10점 넘는 코인이 없어요.')}
 $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;for(const x of $('#flt').children){const on=x===b;x.className=on?'':'ghost';x.setAttribute('aria-pressed',on)}if(SC)drawScore()};
-$('#scan').onclick=run;
+$('#scan').onclick=()=>{run();swing()};
+addEventListener('od-rb',drawRec);drawRec();swing();setInterval(swing,10*6e4);
 /* 폰은 데이터가 커서(처음 10MB쯤) 눌렀을 때만 받아요 */
 if(OD.isPhone()){$('#stat').textContent='다시 확인을 누르면 계산해요 (데이터 10MB쯤)';for(const id of ['#wait','#log','#score'])$(id).innerHTML=none('아직 확인하기 전이에요.')}else run();
 /* 열어 두면 새 1시간 봉이 끝난 직후에 다시 봐요 */
