@@ -1328,7 +1328,7 @@ async function buScan0(full,onProg){const H=36e5,F='https://fapi.binance.com',T=
   return navigator.locks?navigator.locks.request('od-bu',{ifAvailable:!full},l=>l?go():null):go()}
 /* 반등 숏(surge.js)은 다른 화면에서는 필요할 때 불러와요 */
 let SGP=null;const surgeMod=()=>typeof SURGE!=='undefined'?Promise.resolve(SURGE):SGP||(SGP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./surge.js?v=2';s.onload=()=>ok(SURGE);s.onerror=()=>{SGP=null;s.remove();no(new Error('surge.js'))};document.head.appendChild(s)}));
-setTimeout(()=>{const f=()=>{listTick();buScan().catch(()=>{});if(!isPhone())surgeMod().then(m=>m.tick()).catch(()=>{})};f();setInterval(f,60e3)},9e3);addEventListener('storage',e=>{if(/^od-(ul-(upl|log|at)|bu-at)$/.test(e.key||''))dispatchEvent(new CustomEvent('od-ul'))});
+setTimeout(()=>{const f=()=>{listTick();buScan().catch(()=>{});if(!isPhone()&&/\/surge(\.html)?$/.test(location.pathname))surgeMod().then(m=>m.tick()).catch(()=>{})};f();setInterval(f,60e3)},9e3);addEventListener('storage',e=>{if(/^od-(ul-(upl|log|at)|bu-at)$/.test(e.key||''))dispatchEvent(new CustomEvent('od-ul'))});
 /* 어디 값인지: 폰에 보낸 신호와 같은 값인지, 폰에는 없던 신호인지. 워커와 연결된 기기에서만 붙여요. 바이낸스 현물 상장은 워커가 보지 않아서 늘 사이트에서만 나와요 */
 const phTag=x=>x.ph?' <span class="mu" title="폰에 보낸 알림과 같은 값이에요. Bybit 선물 가격으로 계산해요">폰 알림 값</span>':phOn()&&x.ta&&!x.late?' <span class="mu" title="폰 알림에는 없던 신호예요. 바이낸스 선물 가격으로 여기서 계산했어요">사이트에서만</span>':'';
 /* 거래가 시작된 지 7일이 안 된 코인이면 [상장한 곳, 시작 시각]. 바이낸스 선물 이름으로도 찾아요 (업비트 MEME2 = 바이낸스 MEME) */
